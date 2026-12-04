@@ -1,0 +1,44 @@
+import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { Grid3X3, Menu, Moon, User } from 'lucide-react'
+
+interface Props {
+  onMenu: () => void
+  currency: string
+  onCurrency: () => void
+}
+
+const nav = [
+  { label: 'Explore', to: '/explore' },
+  { label: 'Flights', to: '/flights' },
+  { label: 'Hotels', to: '/hotels' },
+  { label: 'Vacation rentals', to: '/vacation-rentals' },
+]
+
+export default function Header({ onMenu, currency, onCurrency }: Props) {
+  const { pathname } = useLocation()
+  const [dark, setDark] = useState(false)
+
+  return (
+    <header className="app-header">
+      <button className="icon-btn" onClick={onMenu} aria-label="Main menu"><Menu size={20} /></button>
+      <div className="brand">Flight<b>Demo</b></div>
+      <nav className="main-nav">
+        {nav.map((item) => {
+          const active = pathname.startsWith(item.to)
+          return (
+            <Link key={item.to} to={item.to} className={`nav-pill ${active ? 'active' : ''}`}>
+              {item.label}
+            </Link>
+          )
+        })}
+      </nav>
+      <div className="header-actions">
+        <button className={`icon-btn ${dark ? 'toggled' : ''}`} onClick={() => setDark((v) => !v)} aria-label="Change appearance"><Moon size={20} /></button>
+        <button className="text-btn" onClick={onCurrency}>{currency}</button>
+        <button className="icon-btn" aria-label="Google apps"><Grid3X3 size={20} /></button>
+        <button className="avatar" aria-label="Account"><User size={18} /></button>
+      </div>
+    </header>
+  )
+}
