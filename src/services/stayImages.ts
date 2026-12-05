@@ -1,9 +1,33 @@
 import hotelRoom from '../assets/stays/hotel/hotel-room.jpg'
 import hotelLobby from '../assets/stays/hotel/hotel-lobby.jpg'
 import hotelRoomAlt from '../assets/stays/hotel/hotel-room-alt.jpg'
+import hotel04 from '../assets/stays/hotel/hotel-4.jpg'
+import hotel05 from '../assets/stays/hotel/hotel-5.jpg'
+import hotel06 from '../assets/stays/hotel/hotel-6.jpg'
+import hotel07 from '../assets/stays/hotel/hotel-7.jpg'
+import hotel08 from '../assets/stays/hotel/hotel-8.jpg'
+import hotel09 from '../assets/stays/hotel/hotel-9.jpg'
+import hotel10 from '../assets/stays/hotel/hotel-10.jpg'
+import hotel11 from '../assets/stays/hotel/hotel-11.jpg'
+import hotel12 from '../assets/stays/hotel/hotel-12.jpg'
+import hotel13 from '../assets/stays/hotel/hotel-13.jpg'
+import hotel14 from '../assets/stays/hotel/hotel-14.jpg'
+import hotel15 from '../assets/stays/hotel/hotel-15.jpg'
 import apartmentInterior from '../assets/stays/rental/apartment-interior.png'
 import apartmentFlat from '../assets/stays/rental/apartment-flat.jpg'
 import apartmentLivingRoom from '../assets/stays/rental/apartment-living-room.jpg'
+import rental04 from '../assets/stays/rental/rental-4.jpg'
+import rental05 from '../assets/stays/rental/rental-5.jpg'
+import rental06 from '../assets/stays/rental/rental-6.jpg'
+import rental07 from '../assets/stays/rental/rental-7.jpg'
+import rental08 from '../assets/stays/rental/rental-8.jpg'
+import rental09 from '../assets/stays/rental/rental-9.jpg'
+import rental10 from '../assets/stays/rental/rental-10.jpg'
+import rental11 from '../assets/stays/rental/rental-11.jpg'
+import rental12 from '../assets/stays/rental/rental-12.jpg'
+import rental13 from '../assets/stays/rental/rental-13.jpg'
+import rental14 from '../assets/stays/rental/rental-14.jpg'
+import rental15 from '../assets/stays/rental/rental-15.jpg'
 
 export type StayImage = {
   id: string
@@ -18,23 +42,53 @@ const hotelImages = [
   { url: hotelRoom, category: 'room' as const, label: 'hotel room' },
   { url: hotelLobby, category: 'exterior' as const, label: 'hotel lobby' },
   { url: hotelRoomAlt, category: 'room' as const, label: 'hotel room with city view' },
+  { url: hotel04, category: 'room' as const, label: 'hotel guest room' },
+  { url: hotel05, category: 'room' as const, label: 'hotel guest room' },
+  { url: hotel06, category: 'room' as const, label: 'hotel suite' },
+  { url: hotel07, category: 'room' as const, label: 'hotel suite interior' },
+  { url: hotel08, category: 'room' as const, label: 'hotel room detail' },
+  { url: hotel09, category: 'room' as const, label: 'hotel room with seating area' },
+  { url: hotel10, category: 'room' as const, label: 'hotel room' },
+  { url: hotel11, category: 'room' as const, label: 'hotel room interior' },
+  { url: hotel12, category: 'amenity' as const, label: 'hotel lobby' },
+  { url: hotel13, category: 'amenity' as const, label: 'hotel lobby interior' },
+  { url: hotel14, category: 'amenity' as const, label: 'hotel lobby' },
+  { url: hotel15, category: 'amenity' as const, label: 'hotel common area' },
 ]
 
 const rentalImages = [
   { url: apartmentFlat, category: 'living_area' as const, label: 'apartment living room and kitchenette' },
   { url: apartmentInterior, category: 'living_area' as const, label: 'apartment interior' },
   { url: apartmentLivingRoom, category: 'living_area' as const, label: 'apartment living room' },
+  { url: rental04, category: 'living_area' as const, label: 'rental living room' },
+  { url: rental05, category: 'living_area' as const, label: 'rental living room' },
+  { url: rental06, category: 'living_area' as const, label: 'rental living room' },
+  { url: rental07, category: 'living_area' as const, label: 'rental living room' },
+  { url: rental08, category: 'living_area' as const, label: 'rental lounge' },
+  { url: rental09, category: 'living_area' as const, label: 'rental lounge' },
+  { url: rental10, category: 'living_area' as const, label: 'rental living room' },
+  { url: rental11, category: 'living_area' as const, label: 'rental interior' },
+  { url: rental12, category: 'living_area' as const, label: 'rental interior' },
+  { url: rental13, category: 'living_area' as const, label: 'rental living room' },
+  { url: rental14, category: 'living_area' as const, label: 'rental living room' },
+  { url: rental15, category: 'living_area' as const, label: 'rental living room' },
 ]
 
 export function getStayImages(kind: 'hotel' | 'rental', id: string, name: string): StayImage[] {
   const source = kind === 'hotel' ? hotelImages : rentalImages
-  const offset = Number(id.match(/(\d+)$/)?.[1] ?? 1) % source.length
-  return source.map((image, index) => ({
+  const hash = [...id].reduce((value, character) => ((value * 31) + character.charCodeAt(0)) >>> 0, 7)
+  const start = hash % source.length
+  const count = 3 + (hash % 3)
+  const step = 7
+  return Array.from({ length: count }, (_, index) => {
+    const image = source[(start + (index * step)) % source.length]
+    return {
     id: `example-${id}-${index}`,
     url: image.url,
     alt: `Example ${image.label} for ${name}`,
     category: image.category,
-    position: (index + offset) % source.length,
+    position: index,
     isExample: true as const,
-  })).sort((a, b) => a.position - b.position)
+    }
+  })
 }

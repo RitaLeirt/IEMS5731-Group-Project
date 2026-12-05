@@ -6,10 +6,10 @@ type GalleryPhoto = { id: string; url: string; alt: string; category: string; is
 
 export default function StayGallery({ photos, name, expanded = false }: { photos: GalleryPhoto[]; name: string; expanded?: boolean }) {
   const [open, setOpen] = useState<GalleryPhoto | null>(null)
-  const visible = expanded ? photos : photos.slice(0, 4)
+  const visible = expanded ? photos : photos.slice(0, 3)
   const isExample = photos.some(photo => photo.isExample)
   return <div className="stay-gallery">
-    <div className="stay-gallery-grid">
+    <div className={expanded ? 'stay-gallery-grid stay-gallery-grid-expanded' : 'stay-gallery-grid'}>
       {visible.map((photo, index) => <button
         type="button"
         key={photo.id}
