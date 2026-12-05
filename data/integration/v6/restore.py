@@ -1,12 +1,13 @@
 from hashlib import sha256
 from pathlib import Path
 import lzma
+import shutil
 import sqlite3
 import tempfile
 
 here = Path(__file__).resolve().parent
 target = here / "travel-demo-v6.sqlite"
-archive = here / "travel-demo-v6.sqlite.xz"
+parts = [here / f"travel-demo-v6.sqlite.xz.part{index}" for index in (1, 2)]
 expected = "aaf67d80518774a037489afe53d89f1db6d542df90da3a1bcff4126283c5ab98"
 
 if target.exists():
@@ -14,6 +15,11 @@ if target.exists():
 
 with tempfile.TemporaryDirectory(dir=here) as scratch:
     staging = Path(scratch) / target.name
+    archive = Path(scratch) / "snapshot.xz"
+    with archive.open("wb") as combined:
+        for part in parts:
+            with part.open("rb") as source:
+                shutil.copyfileobj(source, combined)
     digest = sha256()
     with lzma.open(archive, "rb") as source, staging.open("wb") as output:
         while chunk := source.read(1024 * 1024):
@@ -31,6 +37,6 @@ with tempfile.TemporaryDirectory(dir=here) as scratch:
         connection.commit()
     finally:
         connection.close()
-    target.hardlink_to(staging)
+    staging.rename(target)
 
 print(f"Restored {target}")

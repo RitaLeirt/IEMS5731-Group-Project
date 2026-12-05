@@ -8,3 +8,4 @@ playwright-report/
 *.sqlite-wal
 *.sqlite-shm
 data/integration/v6/travel-demo-v6.sqlite
+data/integration/travel-demo-simulated.sqlite

@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { defaultDatabase, defaultSnapshot } from './prepare-db.mjs';
+import { defaultDatabase, defaultSnapshot, ensureDefaultDatabase } from './prepare-db.mjs';
 import { flightFixture } from './flight-fixture.mjs';
 export { defaultDatabase };
 export function openSource({
@@ -14,6 +14,7 @@ export function openSource({
     db: null,
     close() {}
   };
+  if (dbPath === defaultDatabase) ensureDefaultDatabase();
   let db = new DatabaseSync(dbPath, {
     readOnly: true
   });

@@ -1,13 +1,27 @@
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync, linkSync, mkdirSync, rmSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, linkSync, renameSync, mkdirSync, rmSync, existsSync, statSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join,dirname,resolve } from 'node:path';
 import { fileURLToPath,pathToFileURL } from 'node:url';
 
 export const defaultDatabase = fileURLToPath(new URL('../data/integration/travel-demo-simulated.sqlite',import.meta.url));
 const schema = readFileSync(new URL('../data/integration/stay-inventory.sql',import.meta.url),'utf8');
+export function ensureDefaultDatabase() {
+  if (existsSync(defaultDatabase)) return;
+  const staging = join(dirname(defaultDatabase),'restore-'+randomUUID()+'.tmp');
+  try {
+    writeFileSync(staging,gunzipSync(readFileSync(defaultDatabase+'.gz')),{flag:'wx'});
+    try {
+      renameSync(staging,defaultDatabase);
+    } catch (error) {
+      if (!existsSync(defaultDatabase)) throw error;
+    }
+  } finally {rmSync(staging,{force:true});}
+}
 export function prepareDatabase(source,destination) {
+  if (source === defaultDatabase) ensureDefaultDatabase();
   mkdirSync(dirname(destination),{recursive:true});
   const staging = join(dirname(destination),'prep-'+randomUUID()+'.tmp');
   try {
@@ -24,6 +38,7 @@ export function prepareDatabase(source,destination) {
 }
 const snapshots = new Map();
 export function defaultSnapshot(source=defaultDatabase) {
+  if (source === defaultDatabase) ensureDefaultDatabase();
   const stat = statSync(source,{bigint:true});
   const wal=statSync(source+'-wal',{bigint:true,throwIfNoEntry:false});
   const stamp = [stat.ino,stat.size,stat.ctimeNs,stat.mtimeNs,wal?.size,wal?.mtimeNs].join(':');
