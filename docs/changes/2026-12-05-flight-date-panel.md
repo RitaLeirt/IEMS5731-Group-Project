@@ -1,4 +1,27 @@
-# Flight date comparison panel
-At a 1494px desktop viewport, the original date comparison dialog is 1024px wide with 8px corners and a 944px grid. The local card is 940px with 16px corners and an approximately 891px table. Match width, corners and grid container on desktop; retain scrolling at narrow widths. Do not change search state or fare data. Acceptance: in a fresh tab go Flights > Search > Date grid, measure card and grid, then use the keyboard to change tabs and apply a pair of dates. Do not claim exact height parity.
-## Independent verification
-At 1494px, the new dialog card measures 1024px × 636px, radius 8px, grid container 944px (original grid 944px and original dialog height 589px). In a fresh tab: Search → Date grid → ArrowRight selects Price graph → ArrowLeft returns to grid → select Jan 8–14 → aria-pressed=true → OK closes and results display Jan 8–14. This confirms layout dimensions and date interaction only; full visual parity and real fare data are out of scope.
+# 航班比价日期弹窗
+
+**当前状态**　桌面关键尺寸和键盘选日期通过。面板高度仍有差异，窄屏滚动未测。
+
+## 问题与目标
+
+Flights 结果页的 Date grid 弹窗过窄，边角比参考面板更圆。收敛桌面布局，保留键盘切换 Price graph、选择去返日期和确认回写。
+
+**范围**　弹窗视觉、滚动与现有日期交互。价格继续读取现有模拟逻辑。
+
+## 验收
+
+| 入口与初始状态 | 操作与预期 | 实际结果及证据 | 结论 |
+| --- | --- | --- | --- |
+| Flights → Search，1494 px 桌面视口 | 打开 Date grid，卡片宽 1024 px、圆角 8 px、网格宽 944 px | 12 月 5 日桌面实测分别为 1024、8、944 px，与原站对应测量一致。[计算样式](../qa/2026-12-05-final-review.md) | 通过 |
+| Date grid 已打开 | ArrowRight 切到 Price graph，ArrowLeft 回 Date grid；选 Jan 8–14 并点 OK | 实测 Jan 8–14 为 `aria-pressed=true`，确认关闭弹窗，结果页显示同一日期。[实测](../qa/2026-12-05-final-review.md) | 通过 |
+| 同视口视觉对照 | 对照弹窗高度与网格密度 | 本地高 636 px，原站 589 px，相差 47 px。[原站](../qa/flight-date-grid-reference.jpg) · [本地](../qa/flight-date-grid-after.jpg) | 未通过 |
+| 窄屏，网格大于可用空间 | 应能滚到边缘日期，并用键盘或鼠标选择 | 未找到此视口的操作记录 | 未测 |
+
+## 实际改动
+
+桌面弹窗宽度从 940 调到 1024 px，圆角从 16 调到 8 px，网格容器从约 891 调到 944 px。
+
+## 遗留项
+
+- 在窄屏实测横纵滚动和最后一格的选择。
+- 复查高度和网格密度，改动后重跑日期回写。
