@@ -50,12 +50,19 @@ function validateTravellers(travellers) {
   }
   requireQuery(travellers.adults >= 1, 'travellers.adults', 'At least one adult is required.');
   requireQuery(travellers.infantsOnLap <= travellers.adults, 'travellers.infantsOnLap', 'Each lap infant needs an adult.');
+  requireQuery(travellers.infantsInSeat <= travellers.adults, 'travellers.infantsInSeat', 'Each infant in a seat needs an adult.');
   const total = TRAVELLER_FIELDS.reduce((sum, field) => sum + travellers[field], 0);
   requireQuery(total <= 9, 'travellers', 'A maximum of nine travellers is allowed.');
 }
 
 function validateFilters(filters, currency, legCount) {
   requireQuery(isObject(filters), 'filters', 'Filters must be an object.');
+  if (Object.hasOwn(filters,'stops')) requireQuery(Array.isArray(filters.stops) &&
+    filters.stops.every(v=>['nonstop','0','1','2','2+'].includes(v)), 'filters.stops','Invalid stop options.');
+  if (Object.hasOwn(filters,'bags')) requireQuery(['any','included','not_included'].includes(filters.bags),
+    'filters.bags','Invalid baggage option.');
+  if (Object.hasOwn(filters,'emissions')) requireQuery(typeof filters.emissions==='boolean',
+    'filters.emissions','Expected a carbon filter switch.');
   for (const [field, min, max] of [['maxStops', 0, 2], ['maxDurationMinutes', 1], ['minCarryOn', 0]]) {
     if (Object.hasOwn(filters, field)) {
       requireQuery(isIntegerInRange(filters[field], min, max), 'filters.' + field, 'Filter must be an integer within its allowed range.');
@@ -195,10 +202,15 @@ function matchesLeg(leg, searchLeg, cabin, airports) {
 }
 
 function matchesFilters(offer, filters, airports, airlines) {
-  const { legs, totalPrice: { amountMinor }, carryOnIncluded } = offer;
+  const { legs, totalPrice: { amountMinor }, carryOnIncluded, checkedBagsIncluded } = offer;
   const segments = legs.flatMap(leg => leg.segments);
   const selectedAirlines = new Set(segments.map(segment => segment.marketingAirlineCode));
   return legs.every(leg => leg.stops <= (filters.maxStops ?? Infinity) && leg.durationMinutes <= (filters.maxDurationMinutes ?? Infinity)) &&
+    (!filters.stops?.length || legs.every(leg=>filters.stops.includes(String(leg.stops)) ||
+      leg.stops===0 && filters.stops.includes('nonstop') || leg.stops>=2 && filters.stops.includes('2+'))) &&
+    (filters.bags!=='included' || checkedBagsIncluded>0) &&
+    (filters.bags!=='not_included' || checkedBagsIncluded===0) &&
+    (!filters.emissions || offer.emissionsComparisonPercent<0) &&
     amountMinor >= (filters.minPrice?.amountMinor ?? 0) && amountMinor <= (filters.maxPrice?.amountMinor ?? Infinity) &&
     (!filters.airlineCodes?.length || filters.airlineCodes.some(code => selectedAirlines.has(code))) &&
     (!filters.allianceCodes?.length || airlines.some(airline => selectedAirlines.has(airline.code) &&

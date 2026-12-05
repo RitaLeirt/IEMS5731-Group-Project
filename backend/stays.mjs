@@ -74,6 +74,7 @@ export function staySearch(q, store, id) {
   const within = boundsCheck(q.bounds),
     nights = (Date.parse(checkOut) - Date.parse(checkIn)) / 86400000;
   const db = store.profile === 'demo' ? store.db : null;
+  const hasRules = Boolean(db?.prepare("SELECT 1 FROM sqlite_master WHERE name='integration_stay_rules'").get());
   const city = store.places.find(p => p.id === cityId && p.kind === 'city');
   requireQuery(city,'cityId','Unknown destination. Select a city from the suggestions.');
   const rates = stayRates(db,cityId,checkIn,checkOut,rooms,adults+children,nights,currency);
@@ -102,14 +103,23 @@ export function staySearch(q, store, id) {
     const reviews = stayReviews(db,id,{page:1,pageSize:5},'');
     const photos = db.prepare('SELECT id,url,alt,category,position FROM stay_photos WHERE stay_id=? ORDER BY position,id').all(id);
     const location = db.prepare('SELECT neighborhood,summary,score FROM stay_locations WHERE stay_id=?').get(id);
+    const houseRules = hasRules ? db.prepare(`SELECT check_in_after AS checkInAfter,check_out_by AS checkOutBy,
+        children_rule AS childrenRule,pet_rule AS petRule,cancellation_rule AS cancellationRule,host_label AS hostLabel
+        FROM integration_stay_rules WHERE stay_id=?`).get(id) : undefined;
     const nearby = db.prepare('SELECT id,name,category,lat,lng,distance_meters AS distanceMeters FROM stay_nearby_places WHERE stay_id=? ORDER BY category,id').all(id)
       .map(({lat,lng,...p})=>({...p,location:lat!=null && lng!=null ? {lat,lng} : null}));
     return {item, description:rows.find(r=>r.stay_id===id).description,photos,
-      reviews:reviews.items,reviewTotal:reviews.total,rates:rates.get(id) ?? [],
+      reviews:reviews.items,reviewTotal:reviews.total,rates:rates.get(id) ?? [], ...(houseRules && {houseRules}),
       locationInfo:location || nearby.length ? {neighborhood:null,summary:null,score:null,...location,nearby} : null};
   }
   const f = filters;
-  const matched = items.filter(i => within(i.location) && (f.amenityCodes ?? []).every(c => i.amenityCodes.includes(c)) && (!f.hotelClasses?.length || f.hotelClasses.includes(i.hotelClass)) && (!f.propertyTypes?.length || f.propertyTypes.includes(i.propertyType)) && (f.minRating === undefined || i.rating !== null && i.rating >= f.minRating) && (f.minBedrooms === undefined || i.bedrooms != null && i.bedrooms >= f.minBedrooms) && (f.minBathrooms === undefined || i.bathrooms != null && i.bathrooms >= f.minBathrooms) && (!f.minNightlyPrice || i.nightlyPrice && i.nightlyPrice.amountMinor >= f.minNightlyPrice.amountMinor) && (!f.maxNightlyPrice || i.nightlyPrice && i.nightlyPrice.amountMinor <= f.maxNightlyPrice.amountMinor));
+  const matched = items.filter((i,index) => {
+    const property=rows[index];
+    if (q.requireAvailable===true && i.nightlyPrice===null) return false;
+    if (hasRules && (property.occupancy_max*rooms<adults+children || property.available_rooms<rooms)) return false;
+    if (hasRules && kind==='rental' && f.minRating!==undefined && i.reviewCount<2) return false;
+    return within(i.location) && (f.amenityCodes ?? []).every(c => i.amenityCodes.includes(c)) && (!f.hotelClasses?.length || f.hotelClasses.includes(i.hotelClass)) && (!f.propertyTypes?.length || f.propertyTypes.includes(i.propertyType)) && (f.minRating === undefined || i.rating !== null && i.rating >= f.minRating) && (f.minBedrooms === undefined || i.bedrooms != null && i.bedrooms >= f.minBedrooms) && (f.minBathrooms === undefined || i.bathrooms != null && i.bathrooms >= f.minBathrooms) && (!f.minNightlyPrice || i.nightlyPrice && i.nightlyPrice.amountMinor >= f.minNightlyPrice.amountMinor) && (!f.maxNightlyPrice || i.nightlyPrice && i.nightlyPrice.amountMinor <= f.maxNightlyPrice.amountMinor);
+  });
   function order(i) {
     switch (f.sort) {
       case 'price_asc':
@@ -122,6 +132,13 @@ export function staySearch(q, store, id) {
         return 0;
     }
   }
-  matched.sort((a, b) => order(a) - order(b) || a.id.localeCompare(b.id));
+  const desc = (a,b,key) => (b[key]??-1)-(a[key]??-1);
+  function secondary(a,b) {
+    if (!hasRules || kind!=='rental') return 0;
+    if (f.sort==='rating_desc') return desc(a,b,'reviewCount');
+    if (f.sort==='price_asc' || f.sort==='reviews_desc') return desc(a,b,'rating');
+    return 0;
+  }
+  matched.sort((a, b) => order(a) - order(b) || secondary(a,b) || a.id.localeCompare(b.id));
   return paginate(matched, q);
 }

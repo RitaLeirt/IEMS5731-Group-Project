@@ -1,0 +1,52 @@
+{
+  "integrity": "ok",
+  "counts": {
+    "distinct Asia destinations with a round-trip quote": 971,
+    "actual Explore origin-city-week keys": 23875,
+    "monthly simulated weather": 11784,
+    "provider stay-date keys": 401920,
+    "daily calendar prices": 106645,
+    "historical prices": 36740,
+    "lodging rules": 21886,
+    "round_trip": 99592,
+    "one_way": 11572,
+    "multi_city": 10261,
+    "children": 13493,
+    "infants_in_seat": 10201,
+    "infants_on_lap": 10201,
+    "hotel": 10943,
+    "hotel:stay_reviews": 32829,
+    "hotel:stay_photos": 54856,
+    "hotel:stay_nearby_places": 43349,
+    "vacation_rental": 10943,
+    "vacation_rental:stay_reviews": 32829,
+    "vacation_rental:stay_photos": 54715,
+    "vacation_rental:stay_nearby_places": 43349,
+    "prd_sessions": 10001,
+    "prd_tracks": 10001,
+    "prd_saved": 10001,
+    "prd_feedback": 10001,
+    "prd_events": 10001
+  },
+  "invariants": {
+    "negative/DTO price mismatch": 0,
+    "unknown keys in flight segments": 0,
+    "new itinerary overlap": 0,
+    "new profile duplicate business key": 0,
+    "non-Asia city records": 0,
+    "new price/fare tax code gap": 0,
+    "calendar exactly matches minimum by party": 0,
+    "stay rates exceed stay capacity": 0,
+    "stay rating differs from new teaching reviews": 0
+  },
+  "calendar_states": {
+    "no_price": 1788,
+    "priced": 106645,
+    "unavailable": 96
+  },
+  "carrier_dictionary": 14,
+  "fixture_matches_branch": true,
+  "negative_constraint_writes_rejected": 3,
+  "sha256": "a98ca0a63187bb12334c29258d55af370b9a7574f90034f8d465ff4ab4de021a",
+  "seconds": 20.2
+}
