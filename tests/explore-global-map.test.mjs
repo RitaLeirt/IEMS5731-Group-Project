@@ -37,37 +37,37 @@ async function changeZoom(page,name){
 
 async function toWorld(page){
   const out=page.getByRole('button',{name:'Zoom out',exact:true})
-  for(let step=0;step<8 && await out.isEnabled();step++){
+  for(let step=0;step<16 && await out.isEnabled();step++){
     await changeZoom(page,'Zoom out')
   }
   assert.equal(await out.isDisabled(),true,'world minimum is reachable')
 }
 
-async function capture(page,filename){
+async function capture(page,filename,name='Destination map'){
   const folder=process.env.TRAVEL_MAP_SCREENSHOTS
   if(!folder) return
   await mkdir(folder,{recursive:true})
-  await page.getByRole('region',{name:'Destination map'}).screenshot({path:join(folder,filename)})
+  await page.getByRole('region',{name,exact:true}).screenshot({path:join(folder,filename)})
 }
 
-async function verifyFareMarker(marker){
+async function verifyFareMarker(marker,variant='flight'){
   await marker.waitFor()
-  const layout=await marker.evaluate(pin=>{
+  const layout=await marker.evaluate((pin,variant)=>{
     const label=pin.querySelector('.geo-label')
     const city=label.querySelector('.geo-city')
     const price=label.querySelector('.geo-price')
-    const aircraft=pin.querySelector('.geo-flight-pin')
+    const symbol=pin.querySelector('.geo-'+variant+'-pin')
     return {
       children:[...label.children].map(child=>child.className),
       cityBottom:city.getBoundingClientRect().bottom,
       priceTop:price.getBoundingClientRect().top,
       isCompact:pin.classList.contains('geo-marker-compact'),
-      icon:getComputedStyle(aircraft,'::before').maskImage
+      icon:getComputedStyle(symbol,'::before').maskImage
     }
-  })
+  },variant)
   assert.deepEqual(layout.children,['geo-city','geo-price'])
   assert.ok(layout.priceTop>=layout.cityBottom,'price is on the second line')
-  assert.ok(layout.icon.includes('svg+xml'),'a plane is drawn on the destination marker')
+  assert.ok(layout.icon.includes('svg+xml'),'the map marker has its category icon')
   assert.equal(layout.isCompact,false)
 }
 
@@ -144,3 +144,54 @@ test('live Explore draws global vectors, land cover and detailed relief', {skip:
     console.log('Verified live vector tiles and two-row plane markers in browse and selected details.')
   })
 })
+
+for(const [path,heading,variant] of [['/hotels','Hotels','hotel'],['/vacation-rentals','Vacation rentals','rental']]){
+  test(heading+' share the global map with their listings and property locations',async()=>{
+    await runMapTest(async(browser,url)=>{
+      const page=await browser.newPage({viewport:{width:1480,height:850}})
+      if(!live) await page.route(mapProvider,route=>route.abort())
+      const label=heading+' map'
+      const listUrl=url+path+'?cityId=hong-kong&depart=2027-01-07&returnDate=2027-01-14&currency=CNY'
+      await page.goto(listUrl)
+      const map=page.getByRole('region',{name:label,exact:true})
+      await map.locator(live?'.geo-map[data-basemap="terrain"]':'.leaflet-exploreOverview-pane path').first().waitFor({state:'attached',timeout:25000})
+      if(live) await map.getByRole('img',{name:'Maptoolkit'}).waitFor()
+      const marker=map.locator('.geo-marker:not(.geo-marker-compact)').first()
+      await verifyFareMarker(marker,variant)
+      const property=await marker.locator('.geo-city').textContent()
+      const card=page.getByRole('article',{name:property,exact:true})
+      const nightly=await card.getByTestId('nightly-price').textContent()
+      assert.match(nightly,/^CN¥/)
+      assert.equal(await marker.locator('.geo-price').textContent(),nightly)
+      await capture(page,variant+'-results.png',label)
+
+      const mapSurface=map.locator('.geo-map')
+      const pane=map.locator('.leaflet-map-pane')
+      const beforePan=await pane.getAttribute('style')
+      await mapSurface.press('ArrowRight')
+      await page.waitForFunction(before=>document.querySelector('.geo-map .leaflet-map-pane')?.getAttribute('style')!==before,beforePan)
+      await toWorld(page)
+      await changeZoom(page,'Reset map view')
+      const chosen=map.getByRole('button',{name:property+', '+nightly,exact:true})
+      await chosen.locator('.geo-label').click()
+      const detail=page.getByRole('article',{name:property,exact:true})
+      await detail.getByRole('heading',{name:property,exact:true}).waitFor()
+      await map.getByRole('button',{name:property+', '+nightly,exact:true,pressed:true}).waitFor()
+      if(variant==='hotel') await page.getByRole('tab',{name:'Location',exact:true}).click()
+      const location=page.getByRole('region',{name:'Property location map'})
+      await location.locator(live?'.geo-map[data-basemap="terrain"]':'.leaflet-exploreOverview-pane path').first().waitFor({state:'attached',timeout:25000})
+      await verifyFareMarker(location.locator('.geo-marker'),variant)
+      await location.getByRole('button',{name:'Zoom in',exact:true}).click()
+      await capture(page,variant+'-location.png','Property location map')
+
+      const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+      if(!live) await mobile.route(mapProvider,route=>route.abort())
+      await mobile.goto(listUrl)
+      const mobileMap=mobile.getByRole('region',{name:label,exact:true})
+      await mobileMap.locator('.geo-marker').first().waitFor()
+      await mobileMap.scrollIntoViewIfNeeded()
+      assert.ok((await mobileMap.boundingBox()).width<=390)
+      await changeZoom(mobile,'Zoom in')
+    })
+  })
+}

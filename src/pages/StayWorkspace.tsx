@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import PlaceInput from '../components/PlaceInput';
-import MapPanel from '../components/MapPanel';
+import StayMap from '../components/StayMap';
 import { StayDetailFrame, StayDetailTabs, StayPropertyPage, StayLocationMap } from '../components/StayDetailFrame';
 import Modal from '../components/Modal';
 import { useApi, money, type Page, type Groups, type Place } from '../services/api';
@@ -147,7 +147,7 @@ export default function StayWorkspace({
           list.retry();
           location.retry();
         }}>Retry</button></p> : list.loading || location.loading ? <p role="status">Loading properties…</p> : <><h2>{city} · {list.data?.total ?? 0} results</h2>{!rows.length && <p>No matching properties.</p>}{rows.map(r => <article key={r.id} className="stay-card" aria-label={r.name}>
-    <h3><Link to={href(r, 'Overview', kind === 'hotel')}>{r.name}</Link></h3>{r.coverImageUrl && <Link to={href(r, 'Overview', kind === 'hotel')}>
+    <h3><Link to={href(r, 'Overview', kind === 'hotel')}>{r.name}</Link></h3>{r.coverImageUrl && <Link className="stay-image-link" to={href(r, 'Overview', kind === 'hotel')}>
       <img src={r.coverImageUrl} alt={r.previewPhoto?.alt ?? r.name} loading="lazy" />
       {r.previewPhoto?.isIllustrative && <small className="stay-demo-photo-label">Demo photo</small>}
     </Link>}
@@ -155,7 +155,7 @@ export default function StayWorkspace({
     <button aria-label={'Save ' + r.name} aria-pressed={saved.includes(r.id)} onClick={() => toggleSave(r.id)}>Save</button>
     <Link to={href(r, kind === 'hotel' ? 'Prices' : 'Overview')}>{kind === 'hotel' ? 'View prices' : 'View details'}</Link></article>)}
     {list.data && list.data.total > 20 && <nav aria-label="Property pages"><button disabled={query.page <= 1} onClick={() => change('stayPage', String(query.page - 1))}>Previous</button><button disabled={query.page * 20 >= list.data.total} onClick={() => change('stayPage', String(query.page + 1))}>Next</button></nav>}</>}</section>
-    <MapPanel markers={rows.map(marker)} onSelect={key => {
+    <StayMap key={cityId} kind={kind} label={label + ' map'} markers={rows.map(marker)} onSelect={key => {
       const s = rows.find(x => x.id === key);
       if (s) navigate(href(s));
     }} /></div>;
@@ -163,7 +163,7 @@ export default function StayWorkspace({
   const tabs = kind === 'hotel' ? ['Overview', 'Prices', 'Reviews', 'Location', 'About', 'Photos'] : ['Overview', 'Prices', 'Reviews', 'Photos', 'About'];
   const requested = params.get('tab') ?? 'Overview',
     tab = tabs.includes(requested) ? requested : 'Overview';
-  const nearby = <section><h3>Nearby places</h3>{detail.locationInfo?.neighborhood && <p>{detail.locationInfo.neighborhood}</p>}{detail.locationInfo?.summary && <p>{detail.locationInfo.summary}</p>}<StayLocationMap marker={marker(item)} />{detail.locationInfo?.nearby.length ? detail.locationInfo.nearby.map(p => <p key={p.id}>{p.name} · {p.category}</p>) : <p>No nearby place data.</p>}</section>;
+  const nearby = <section><h3>Nearby places</h3>{detail.locationInfo?.neighborhood && <p>{detail.locationInfo.neighborhood}</p>}{detail.locationInfo?.summary && <p>{detail.locationInfo.summary}</p>}<StayLocationMap kind={kind} marker={marker(item)} />{detail.locationInfo?.nearby.length ? detail.locationInfo.nearby.map(p => <p key={p.id}>{p.name} · {p.category}</p>) : <p>No nearby place data.</p>}</section>;
   const content = <article className="stay-detail" aria-label={item.name}><header className="stay-detail-hero"><Link to={back}>Back to results</Link><h1>{item.name}</h1>
     <button aria-pressed={saved.includes(id)} onClick={() => toggleSave(id)}>Save</button><button onClick={() => setDialog('Share property')}>Share</button></header>
     {item.previewPhoto && <figure className="stay-demo-photo">
@@ -181,9 +181,9 @@ export default function StayWorkspace({
     <Modal open={!!dialog} title={dialog} onClose={() => setDialog('')}>{dialog === 'Share property' ? <input aria-label="Property link" readOnly value={window.location.href} /> : <p>Demo booking ends here.</p>}</Modal>
     <Modal open={!!photo} title="Property photo" onClose={() => setPhoto('')}>{detail.photos.filter(p => p.id === photo).map(p => <img key={p.id} src={p.url} alt={p.alt} />)}</Modal></article>;
   if (params.get('view') === 'property') return <StayPropertyPage name={item.name} price={money(item.nightlyPrice)} action="See rates" onAction={() => change('tab', 'Prices')}>{content}</StayPropertyPage>;
-  return <StayDetailFrame label={label} city={city} back={back} items={rows.map(r => ({
+  return <StayDetailFrame kind={kind} label={label} city={city} back={back} items={rows.map(r => ({
     ...marker(r),
     image: r.coverImageUrl ?? '',
     href: href(r, tab)
-  }))} id={id}>{content}</StayDetailFrame>;
+  }))} property={marker(item)}>{content}</StayDetailFrame>;
 }

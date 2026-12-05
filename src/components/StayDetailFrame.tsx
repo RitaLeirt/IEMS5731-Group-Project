@@ -1,12 +1,15 @@
 import {useId,type ReactNode} from 'react'
 import {Link,useNavigate} from 'react-router-dom'
 import {MapPin} from 'lucide-react'
-import MapPanel,{type MapMarker} from './MapPanel'
+import StayMap from './StayMap'
+import type {TravelMapMarker} from './TravelMap'
 
-type Listing = MapMarker & {image:string;href:string}
-type Props = {label:string;city:string;back:string;items:Listing[];id:string;children:ReactNode}
-export function StayDetailFrame({label,city,back,items,id,children}:Props){
+type Listing = TravelMapMarker & {image:string;href:string}
+type Props = {kind:'hotel'|'rental';label:string;city:string;back:string;items:Listing[];property:TravelMapMarker;children:ReactNode}
+export function StayDetailFrame({kind,label,city,back,items,property,children}:Props){
   const navigate=useNavigate()
+  const id=property.id
+  const markers=items.some(item=>item.id===id)?items:[...items,property]
   return <div className="stay-split">
     <aside className="stay-split-list" aria-label={label+' in '+city}>
       <Link className="stay-split-search" to={back}><MapPin size={16}/> {city} <span>Change search</span></Link>
@@ -17,7 +20,8 @@ export function StayDetailFrame({label,city,back,items,id,children}:Props){
     </aside>
     {children}
     <aside className="stay-split-map" aria-label="Map of nearby listings">
-      <MapPanel markers={items.map(item=>({...item,active:item.id===id}))} onSelect={key=>{const item=items.find(value=>value.id===key);if(item&&key!==id)navigate(item.href)}} />
+      <StayMap key={city} kind={kind} label={label+' map'} markers={markers} selected={id}
+        onSelect={key=>{const item=items.find(value=>value.id===key);if(item&&key!==id)navigate(item.href)}} />
     </aside>
   </div>
 }
@@ -50,6 +54,7 @@ export function StayPropertyPage({name,price,action,onAction,children}:{name:str
   </div>
 }
 
-export function StayLocationMap({marker}:{marker:MapMarker}){
-  return <div className="stay-location-map"><MapPanel markers={[{...marker,active:true}]} variant="rental" /></div>
+export function StayLocationMap({marker,kind}:{marker:TravelMapMarker;kind:'hotel'|'rental'}){
+  return <div className="stay-location-map"><StayMap key={marker.id} kind={kind} label="Property location map"
+    markers={[marker]} selected={marker.id} location/></div>
 }
