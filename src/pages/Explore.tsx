@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
-import { ArrowLeft, ArrowRightLeft, CalendarDays, Check, ChevronDown, ChevronRight, Circle, Info, MapPin, Minus, Plus, SlidersHorizontal, UsersRound, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react'
+import { ArrowLeft, ArrowRightLeft, BedDouble, CalendarDays, ChartNoAxesColumn, Check, ChevronDown, ChevronRight, ChevronUp, Circle, House, Info, MapPin, Minus, Plus, SlidersHorizontal, Star, UsersRound, X } from 'lucide-react'
 import type { Cabin, Destination } from '../types'
 import ExploreMap, {type MapDestination,type ViewBounds} from '../components/ExploreMap'
 import Modal from '../components/Modal'
@@ -20,10 +20,384 @@ const monthLabel = (month:string) => new Date(month+'-15').toLocaleDateString('e
 const travellerFields = [['adults','Adults'],['children','Children'],['infantsInSeat','Infants in seat'],['infantsOnLap','Infants on lap']] as const
 
 const money=(value:number,currency:string)=>formatMoney({amountMinor:Math.round(value*100),currency})
+const flightPreviewMoney=(value:Money)=>formatMoney(value).replace(/^US\$/, '$')
 type Card={destinationId:string;place:Place & {countryCode:string};imageUrl:string|null;minPrice:Money;departDate:string;returnDate:string;durationMinutes:number;stops:number}
 type ExploreResults=Page<Card> & {mapItems?:MapDestination[]}
-type Detail={item:Card;flightOffers:Offer[];stays:StaySummary[];visitMonths:{month:number;lowC:number|null;highC:number|null}[]}
+type VisitMonth={month:number;lowC:number|null;highC:number|null;popularity:number|null}
+type ExploreCarrier={code:string;name:string;logoUrl:string|null}
+type StayPhoto = {url:string;sourceUrl:string;author:string;licenseUrl:string;licenseName:string}
+type ExploreStay = StaySummary & {previewPhoto?:StayPhoto|null}
+type DestinationFaq={id:string;categoryCode:string;question:string;answer:string;isSimulated:true;source?:{label:string;url:string}}
+type Detail={item:Card;flightOffers:Offer[];carriers?:ExploreCarrier[];stays:ExploreStay[];stayTotals?:Record<StaySummary['kind'],number>;visitMonths:VisitMonth[];faqs:DestinationFaq[]}
+const googleFlightHelp='https://support.google.com/travel/answer/7664728?ref_topic=2475360&hl=en-US'
+const googleStaysHelp='https://support.google.com/travel/answer/6276008?hl=en'
+const googleCurrencyHelp='https://www.google.com/googlefinance/disclaimer?hl=en-US&gl=US'
+const googleTravelLinks=[
+  ['About','https://about.google/?hl=en-US'],
+  ['Privacy','https://policies.google.com/privacy?hl=en-US'],
+  ['Terms','https://policies.google.com/terms?hl=en-US'],
+  ['Join user studies','https://google.qualtrics.com/jfe/form/SV_3NMIMtX0F2zkakR?reserved%3D1%26utm_source%3DFooter%2520link%26utm_medium%3Down_web%26%20utm_campaign%3DQ2%26productTag%3D0%26campaignDate%3DApril2020%26referral_code%3DUXbJ377133&Q_Language=en-US'],
+  ['Feedback','https://support.google.com/travel/answer/2475306?hl=en'],
+  ['Help Center','https://support.google.com/travel/?hl=en-US#topic=2475360'],
+] as const
 function display(c:Card):Destination{return {id:c.destinationId,city:c.place.name,country:c.place.countryCode,...c.place.location,dateRange:c.departDate+' – '+c.returnDate,price:c.minPrice.amountMinor/100,currency:c.minPrice.currency,stops:c.stops,duration:c.durationMinutes+' min',image:c.imageUrl??'',flights:[],hotels:[]}}
+
+const destinationDate = new Intl.DateTimeFormat('en-US', {
+  weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC',
+})
+const stayDate = new Intl.DateTimeFormat('en-US', {
+  month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+})
+const stayDateWithoutYear = new Intl.DateTimeFormat('en-US', {
+  month: 'short', day: 'numeric', timeZone: 'UTC',
+})
+function stayDateRange(checkIn:string,checkOut:string) {
+  const start = checkIn.slice(0,4) === checkOut.slice(0,4) ? stayDateWithoutYear : stayDate
+  return `${start.format(new Date(checkIn))} – ${stayDate.format(new Date(checkOut))}`
+}
+const stayTypes = [
+  { value: 'hotel', label: 'Hotels', Icon: BedDouble },
+  { value: 'rental', label: 'Vacation rentals', Icon: House },
+] as const
+
+const stayCountFormat = new Intl.NumberFormat('en-US')
+const stayScoreFormat = new Intl.NumberFormat('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1})
+const compactReviewCount = new Intl.NumberFormat('en-US', {notation: 'compact', maximumFractionDigits: 1})
+
+function StayRating({rating,reviewCount}:{rating:number;reviewCount:number|null}) {
+  return <small className="atlas-stay-rating">
+    <span aria-label={rating+' out of 5'}>{stayScoreFormat.format(rating)}</span>
+    <span className="atlas-stay-stars" aria-hidden="true">
+      {[0,1,2,3,4].map(index=>{
+        const fill=Math.min(1,Math.max(0,rating-index))
+        return <span className="atlas-stay-star" key={index}>
+          <Star size={12}/>
+          <Star size={12} style={{clipPath:`inset(0 ${(1-fill)*100}% 0 0)`}}/>
+        </span>
+      })}
+    </span>
+    {reviewCount!=null && <span aria-label={stayCountFormat.format(reviewCount)+' reviews'}>
+      ({compactReviewCount.format(reviewCount)})
+    </span>}
+  </small>
+}
+
+function ResultsInfoTrigger({label,panelId,open,buttonRef,onToggle}:{
+  label:string;panelId:string;open:boolean;buttonRef:RefObject<HTMLButtonElement>;onToggle:()=>void
+}) {
+  return <div className="atlas-results-info-anchor">
+    <button type="button" className="atlas-results-info-trigger" ref={buttonRef} aria-label={label}
+      aria-haspopup="dialog" aria-expanded={open} aria-controls={open?panelId:undefined} onClick={onToggle}>
+      <Info size={16} aria-hidden="true"/>
+    </button>
+    {!open && <div className="atlas-results-info-tooltip" role="tooltip">About these results</div>}
+  </div>
+}
+
+function StayResultsHeading({dateLabel,stays}:{dateLabel?:string;stays:ExploreStay[]}) {
+  const [open,setOpen] = useState(false)
+  const heading = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+
+  useLayoutEffect(() => {
+    if (!open || !heading.current || !trigger.current) return
+    const anchor = heading.current
+    const button = trigger.current
+    const pane = anchor.closest<HTMLElement>('.atlas-list')
+    if (!pane) return
+    const appHeader = document.querySelector('.app-header')
+
+    const scrollsWithinPane = () => pane.scrollHeight > pane.clientHeight &&
+      ['auto','scroll'].includes(getComputedStyle(pane).overflowY)
+    pane.scrollTop = 0
+    if (!scrollsWithinPane()) window.scrollTo({top:0,behavior:'instant'})
+    const fit = () => {
+      const visibleBottom = Math.min(pane.getBoundingClientRect().bottom,window.innerHeight)
+      const overflow = button.getBoundingClientRect().bottom - visibleBottom + 8
+      if (overflow > 0) {
+        if (scrollsWithinPane()) pane.scrollTop += overflow
+        else window.scrollBy({top:overflow,behavior:'instant'})
+      }
+      const visibleTop = Math.max(appHeader?.getBoundingClientRect().bottom ?? 0,pane.getBoundingClientRect().top)
+      anchor.style.setProperty('--stay-info-height', `${Math.max(0,anchor.getBoundingClientRect().top - visibleTop - 22)}px`)
+    }
+    fit()
+    closeButton.current?.focus({preventScroll:true})
+    const observer = new ResizeObserver(fit)
+    observer.observe(pane)
+    return () => observer.disconnect()
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const dismissOutside = (event:PointerEvent) => {
+      const target = event.target as Node
+      if (!panel.current?.contains(target) && !trigger.current?.contains(target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown',dismissOutside)
+    return () => document.removeEventListener('pointerdown',dismissOutside)
+  }, [open])
+
+  const close = () => {
+    setOpen(false)
+    trigger.current?.focus({preventScroll:true})
+  }
+
+  return <div className="atlas-stay-heading-block" onKeyDown={event=>{
+    if (open && event.key==='Escape') {
+      event.stopPropagation()
+      close()
+    }
+  }}>
+    <div className="atlas-stay-heading" ref={heading}>
+      <h3 id="atlas-stay-heading">Stays</h3>
+      <ResultsInfoTrigger label="About these results" panelId="atlas-stay-info" open={open}
+        buttonRef={trigger} onToggle={()=>setOpen(!open)}/>
+      {open && <div id="atlas-stay-info" className="atlas-stay-info" ref={panel} role="dialog" aria-label="About these results">
+        <button type="button" ref={closeButton} className="atlas-stay-info-close" aria-label="Close stay information" onClick={close}>
+          <X size={16} aria-hidden="true"/>
+        </button>
+        <div className="atlas-stay-info-copy">
+          <p>The Stays preview shows sample hotels and vacation rentals for your selected destination and travel dates. Switch between the two types to see what is available in this demo.</p>
+          <p>Prices are shown per night in your selected currency. Open a property to see details for the full stay. <a href={googleStaysHelp} target="_blank" rel="noopener noreferrer">Learn more</a></p>
+          <p>Ratings and review counts come from the demo dataset. Some properties may have limited review information.</p>
+          <p>Use the link below the preview to browse the full list of properties for the selected accommodation type.</p>
+          {stays.some(stay=>stay.previewPhoto) && <div className="atlas-stay-photo-credits">
+            <strong>Photo credits</strong>
+            <ul>{stays.map(stay=>stay.previewPhoto && <li key={stay.id}>
+              <a href={stay.previewPhoto.sourceUrl} target="_blank" rel="noopener noreferrer">{stay.name}</a>
+              {' · '}{stay.previewPhoto.author}{' · '}
+              <a href={stay.previewPhoto.licenseUrl} target="_blank" rel="noopener noreferrer">{stay.previewPhoto.licenseName}</a>
+            </li>)}</ul>
+          </div>}
+        </div>
+      </div>}
+    </div>
+    {dateLabel && <p className="atlas-stay-dates">{dateLabel}</p>}
+  </div>
+}
+
+function FlightResultsHeading({origin}:{origin:string}) {
+  const [open,setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+
+  useLayoutEffect(() => {
+    if (!open) return
+    panel.current?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
+    closeButton.current?.focus({preventScroll:true})
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const dismissOutside = (event:PointerEvent) => {
+      if (event.target instanceof Node && !panel.current?.contains(event.target) && !trigger.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown',dismissOutside)
+    return () => document.removeEventListener('pointerdown',dismissOutside)
+  }, [open])
+
+  const close = () => {
+    setOpen(false)
+    trigger.current?.focus({preventScroll:true})
+  }
+
+  return <div className="atlas-section-heading">
+    <h3 id="atlas-flight-heading">Flights from {origin}</h3>
+    <ResultsInfoTrigger label="About flight results" panelId="atlas-flight-info" open={open}
+      buttonRef={trigger} onToggle={()=>setOpen(!open)}/>
+    {open && <div id="atlas-flight-info" className="atlas-flight-info" ref={panel} role="dialog" aria-label="About these results"
+      onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();close()}}}>
+      <button type="button" ref={closeButton} className="atlas-flight-info-close" aria-label="Close flight information" onClick={close}>
+        <X size={16} aria-hidden="true"/>
+      </button>
+      <div className="atlas-flight-info-copy">
+        <p>Sample round-trip fares are shown from lowest to highest. The preview shows the outbound flight duration, number of stops, and airports.{' '}
+          <a href={googleFlightHelp} target="_blank" rel="noopener noreferrer">Learn more</a>
+        </p>
+      </div>
+    </div>}
+  </div>
+}
+
+const visitLabel=(month:number,style:'short'|'long')=>new Date(Date.UTC(2027,month-1,15)).toLocaleDateString('en',{month:style,timeZone:'UTC'})
+
+function visitMonthRanges(months:number[]) {
+  const ranges:{start:number;end:number}[]=[]
+  for (const month of [...months].sort((a,b)=>a-b)) {
+    const last=ranges[ranges.length-1]
+    if (last && last.end+1===month) last.end=month
+    else ranges.push({start:month,end:month})
+  }
+  return ranges.map(({start,end})=>start===end ? visitLabel(start,'short') :
+    `${visitLabel(start,'short')} – ${visitLabel(end,'short')}`).join(', ')
+}
+
+const visitSeasons=[
+  {title:'Peak season',caption:'Usually busier at this time of year',score:5},
+  {title:'Off-season',caption:'Usually quieter at this time of year',score:1},
+]
+const visitPopularity:Record<number,{label:string;level:number}>={
+  5:{label:'High',level:3},3:{label:'Moderate',level:2},1:{label:'Low',level:1},
+}
+
+function formatVisitTemperature(celsius:number|null) {
+  return celsius===null ? '—' : Math.round(celsius*9/5+32)+'°'
+}
+
+type MonthStep=-1|1
+
+function DestinationHeading({city,country,image,departDate,returnDate,onBack}:{
+  city:string;country?:string;image?:string|null;departDate?:string;returnDate?:string;onBack:()=>void
+}) {
+  return <div className="atlas-destination-heading">
+    {image && <img key={image} className="atlas-destination-image" src={image} alt=""
+      onError={event=>{event.currentTarget.hidden=true}}/>}
+    <button type="button" className="atlas-back atlas-destination-back" aria-label="All destinations"
+      title="All destinations" onClick={onBack}><ArrowLeft size={20} aria-hidden="true"/></button>
+    <h2>{city}</h2>
+    <div className="atlas-destination-meta">
+      {country && <p>{country}</p>}
+      {departDate && returnDate && <div className="atlas-dates">
+        <time dateTime={departDate} title={departDate}>{destinationDate.format(new Date(departDate))}</time>
+        {' – '}
+        <time dateTime={returnDate} title={returnDate}>{destinationDate.format(new Date(returnDate))}</time>
+      </div>}
+    </div>
+  </div>
+}
+function DestinationLoading({origin}: {origin:string}) {
+  return <div className="atlas-destination-sections">
+    <p className="atlas-sr-only" role="status">Loading destination details…</p>
+    <div className="atlas-flight-preview atlas-loading-preview" aria-busy="true">
+      <h3>Flights from {origin}</h3>
+      <div aria-hidden="true">{[0,1,2].map(row=><div className="atlas-placeholder-row" key={row}>
+        <span className="atlas-placeholder-mark"/>
+        <span className="atlas-placeholder-label"><i/><i/></span>
+        <span className="atlas-placeholder-price"><i/><i/></span>
+      </div>)}</div>
+    </div>
+    <div className="atlas-detail-card atlas-stay-section atlas-loading-preview" aria-busy="true">
+      <h3>Stays</h3>
+      <div aria-hidden="true">{[0,1,2].map(row=><div className="atlas-placeholder-row" key={row}>
+        <span className="atlas-placeholder-mark atlas-placeholder-photo"/>
+        <span className="atlas-placeholder-label"><i/><i/></span>
+        <span className="atlas-placeholder-price"><i/><i/></span>
+      </div>)}</div>
+    </div>
+  </div>
+}
+
+function VisitMonths({months,departure}:{months:VisitMonth[];departure:number}) {
+  const [{offset,direction},setMonthWindow]=useState<{
+    offset:number;direction:MonthStep|null;pending:MonthStep[]
+  }>({offset:0,direction:null,pending:[]})
+  const ordered=[...months].sort((a,b)=>(a.month-departure+12)%12-(b.month-departure+12)%12)
+  const monthCount=ordered.length
+  const wrap=(index:number)=>(index+monthCount)%monthCount
+  // Keep the outgoing row in the animated track until it has slid out of view.
+  const windowStart=direction===1 ? offset-1 : offset
+  const renderedMonths=Array.from({length:Math.min(direction?4:3,monthCount)},(_,index)=>ordered[wrap(windowStart+index)])
+  const moveMonth=(step:MonthStep)=>{
+    const animate=!window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    setMonthWindow(current=>current.direction ? {...current,pending:[...current.pending,step]} :
+      {offset:wrap(current.offset+step),direction:animate?step:null,pending:[]})
+  }
+  const finishSlide=()=>setMonthWindow(current=>{
+    const [next,...rest]=current.pending
+    return next===undefined ? {offset:current.offset,direction:null,pending:[]} :
+      {offset:wrap(current.offset+next),direction:next,pending:rest}
+  })
+  const groups=visitSeasons.map(season=>({...season,range:visitMonthRanges(months.filter(m=>m.popularity===season.score).map(m=>m.month))}))
+  return <section className="atlas-detail-card atlas-visit" aria-label="When to visit">
+    <h3>When to visit</h3>
+    <p className="atlas-visit-intro">Explore seasonal temperatures and popularity</p>
+    {groups.some(group=>group.range)&&<div className="atlas-visit-seasons">{groups.map(({score,title,range,caption})=>range&&
+      <div key={score} className="atlas-visit-season" data-score={score}>
+        <span className="atlas-visit-season-icon" aria-hidden="true">
+          <span className="atlas-visit-parasol"/>
+        </span>
+        <span>{title}</span>
+        <strong>{range}</strong>
+        <small>{caption}</small>
+      </div>)}</div>}
+    <table aria-label="Climate and popularity by month" data-sliding={direction!==null||undefined}>
+      <colgroup><col className="atlas-visit-month-col"/><col className="atlas-visit-temp-col"/><col/></colgroup>
+      <thead><tr><th scope="col" aria-label="Month"/><th scope="col">Hi / Lo °F</th><th scope="col">Popularity</th></tr></thead>
+      <tbody id="atlas-visit-months" key={offset} data-direction={direction===1?'next':direction===-1?'previous':undefined}
+        onAnimationEnd={event=>{if(event.target===event.currentTarget.firstElementChild)finishSlide()}}>
+        {renderedMonths.map((month,index)=>{
+        const popularity=month.popularity===null ? undefined : visitPopularity[month.popularity]
+        const outgoing=direction===1&&index===0 || direction===-1&&index===renderedMonths.length-1
+        return <tr key={month.month} aria-hidden={outgoing||undefined}>
+          <th scope="row">{visitLabel(month.month,'long')}</th>
+          <td><span className="atlas-visit-temp">
+            <span className="atlas-visit-weather" aria-hidden="true"/>
+            <span>{formatVisitTemperature(month.highC)} / {formatVisitTemperature(month.lowC)}</span>
+          </span></td>
+          <td>{popularity ? <span className="atlas-visit-popularity" role="img" aria-label={popularity.label}>
+            {[1,2,3].map(level=><i key={level} data-filled={level<=popularity.level}/>)}
+          </span> : '—'}</td>
+        </tr>
+      })}</tbody>
+    </table>
+    {monthCount>3&&<div className="atlas-visit-month-controls" role="group" aria-label="Browse climate months">
+      <button type="button" aria-label="Next month" aria-controls="atlas-visit-months" onClick={()=>moveMonth(1)}>
+        <ChevronDown size={17} aria-hidden="true"/>
+      </button>
+      <button type="button" aria-label="Previous month" aria-controls="atlas-visit-months" onClick={()=>moveMonth(-1)}>
+        <ChevronUp size={17} aria-hidden="true"/>
+      </button>
+    </div>}
+  </section>
+}
+
+const questionCategories:Record<string,string>={getting_around:'Getting around',trip_planning:'Trip planning'}
+
+function DestinationQuestions({city,faqs}:{city:string;faqs:DestinationFaq[]}) {
+  const [category,setCategory]=useState('')
+  const categories=['',...new Set(faqs.map(faq=>faq.categoryCode))]
+  const selected=categories.includes(category)?category:''
+  const questions=selected?faqs.filter(faq=>faq.categoryCode===selected):faqs
+  return <section className="atlas-detail-card atlas-destination-faq" aria-labelledby="atlas-destination-faq-heading">
+    <h3 id="atlas-destination-faq-heading">What people ask</h3>
+    <p className="atlas-faq-intro">Sample travel questions for {city}</p>
+    <div className="atlas-faq-filters" role="group" aria-label="Question categories">
+      {categories.map(code=><button type="button" key={code} aria-pressed={code===selected} onClick={()=>setCategory(code)}>
+        {code?(questionCategories[code]??code.replace(/_/g,' ')):'All'}
+      </button>)}
+    </div>
+    <div className="atlas-faq-questions" key={selected}>
+      {questions.map(faq=>{
+        const query=faq.question.toLowerCase().includes(city.toLowerCase())?faq.question:`${faq.question} ${city}`
+        const searchUrl='https://www.google.com/search?'+new URLSearchParams({q:query})
+        return <details key={faq.id}>
+          <summary>{faq.question}<ChevronDown size={16} aria-hidden="true"/></summary>
+          <div className="atlas-faq-answer">
+            <p>{faq.answer}</p>
+            {faq.source&&<a href={faq.source.url} target="_blank" rel="noopener noreferrer">{faq.source.label}</a>}
+            <a href={searchUrl} target="_blank" rel="noopener noreferrer">Search on Google</a>
+          </div>
+        </details>
+      })}
+    </div>
+  </section>
+}
+
+function DestinationFooter() {
+  return <footer className="atlas-destination-footer">
+    <nav aria-label="Google Travel resources">
+      {googleTravelLinks.map(([label,url])=><a key={label} className={label==='Help Center'?'atlas-footer-help':undefined}
+        href={url} target="_blank" rel="noopener noreferrer">{label}</a>)}
+    </nav>
+    <p>The currency shown may differ from the currency used at booking.{' '}
+      <a href={googleCurrencyHelp} target="_blank" rel="noopener noreferrer" aria-label="Learn more about currencies">Learn more</a>
+    </p>
+  </footer>
+}
 
 export default function Explore() {
   const [params,setParams]=useSearchParams()
@@ -76,7 +450,7 @@ export default function Explore() {
   const [dateDraft,setDateDraft] = useState(emptyDates)
   const [datePanel,setDatePanel] = useState(false)
   const [dateMode,setDateMode] = useState<'flexible'|'specific'>('flexible')
-  const [stayType,setStayType] = useState('all')
+  const [stayType,setStayType] = useState<(typeof stayTypes)[number]['value']>('hotel')
   const [insight,setInsight] = useState(false)
   const resultPane = useRef<HTMLElement>(null)
   const listScroll = useRef(0)
@@ -149,30 +523,46 @@ export default function Explore() {
       : items
   },[results.data,detail.data])
   const active=detail.data?display(detail.data.item):undefined
+  const previewCard=results.data?.items.find(item=>item.destinationId===selected)
+  const previewPlace=previewCard?.place ?? mapItems.find(item=>item.destinationId===selected)?.place
   const paneRequest=browse?results:detail
-  const status=paneRequest.error&&!paneRequest.data?'error':paneRequest.loading&&!paneRequest.data?'loading':'ready'
+  const status=paneRequest.error && !(browse && results.data)?'error':paneRequest.loading&&!paneRequest.data?'loading':'ready'
   useLayoutEffect(() => {
     if (!resultPane.current) return
-    if (active) resultPane.current.scrollTop = 0
-    else if (browse && !results.loading) resultPane.current.scrollTop = listScroll.current
-  }, [active?.id,browse,results.loading])
+    if (selected) resultPane.current.scrollTop = 0
+    else if (browse) resultPane.current.scrollTop = listScroll.current
+  }, [selected,browse])
   const choose = (id:string) => {
     if (!active) listScroll.current = resultPane.current?.scrollTop || 0
     select(id)
     setHighlighted('')
     setInsight(false)
-    setStayType('all')
+    setStayType('hotel')
     setMobileMap(false)
   }
-  const flightPreview=(detail.data?.flightOffers??[]).map(o=>({id:o.id,airlineCode:o.legs[0].segments[0].marketingAirlineCode,durationMinutes:o.legs[0].durationMinutes,stops:o.legs[0].stops,price:o.totalPrice.amountMinor/100,currency:o.totalPrice.currency}))
+  const flightPreview=detail.data?.flightOffers.slice(0,3)??[]
+  const previewAmounts=flightPreview.map(offer=>offer.totalPrice.amountMinor)
+  const lowestPreviewFare=Math.min(...previewAmounts)
+  const hasDifferentPreviewFares=previewAmounts.some(amount=>amount>lowestPreviewFare)
   const card=detail.data?.item
   const flightQuery=card?paramsFor({...search,destination:card.place.id,depart:card.departDate,returnDate:card.returnDate,tripType:'round_trip'}):undefined
+  flightQuery?.set('source','explore')
   const stayParams=new URLSearchParams(flightQuery);if(card){stayParams.set('cityId',card.place.id);stayParams.set('city',card.place.name)}
   const stayQuery='?'+stayParams
-  const stays=(detail.data?.stays??[]).filter(r=>stayType==='all'||r.kind===stayType).map(r=>({...r,route:r.kind==='hotel'?'/hotels/':'/vacation-rentals/'}))
+  const stayPath=stayType==='hotel'?'/hotels':'/vacation-rentals'
+  const stays=(detail.data?.stays??[]).filter(r=>r.kind===stayType)
+  const previewTotal=detail.data?.stayTotals?.[stayType]
+  const pax=search.travellers
+  const countPage=useApi<Page<StaySummary>>(card && card.returnDate>card.departDate && previewTotal==null ? '/stays/search' : null,
+    card && {kind:stayType,cityId:card.place.id,checkIn:card.departDate,checkOut:card.returnDate,
+      adults:pax.adults,children:pax.children+pax.infantsInSeat+pax.infantsOnLap,
+      ...(stayType==='hotel'?{rooms:1}:{}),currency:search.currency,pageSize:1})
+  const stayTotal=previewTotal ?? countPage.data?.total
+  const stayListName=stayType==='hotel'?(stayTotal===1?'hotel':'hotels'):(stayTotal===1?'vacation rental':'vacation rentals')
+  const stayNights=card?Math.round((Date.parse(card.returnDate)-Date.parse(card.departDate))/86400000):0
   return <div className={'atlas '+(browse?'atlas-browse ':'')+(mobileMap?'map-open ':'')+(mapCompact?'atlas-compact':'')}>
     <aside className="atlas-sidebar" aria-label="Explore">
-      {!active && <section className="atlas-controls" aria-label="Explore search">
+      {browse && <section className="atlas-controls" aria-label="Explore search">
         <div className="atlas-search-heading" ref={searchHeading} onKeyDown={event=>{
           if (event.key==='Escape' && searchMenu) {
             event.stopPropagation()
@@ -272,41 +662,90 @@ export default function Explore() {
       </section>}
       <section className="atlas-list" ref={resultPane} tabIndex={0} aria-label="Destination results"
         onScroll={event=>{if(browse && rows.length)listScroll.current=event.currentTarget.scrollTop}}>
-      {status==='loading'?<p role="status">Finding destinations…</p>:status==='error'?<p role="alert">{(detail.error??results.error)?.message} {selected&&<button onClick={()=>select('')}>All destinations</button>} <button onClick={()=>{results.retry();detail.retry()}}>Retry</button></p>:active?
-        <article className="atlas-detail"><button className="atlas-back" onClick={()=>select('')}><ArrowLeft size={15}/> All destinations</button>
-          <div className="atlas-destination-heading">{active.image&&<img className="atlas-destination-image" src={active.image} alt=""/>}
-            <span className="atlas-airport">{active.id.toUpperCase()}</span>
-            <h2>{active.city}</h2><p>{active.country}</p>
-            <div className="atlas-dates"><CalendarDays size={15}/> {active.dateRange}</div>
+      {status==='loading'?browse?<p role="status">Finding destinations…</p>:
+        <article className="atlas-detail">
+          <DestinationHeading city={previewPlace?.name ?? 'Destination'} country={previewPlace?.countryCode}
+            image={previewCard?.imageUrl} departDate={previewCard?.departDate}
+            returnDate={previewCard?.returnDate} onBack={()=>select('')}/>
+          <DestinationLoading origin={search.origin}/>
+        </article>:status==='error'?<p role="alert">{paneRequest.error?.message} {selected&&<button onClick={()=>select('')}>All destinations</button>} <button onClick={paneRequest.retry}>Retry</button></p>:active?
+        <article className="atlas-detail">
+          <DestinationHeading city={active.city} country={active.country} image={active.image}
+            departDate={card?.departDate} returnDate={card?.returnDate} onBack={()=>select('')}/>
+          <div className="atlas-destination-sections">
+            <section className="atlas-flight-preview" aria-labelledby="atlas-flight-heading">
+              <FlightResultsHeading origin={search.origin}/>
+              {flightPreview.length>0 && <button className="atlas-insight" aria-expanded={insight} onClick={()=>setInsight(!insight)}>
+                <ChartNoAxesColumn className="atlas-insight-icon" size={19} aria-hidden="true"/>
+                <span>Price comparison</span>
+                <ChevronDown className="atlas-insight-chevron" size={18} aria-hidden="true"/>
+              </button>}
+              {insight && flightPreview.length>0 && <p className="atlas-insight-copy">{flightPreview.length} listed fares. Round-trip prices start at {flightPreviewMoney({amountMinor:lowestPreviewFare,currency:active.currency})}.</p>}
+              {flightPreview.map(f=>{
+                const leg=f.legs[0], first=leg.segments[0], last=leg.segments[leg.segments.length-1]
+                const airlineCode=first.marketingAirlineCode
+                const carrier=detail.data?.carriers?.find(item=>item.code===airlineCode)
+                const airline=carrier?.name??airlines.find(a=>a.code===airlineCode)?.name??airlineCode
+                const stops=leg.stops===0?'Nonstop':leg.stops===1?'1 stop':leg.stops+' stops'
+                const hours=Math.floor(leg.durationMinutes/60),minutes=leg.durationMinutes%60
+                const duration=[hours>0&&hours+' hr',minutes>0&&minutes+' min'].filter(Boolean).join(' ')
+                const lowest=hasDifferentPreviewFares&&f.totalPrice.amountMinor===lowestPreviewFare
+                return <Link className="atlas-row atlas-offer-link" key={f.id} target="_blank" rel="noopener"
+                  to={'/flights/results?'+flightQuery}>
+                  <span className="atlas-offer-carrier" aria-hidden="true">
+                    {carrier?.logoUrl && <img key={carrier.logoUrl} src={carrier.logoUrl} alt="" width={24} height={24}
+                      onError={event=>{event.currentTarget.hidden=true}}/>}
+                    <span className="atlas-offer-code">{airlineCode}</span>
+                  </span>
+                  <span className="atlas-offer-description">
+                    <b>{airline}</b><small>{stops} · {duration} · {first.origin.id}–{last.destination.id}</small>
+                  </span>
+                  <span className="atlas-offer-price" data-lowest={lowest||undefined}><b>{flightPreviewMoney(f.totalPrice)}</b><small>Round trip</small></span>
+                </Link>
+              })}
+              {!flightPreview.length && <p>No matching flight offers.</p>}
+              <Link className="atlas-view-flights" target="_blank" rel="noopener" to={'/flights/results?'+flightQuery}>View flights</Link>
+            </section>
+            <section className="atlas-detail-card atlas-stay-section" aria-labelledby="atlas-stay-heading">
+              <StayResultsHeading key={active.id} stays={stays} dateLabel={card &&
+                `${stayDateRange(card.departDate,card.returnDate)} · ${stayNights} ${stayNights===1?'night':'nights'}`}/>
+              <fieldset className="atlas-stay-type" aria-label="Accommodation type">
+                {stayTypes.map(({value,label,Icon})=><label key={value}>
+                  <input type="radio" name="explore-stay-type" value={value} checked={stayType===value} onChange={()=>setStayType(value)}/>
+                  <Icon size={16} aria-hidden="true"/>{label}
+                </label>)}
+              </fieldset>
+              {stays.map(stay=><Link className="atlas-row atlas-stay-preview" key={stay.id}
+                to={stayPath+'/'+encodeURIComponent(stay.id)+stayQuery+'&view=property'} target="_blank" rel="noopener">
+                <span className="atlas-stay-photo" aria-hidden="true">
+                  <BedDouble size={19}/>
+                  {(stay.previewPhoto || stay.coverImageUrl) && <img
+                    key={stay.previewPhoto?.url ?? stay.coverImageUrl}
+                    src={stay.previewPhoto?.url ?? stay.coverImageUrl ?? undefined}
+                    alt="" referrerPolicy="no-referrer" onError={event=>{
+                      const image=event.currentTarget
+                      if (stay.coverImageUrl && image.getAttribute('src')!==stay.coverImageUrl) image.src=stay.coverImageUrl
+                      else image.hidden=true
+                    }}/>}
+                </span>
+                <span className="atlas-stay-description"><b>{stay.name}</b>{stay.rating!=null &&
+                  <StayRating rating={stay.rating} reviewCount={stay.reviewCount}/>}</span>
+                <span className="atlas-stay-price"><strong>{formatMoney(stay.nightlyPrice)}</strong>{stay.nightlyPrice&&<small>per night</small>}</span>
+              </Link>)}
+              {!stays.length&&<p>No sample properties for this destination.</p>}
+              <Link className="atlas-view-stays" target="_blank" rel="noopener" to={stayPath+stayQuery}>
+                View {stayTotal==null?'':stayCountFormat.format(stayTotal)+' '}{stayListName}
+              </Link>
+            </section>
+            {card&&!!detail.data?.visitMonths.length&&<VisitMonths key={`${card.destinationId}:${card.departDate.slice(0,7)}`}
+              months={detail.data.visitMonths} departure={Number(card.departDate.slice(5,7))}/>}
+            {!!detail.data?.faqs?.length&&<DestinationQuestions key={active.id} city={active.city} faqs={detail.data.faqs}/>}
+            <DestinationFooter/>
           </div>
-          <section className="atlas-detail-card">
-            <div className="atlas-section-heading"><h3>Flights from {search.origin}</h3><button className="atlas-back" aria-label="About flight results" onClick={()=>setInfo(true)}><Info size={17}/></button></div>
-            <button className="atlas-insight" aria-expanded={insight} onClick={()=>setInsight(!insight)}><span>Sample fare comparison</span><ChevronRight size={16}/></button>
-            {insight && <p className="atlas-insight-copy">Displayed offers start at {money(active.price,active.currency)}. Prices are simulated for this itinerary.</p>}
-            {flightPreview.map(f=><Link className="atlas-row atlas-offer-link" key={f.id} target="_blank" rel="noopener"
-              to={'/flights/results?'+flightQuery+'&quote='+encodeURIComponent(f.id)}>
-              <span><b>{airlines.find(a=>a.code===f.airlineCode)?.name||f.airlineCode}</b><small>{f.stops?f.stops+' stop':'Nonstop'} &middot; {Math.floor(f.durationMinutes/60)}h {f.durationMinutes%60}m</small></span>
-              <b>{money(f.price,f.currency)}</b>
-            </Link>)}
-            <Link className="primary-btn" target="_blank" rel="noopener" to={'/flights/results?'+flightQuery}>View flights <ChevronRight size={16}/></Link>
-          </section>
-          <section className="atlas-detail-card">
-            <div className="atlas-section-heading"><h3>Stays</h3><span>{active.dateRange}</span></div>
-            <fieldset className="atlas-stay-type"><legend>Accommodation type</legend>
-              {[['all','All stays'],['hotel','Hotels'],['rental','Vacation rentals']].map(([value,label])=><label key={value}>
-                <input type="radio" name="explore-stay-type" value={value} checked={stayType===value} onChange={()=>setStayType(value)}/>{label}
-              </label>)}
-            </fieldset>
-            {stays.map(stay=><Link className="atlas-row atlas-stay-preview" key={stay.route+stay.id}
-              to={stay.route+stay.id+stayQuery+'&view=property'} target="_blank" rel="noopener">
-              {stay.coverImageUrl&&<img src={stay.coverImageUrl} alt=""/>}<span><b>{stay.name}</b><small>{stay.rating} / 5</small></span>
-              <strong>{formatMoney(stay.nightlyPrice)}</strong>
-            </Link>)}
-            {!stays.length&&<p>No sample properties for this destination.</p>}
-            <div className="stay-links">{stayType!=='rental' && <Link target="_blank" rel="noopener" to={'/hotels'+stayQuery}>View hotels</Link>}{stayType!=='hotel' && <Link target="_blank" rel="noopener" to={'/vacation-rentals'+stayQuery}>View rentals</Link>}</div>
-          </section>{!!detail.data?.visitMonths.length&&<section className="atlas-detail-card"><h3>When to visit</h3>{detail.data.visitMonths.map(m=><p key={m.month}>{m.month} · {m.lowC??"—"}–{m.highC??"—"} °C</p>)}</section>}</article>:
+        </article>:
         <><div className="atlas-count"><h2>Destinations</h2><button className="atlas-back" onClick={()=>setInfo(true)}><Info size={15}/> About these results</button><small>{rows.length} found</small></div>
-          {!rows.length && <p>No matching destinations. <button onClick={clearAllFilters}>Clear filters</button></p>}
+          {results.error && <p role="status">Could not refresh these results. <button onClick={results.retry}>Retry</button></p>}
+          {!rows.length && !results.error && <p>No matching destinations. <button onClick={clearAllFilters}>Clear filters</button></p>}
           <div className="atlas-cards">
             {rows.map(d=><button key={d.id} className="atlas-card" data-highlighted={highlighted===d.id}
               onMouseEnter={()=>setHighlighted(d.id)} onMouseLeave={()=>setHighlighted('')}

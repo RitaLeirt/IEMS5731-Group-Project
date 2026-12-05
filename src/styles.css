@@ -13,6 +13,16 @@
   --shadow: 0 1px 3px rgba(60,64,67,.18);
   --shadow-2: 0 6px 20px rgba(60,64,67,.22);
   --radius: 12px;
+  --travel-text: #23272d;
+  --travel-muted: #575e67;
+  --travel-line: #d9dee4;
+  --travel-divider: #e9edf1;
+  --travel-neutral: #f4f6f8;
+  --travel-accent: #2163ad;
+  --travel-accent-tint: #e8f1fd;
+  --travel-accent-hover: #dceafb;
+  --travel-accent-line: #bfd5ed;
+  --travel-positive: #17663d;
 }
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }

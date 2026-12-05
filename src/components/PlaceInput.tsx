@@ -1,16 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { MapPin, Plane } from 'lucide-react';
 import { useApi, type Place } from '../services/api';
 export default function PlaceInput({
   label,
   value,
   onSelect,
-  kind
+  kind,
+  displayName = false
 }: {
   label: string;
   value: string;
   kind?: 'city' | 'airport';
+  displayName?: boolean;
   onSelect: (id: string) => void;
 }) {
+  const listId = useId();
   const [draft, setDraft] = useState(value),
     [open, setOpen] = useState(false),
     [index, setIndex] = useState(-1);
@@ -19,8 +23,17 @@ export default function PlaceInput({
   }, [open, value]);
   const result = useApi<{
     items: Place[];
-  }>(open ? '/places?q=' + encodeURIComponent(draft) : null);
-  const items = (result.data?.items ?? []).filter(p => !kind || p.kind === kind);
+  }>(open || (displayName && value) ? '/places?q=' + encodeURIComponent(open ? draft : value) : null);
+  const matches = (result.data?.items ?? []).filter(p => !kind || p.kind === kind);
+  const cityIds = new Set(displayName ? matches.filter(place => place.kind === 'city').map(place => place.id) : []);
+  const isChild = (place: Place) => place.kind === 'airport' && !!place.cityId && cityIds.has(place.cityId);
+  const items = matches.filter(place => !isChild(place)).flatMap(place => place.kind === 'city' && displayName
+    ? [place, ...matches.filter(airport => airport.kind === 'airport' && airport.cityId === place.id)]
+    : [place]);
+  const resolvedName = displayName && !open ? items.find(place => place.id === value)?.name : undefined;
+  useEffect(() => {
+    if (open && index >= 0) document.getElementById(listId + '-' + index)?.scrollIntoView({block:'nearest'})
+  }, [index, listId, open]);
   function pick(p: Place) {
     onSelect(p.id);
     setDraft(p.id);
@@ -29,12 +42,12 @@ export default function PlaceInput({
   return <div className="field-wrap" onBlur={e => {
     if (!e.currentTarget.contains(e.relatedTarget)) {
       setOpen(false);
-      if (draft !== value) onSelect('');
+      if (!displayName && draft !== value) onSelect('');
     }
   }}>
-    <input placeholder={label} aria-label={label} value={draft} autoComplete="off" onFocus={() => setOpen(true)} onChange={e => {
+    <input placeholder={label} aria-label={label} role={displayName ? "combobox" : undefined} aria-expanded={displayName ? open : undefined} aria-controls={displayName && open ? listId : undefined} aria-autocomplete={displayName ? "list" : undefined} aria-activedescendant={displayName && open && index >= 0 && items[index] ? listId + "-" + index : undefined} value={resolvedName ?? draft} autoComplete="off" onFocus={event => { if (displayName && resolvedName) { setDraft(resolvedName); event.target.select(); } setIndex(-1); setOpen(true); }} onChange={e => {
       setDraft(e.target.value);
-      onSelect('');
+      if (!displayName) onSelect('');
       setIndex(-1);
       setOpen(true);
     }} onKeyDown={e => {
@@ -52,6 +65,14 @@ export default function PlaceInput({
         pick(items[index >= 0 ? index : 0]);
       }
     }} />
-    {open && <div className="suggestions" role="listbox" aria-label={label + ' places'}>{items.map((p, i) => <button role="option" aria-selected={index === i} key={p.kind + p.id} onMouseDown={e => e.preventDefault()} onClick={() => pick(p)}>{p.name} ({p.id})</button>)}{result.error && <span role="alert">{result.error.message}</span>}</div>}
+    {open && <div id={listId} className={displayName ? "suggestions flight-place-options" : "suggestions"} role="listbox" aria-label={label + ' places'}>
+      {items.map((place, i) => <button id={listId + '-' + i} role="option" data-child={isChild(place)} aria-selected={index === i} key={place.kind + place.id}
+        onMouseDown={e => e.preventDefault()} onClick={() => pick(place)}>
+        {displayName ? <>{place.kind === 'airport' ? <Plane size={17} /> : <MapPin size={17} />}
+          <span>{place.name}<small>{place.kind === 'airport' ? 'Airport · ' + (place.airportCode ?? place.id) : 'City'}</small></span></> : place.name + ' (' + place.id + ')'}
+      </button>)}
+      {displayName && !items.length && !result.error && <p role="status">{result.loading ? 'Finding places…' : 'No matching cities or airports.'}</p>}
+      {result.error && <span role="alert">{result.error.message}</span>}
+    </div>}
   </div>;
 }

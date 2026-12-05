@@ -52,7 +52,7 @@ export function readSearch(params: URLSearchParams): SearchState {
   }
   result.cabin = (params.get('cabin') ?? 'economy') as Cabin;
   for (const k of Object.keys(single) as (keyof Travellers)[]) result.travellers[k] = Number(params.get(k) ?? single[k]);
-  for (const k of ['maxStops', 'minCarryOn', 'maxDurationMinutes'] as const) if (params.has(k)) result.filters[k] = Number(params.get(k));
+  for (const k of ['maxStops', 'minCarryOn', 'minCheckedBags', 'minLayoverMinutes', 'maxLayoverMinutes', 'maxDurationMinutes'] as const) if (params.has(k)) result.filters[k] = Number(params.get(k));
   for (const k of ['airlineCodes', 'allianceCodes','connectingAirportIds'] as const) if (params.get(k)) result.filters[k] = params.get(k)!.split(',');
   for (const k of ['minPrice', 'maxPrice'] as const) if (params.has(k)) result.filters[k] = {
     amountMinor: Number(params.get(k)),
@@ -105,7 +105,7 @@ export function flightQuery(s: SearchState): FlightQuery {
 }
 export function navigationQuery(search: string, destination: string) {
   const p = new URLSearchParams(search);
-  for (const k of ['out', 'offer', 'quote', 'tab', 'view', 'page', 'selected', 'stayPage']) p.delete(k);
+  for (const k of ['out', 'offer', 'quote', 'tab', 'view', 'page', 'selected', 'stayPage', 'source']) p.delete(k);
   if (destination !== '/flights' && p.get('tripType') === 'multi_city') {p.delete('legs');p.delete('timeWindows');p.set('tripType','round_trip');p.delete('returnDate');p.delete('depart');}
   const hotel = destination === '/hotels',
     rental = destination === '/vacation-rentals';
