@@ -1,25 +1,35 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Bookmark, ChevronDown } from 'lucide-react'
 import FilterPopover from '../components/FilterPopover'
 import MapPanel, { type MapMarker } from '../components/MapPanel'
+import StaySearch, { useStaySearch } from '../components/StaySearch'
+import './stays.css'
+import { matchingRentals, rentalFiltersFromQuery } from '../services/stayList'
 import { currencySymbol } from '../mock/data'
 import { defaultRentalFilters, travelService, type RentalFilters } from '../services/travelService'
 
 type FilterKey = 'amenities' | 'sort' | 'price' | 'type' | 'rating' | 'rooms' | null
 
 export default function VacationRentals() {
-  const navigate = useNavigate()
+  const search = useStaySearch()
+  const city = search.city.trim()
+  const detail = (id: string) => '/vacation-rentals/' + id + '?' + search.query
   const [open, setOpen] = useState<FilterKey>(null)
-  const [filters, setFilters] = useState<RentalFilters>(defaultRentalFilters)
+  const rentalQuery=search.query.get('rentalFilters')
+  const filters=useMemo(()=>rentalFiltersFromQuery(rentalQuery),[rentalQuery])
+  const setFilters=(change:RentalFilters|((previous:RentalFilters)=>RentalFilters))=>{
+    const next=typeof change==='function'?change(filters):change
+    search.change('rentalFilters',next===defaultRentalFilters?'':JSON.stringify(next))
+  }
   const [expandedTypes, setExpandedTypes] = useState(false)
   const [saved, setSaved] = useState<string[]>([])
-  const [updateOnMove, setUpdateOnMove] = useState(false)
+  const [selected, setSelected] = useState<string>()
   const options = travelService.getFilterOptions()
-  const list = useMemo(() => travelService.searchRentals(filters), [filters])
+  const list = useMemo(() => matchingRentals(city,filters), [filters,city])
 
   const markers: MapMarker[] = list.map((r) => ({
-    id: r.id, lat: r.lat, lng: r.lng, label: r.title.split(' ')[0], price: `${currencySymbol(r.currency)}${r.pricePerNight}`,
+    id: r.id, lat: r.lat, lng: r.lng, label: r.title, active: selected === r.id, price: `${currencySymbol(r.currency)}${r.pricePerNight}`,
   }))
 
   const toggleArray = (key: 'amenities' | 'propertyTypes', value: string) => {
@@ -41,13 +51,13 @@ export default function VacationRentals() {
 
   const chip = (key: Exclude<FilterKey, null>, label: string) => (
     <div className="chip-wrap">
-      <button className={`filter-chip ${open === key ? 'open' : ''}`} onClick={() => setOpen(open === key ? null : key)}>
+      <button className={`filter-chip ${open === key ? 'open' : ''}`} aria-expanded={open === key} onMouseDown={(event) => { if (open === key) event.stopPropagation() }} onClick={() => setOpen(open === key ? null : key)}>
         {label}{chipSummary(key)} <ChevronDown size={14} />
       </button>
       {key === 'amenities' && <FilterPopover title="Amenities" open={open === key} onClose={() => setOpen(null)} onClear={() => setFilters((f) => ({ ...f, amenities: [] }))} clearDisabled={!filters.amenities.length}>
         <div className="amenity-grid">
           {options.amenities.map((a) => (
-            <button key={a.code} className={filters.amenities.includes(a.code) ? 'selected' : ''} onClick={() => toggleArray('amenities', a.code)}>
+            <button key={a.code} aria-pressed={filters.amenities.includes(a.code)} className={filters.amenities.includes(a.code) ? 'selected' : ''} onClick={() => toggleArray('amenities', a.code)}>
               <span className="checkbox">{filters.amenities.includes(a.code) ? '✓' : ''}</span><span>{a.label}</span>
             </button>
           ))}
@@ -60,13 +70,13 @@ export default function VacationRentals() {
       </FilterPopover>}
       {key === 'price' && <FilterPopover title="Price" open={open === key} onClose={() => setOpen(null)} onClear={() => setFilters((f) => ({ ...f, minPrice: 0, maxPrice: 1600 }))} clearDisabled={filters.minPrice === 0 && filters.maxPrice === 1600}>
         <div className="price-label"><span>CN¥{filters.minPrice}</span><span>CN¥{filters.maxPrice}{options.price.unlimitedSuffix}</span></div>
-        <input type="range" min={0} max={1600} step={50} value={filters.maxPrice} onChange={(e) => setFilters((f) => ({ ...f, maxPrice: Number(e.target.value) }))} className="price-slider" />
-        <p className="hint">Slider commit applies filters immediately. Demo estimates per night.</p>
+        <input type="range" min={0} max={1600} step={50} value={filters.maxPrice} onChange={(e) => setFilters((f) => ({ ...f, maxPrice: Number(e.target.value) }))} aria-label="Maximum nightly price in CNY" className="price-slider" />
+        <p className="hint">Demo estimates per night.</p>
       </FilterPopover>}
       {key === 'type' && <FilterPopover title="Property type" open={open === key} onClose={() => setOpen(null)} onClear={() => setFilters((f) => ({ ...f, propertyTypes: [] }))} clearDisabled={!filters.propertyTypes.length}>
         <div className="check-list">
           {options.propertyTypes.slice(0, expandedTypes ? 8 : 3).map((t) => (
-            <button key={t.code} className={filters.propertyTypes.includes(t.code) ? 'selected' : ''} onClick={() => toggleArray('propertyTypes', t.code)}><span className="checkbox">{filters.propertyTypes.includes(t.code) ? '✓' : ''}</span>{t.label}</button>
+            <button key={t.code} aria-pressed={filters.propertyTypes.includes(t.code)} className={filters.propertyTypes.includes(t.code) ? 'selected' : ''} onClick={() => toggleArray('propertyTypes', t.code)}><span className="checkbox">{filters.propertyTypes.includes(t.code) ? '✓' : ''}</span>{t.label}</button>
           ))}
         </div>
         <button className="link-btn" onClick={() => setExpandedTypes((v) => !v)}>{expandedTypes ? 'View less' : 'View more'}</button>
@@ -80,7 +90,7 @@ export default function VacationRentals() {
         {(['bedrooms', 'bathrooms'] as const).map((field) => (
           <div className="room-row" key={field}>
             <span>{field === 'bedrooms' ? 'Bedrooms' : 'Bathrooms'}</span>
-            <select value={filters[field]} onChange={(e) => setFilters((f) => ({ ...f, [field]: e.target.value }))}>
+            <select aria-label={field} value={filters[field]} onChange={(e) => setFilters((f) => ({ ...f, [field]: e.target.value }))}>
               {options.roomOptions.map((o) => <option key={o} value={o}>{o}</option>)}
             </select>
           </div>
@@ -90,45 +100,41 @@ export default function VacationRentals() {
   )
 
   return (
-    <div className="results-layout">
-      <div className="results-left">
-        <div className="hotel-search-row">
-          <input defaultValue="vacation rentals in Hong Kong" aria-label="Rental search" />
-          <button className="clear-input">×</button>
-          <input type="date" defaultValue="2027-01-07" aria-label="Check in" />
-          <input type="date" defaultValue="2027-01-14" aria-label="Check out" />
-          <button>2</button>
-        </div>
-        <div className="chip-row">
-          <button className="filter-chip"><SlidersHorizontal size={15} /> All filters</button>
+    <div className="results-layout stays-layout">
+      <section className="results-left stays-results" aria-labelledby="rentals-title">
+        <header className="stay-heading"><h1 id="rentals-title">Vacation rentals</h1></header>
+        <StaySearch search={search} />
+        <div className="chip-row stay-filters" aria-label="Rental filters">
           {chip('amenities', 'Amenities')}{chip('sort', 'Sort by')}{chip('price', 'Price')}
           {chip('type', 'Property type')}{chip('rating', 'Guest rating')}{chip('rooms', 'Rooms')}
         </div>
-        <h2 className="list-heading">Hong Kong · {list.length * 205} results</h2>
+        <h2 className="list-heading stay-count">{city || 'Rentals'} <small aria-live="polite">{list.length} results</small></h2>
+        {!list.length && <div className="stay-empty"><h3>No rentals found</h3><p>Try another city or clear your filters.</p>
+          <button className="outline-btn" onClick={() => {setFilters(defaultRentalFilters);setOpen(null)}}>Clear filters</button>
+        </div>}
         <div className="rental-list">
           {list.map((r) => (
-            <article key={r.id} className="rental-card">
-              <div className="rental-image">
-                <img src={r.image} alt={`Demo image of ${r.title}`} />
-                <button className="carousel-arrow left"><ChevronLeft size={16} /></button>
-                <button className="carousel-arrow right"><ChevronRight size={16} /></button>
-                <button className={`bookmark ${saved.includes(r.id) ? 'saved' : ''}`} onClick={() => setSaved((s) => s.includes(r.id) ? s.filter((x) => x !== r.id) : [...s, r.id])}><Bookmark size={18} fill={saved.includes(r.id) ? 'currentColor' : 'none'} /></button>
+            <article id={'stay-' + r.id} key={r.id} className={'stay-card' + (selected === r.id ? ' is-selected' : '')}>
+              <Link className="stay-image-link" to={detail(r.id)} aria-label={r.title}><img src={r.image} alt="" /></Link>
+              <div className="stay-card-info">
+                <h3><Link to={detail(r.id)}>{r.title}</Link></h3>
+                <p><strong>{r.rating}/5</strong> ({r.reviewCount}) &middot; {r.propertyType}</p>
+                <small>{r.bedrooms} bedrooms &middot; Sleeps {r.sleeps} &middot; {r.bathrooms} bathrooms</small>
               </div>
-              <div className="rental-info">
-                <h3>{r.title}</h3>
-                <p>{r.rating} ★ ({r.reviewCount}) · {r.propertyType}</p>
-                <small>{r.bedrooms} bedrooms · Sleeps {r.sleeps} · {r.bathrooms} bathrooms · {r.amenities.slice(0, 2).join(', ')}</small>
+              <div className="stay-card-price">
+                <button className="stay-save" aria-label={'Save ' + r.title} aria-pressed={saved.includes(r.id)}
+                  onClick={() => setSaved((s) => s.includes(r.id) ? s.filter((x) => x !== r.id) : [...s, r.id])}><Bookmark size={17} fill={saved.includes(r.id) ? 'currentColor' : 'none'} /></button>
+                <strong>{currencySymbol(r.currency)}{r.pricePerNight.toLocaleString('en-US')}</strong><small>per night</small>
+                <Link to={detail(r.id)}>View details</Link>
               </div>
-              <div className="rental-price"><strong>{currencySymbol(r.currency)}{r.pricePerNight}</strong><small>nightly total</small></div>
-              <button className="view-details" onClick={() => navigate(`/vacation-rentals/${r.id}`)}>View details</button>
             </article>
           ))}
         </div>
-      </div>
-      <div className="map-with-controls">
-        <label className="map-checkbox"><input type="checkbox" checked={updateOnMove} onChange={(e) => setUpdateOnMove(e.target.checked)} /> Update list when map moves</label>
-        <MapPanel markers={markers} variant="rental" />
-      </div>
+      </section>
+      <div className="map-with-controls stays-map"><MapPanel markers={markers} variant="rental" onSelect={(id) => {
+        setSelected(id)
+        document.getElementById('stay-' + id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      }} /></div>
     </div>
   )
 }

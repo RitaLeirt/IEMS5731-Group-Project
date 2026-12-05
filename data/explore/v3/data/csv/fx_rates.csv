@@ -1,0 +1,7 @@
+snapshot_date,currency,units_per_eur,units_per_hkd,source_series,source_url
+2026-12-03,CNY,7.2094,0.850094921410,EXR.D.CNY.EUR.SP00.A,https://data-api.ecb.europa.eu/service/data/EXR/D.USD+HKD+CNY+JPY+GBP.EUR.SP00.A?startPeriod=2026-12-03&endPeriod=2026-12-03&format=csvdata
+2026-12-03,GBP,0.834,0.098340938838,EXR.D.GBP.EUR.SP00.A,https://data-api.ecb.europa.eu/service/data/EXR/D.USD+HKD+CNY+JPY+GBP.EUR.SP00.A?startPeriod=2026-12-03&endPeriod=2026-12-03&format=csvdata
+2026-12-03,HKD,8.4807,1.000000000000,EXR.D.HKD.EUR.SP00.A,https://data-api.ecb.europa.eu/service/data/EXR/D.USD+HKD+CNY+JPY+GBP.EUR.SP00.A?startPeriod=2026-12-03&endPeriod=2026-12-03&format=csvdata
+2026-12-03,JPY,173.61,20.471187519898,EXR.D.JPY.EUR.SP00.A,https://data-api.ecb.europa.eu/service/data/EXR/D.USD+HKD+CNY+JPY+GBP.EUR.SP00.A?startPeriod=2026-12-03&endPeriod=2026-12-03&format=csvdata
+2026-12-03,USD,1.0827,0.127666348297,EXR.D.USD.EUR.SP00.A,https://data-api.ecb.europa.eu/service/data/EXR/D.USD+HKD+CNY+JPY+GBP.EUR.SP00.A?startPeriod=2026-12-03&endPeriod=2026-12-03&format=csvdata
+2026-12-03,EUR,1,0.117914794769,EUR reference base,https://data-api.ecb.europa.eu/service/data/EXR/D.USD+HKD+CNY+JPY+GBP.EUR.SP00.A?startPeriod=2026-12-03&endPeriod=2026-12-03&format=csvdata

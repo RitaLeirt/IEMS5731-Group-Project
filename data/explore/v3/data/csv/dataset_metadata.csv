@@ -1,0 +1,12 @@
+key,value
+dataset_version,3.0-contract-v1
+as_of_date,2026-12-04
+seed,57312026
+base_currency,HKD
+reference_origin,"PVG,SHA"
+reference_adults,2
+reference_display_currency,USD
+alternative_origins,"HKG,SZX,CAN"
+expected_offer_count,3240
+weather_window,2016-01-01 through 2025-12-31
+branch_commit,3b104d9d0aa8d3a40176a1d97633a8c903077938

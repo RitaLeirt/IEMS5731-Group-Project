@@ -1,0 +1,53 @@
+property_id,destination_id,property_type,name,name_local,source_provider,provider_id,latitude,longitude,source_url,license
+hk-had-csdi:72,hong-kong,hotel,GOODRICH HOTEL,豪境酒店,HK HAD CSDI,72,22.306152982318974,114.17048066602491,https://portal.csdi.gov.hk/server/rest/services/common/had_rcd_1639475170528_37262/FeatureServer/0/query,DATA.GOV.HK terms
+hk-had-csdi:89,hong-kong,hotel,METROPARK HOTEL KOWLOON HONG KONG,香港九龍維景酒店,HK HAD CSDI,89,22.31949852640977,114.17577855468082,https://portal.csdi.gov.hk/server/rest/services/common/had_rcd_1639475170528_37262/FeatureServer/0/query,DATA.GOV.HK terms
+hk-had-csdi:113,hong-kong,hotel,REGAL AIRPORT HOTEL,富豪機場酒店,HK HAD CSDI,113,22.31882898287506,113.93423723616071,https://portal.csdi.gov.hk/server/rest/services/common/had_rcd_1639475170528_37262/FeatureServer/0/query,DATA.GOV.HK terms
+openstreetmap:node/7293659247,shenzhen,hotel,Grand Skylight Garden Hotel,花园格兰云天大酒店,OpenStreetMap,node/7293659247,22.5438191,114.0711436,https://www.openstreetmap.org/node/7293659247,ODbL-1.0
+openstreetmap:way/345409513,shenzhen,hotel,Hilton Shenzhen Futian,深圳大中华希尔顿酒店,OpenStreetMap,way/345409513,22.541879333333334,114.06483345555554,https://www.openstreetmap.org/way/345409513,ODbL-1.0
+openstreetmap:node/4962135275,guangzhou,hotel,Oi Kwan Hotel,爱群大酒店,OpenStreetMap,node/4962135275,23.1122632,113.2519361,https://www.openstreetmap.org/node/4962135275,ODbL-1.0
+openstreetmap:node/9890085481,guangzhou,hotel,威力斯酒店,威力斯酒店,OpenStreetMap,node/9890085481,23.1130069,113.252398,https://www.openstreetmap.org/node/9890085481,ODbL-1.0
+openstreetmap:node/14357852202,guangzhou,hotel,Yuexiangjia Youth Apartment,Yuexiangjia Youth Apartment,OpenStreetMap,node/14357852202,23.118402,113.248653,https://www.openstreetmap.org/node/14357852202,ODbL-1.0
+openstreetmap:node/5812250153,shanghai,hotel,royal court hôtel,royal court hôtel,OpenStreetMap,node/5812250153,31.2211773,121.4607317,https://www.openstreetmap.org/node/5812250153,ODbL-1.0
+openstreetmap:node/13797174102,shanghai,hotel,Companili,康铂酒店,OpenStreetMap,node/13797174102,31.2205493,121.4585661,https://www.openstreetmap.org/node/13797174102,ODbL-1.0
+openstreetmap:way/488780172,shanghai,hotel,Jinjiang Hotel,錦江飯店,OpenStreetMap,way/488780172,31.22166755454546,121.45709407272729,https://www.openstreetmap.org/way/488780172,ODbL-1.0
+openstreetmap:node/475090874,tokyo,hotel,THE KNOT TOKYO Shinjuku,THE KNOT TOKYO Shinjuku,OpenStreetMap,node/475090874,35.688616,139.688399,https://www.openstreetmap.org/node/475090874,ODbL-1.0
+openstreetmap:node/475090896,tokyo,hotel,Shinjuku Washington Hotel,新宿华盛顿酒店,OpenStreetMap,node/475090896,35.686832,139.692856,https://www.openstreetmap.org/node/475090896,ODbL-1.0
+openstreetmap:node/810644323,tokyo,hotel,Hyatt Regency Tokyo,东京凯悦酒店,OpenStreetMap,node/810644323,35.6907122,139.6911633,https://www.openstreetmap.org/node/810644323,ODbL-1.0
+openstreetmap:node/2398108600,osaka,hotel,WELCOME INN YODOYABASHI,WELCOME INN YODOYABASHI,OpenStreetMap,node/2398108600,34.691757,135.502897,https://www.openstreetmap.org/node/2398108600,ODbL-1.0
+openstreetmap:node/11057202805,osaka,hotel,Onyado Nono Osaka Yodoyabashi,御宿 野乃 大阪淀屋橋,OpenStreetMap,node/11057202805,34.6918209,135.5048488,https://www.openstreetmap.org/node/11057202805,ODbL-1.0
+openstreetmap:node/11795461726,osaka,hotel,SOTETSU FRESA INN,相鉄フレッサイン,OpenStreetMap,node/11795461726,34.6920045,135.5028703,https://www.openstreetmap.org/node/11795461726,ODbL-1.0
+openstreetmap:node/368950983,seoul,hotel,New Seoul Hotel,뉴서울호텔,OpenStreetMap,node/368950983,37.567932,126.978115,https://www.openstreetmap.org/node/368950983,ODbL-1.0
+openstreetmap:node/368951178,seoul,hotel,Eseu Hotel,에스호텔,OpenStreetMap,node/368951178,37.569898,126.975144,https://www.openstreetmap.org/node/368951178,ODbL-1.0
+openstreetmap:node/368951957,seoul,hotel,Hotel Sillasamseong Plaza,호텔신라삼성프라자,OpenStreetMap,node/368951957,37.5616129,126.9750559,https://www.openstreetmap.org/node/368951957,ODbL-1.0
+openstreetmap:node/2557319171,taipei,hotel,春天夢幻旅館,春天夢幻旅館,OpenStreetMap,node/2557319171,25.0547592,121.5247132,https://www.openstreetmap.org/node/2557319171,ODbL-1.0
+openstreetmap:node/2557466403,taipei,hotel,鴨川旅館,鴨川旅館,OpenStreetMap,node/2557466403,25.0569563,121.5249411,https://www.openstreetmap.org/node/2557466403,ODbL-1.0
+openstreetmap:node/3221770001,taipei,hotel,微風Hotel,微風Hotel,OpenStreetMap,node/3221770001,25.0575348,121.5236957,https://www.openstreetmap.org/node/3221770001,ODbL-1.0
+openstreetmap:node/4302903882,singapore,hotel,Fairmont,Fairmont,OpenStreetMap,node/4302903882,1.2940043,103.8539661,https://www.openstreetmap.org/node/4302903882,ODbL-1.0
+openstreetmap:node/4302905812,singapore,hotel,Hotel Clover (The Arts),Hotel Clover (The Arts),OpenStreetMap,node/4302905812,1.2875417,103.8481413,https://www.openstreetmap.org/node/4302905812,ODbL-1.0
+openstreetmap:node/4302905814,singapore,hotel,Hotel Conforto,Hotel Conforto,OpenStreetMap,node/4302905814,1.2883473,103.8478558,https://www.openstreetmap.org/node/4302905814,ODbL-1.0
+openstreetmap:node/3133292409,bangkok,hotel,Baan Noppawong,Baan Noppawong,OpenStreetMap,node/3133292409,13.7562403,100.5006133,https://www.openstreetmap.org/node/3133292409,ODbL-1.0
+openstreetmap:node/3904123582,bangkok,hotel,Ratchadamnoen Residence,Ratchadamnoen Residence,OpenStreetMap,node/3904123582,13.757158,100.5027219,https://www.openstreetmap.org/node/3904123582,ODbL-1.0
+openstreetmap:node/3904124019,bangkok,hotel,Baan Dinso,บ้านดินสอ,OpenStreetMap,node/3904124019,13.7560018,100.5018005,https://www.openstreetmap.org/node/3904124019,ODbL-1.0
+openstreetmap:way/234351043,bangkok,vacation_rental,บ้านแม่แจ่ม,บ้านแม่แจ่ม,OpenStreetMap,way/234351043,13.75819998,100.49972316,https://www.openstreetmap.org/way/234351043,ODbL-1.0
+openstreetmap:way/1160458054,bangkok,vacation_rental,Maruay Living Apartment,มารวย ลิฟวิ่ง อพาร์ทเม้นท์,OpenStreetMap,way/1160458054,13.75084914,100.50448218,https://www.openstreetmap.org/way/1160458054,ODbL-1.0
+openstreetmap:node/6702078203,ho-chi-minh-city,hotel,Khách Sạn Tân Bình,Khách Sạn Tân Bình,OpenStreetMap,node/6702078203,10.8258527,106.6329719,https://www.openstreetmap.org/node/6702078203,ODbL-1.0
+openstreetmap:node/8038943885,ho-chi-minh-city,hotel,Khách Sạn Ly Ly 2,Khách Sạn Ly Ly 2,OpenStreetMap,node/8038943885,10.8217497,106.6310491,https://www.openstreetmap.org/node/8038943885,ODbL-1.0
+openstreetmap:node/442031782,hanoi,hotel,Khách Sạn Prince,Khách Sạn Prince,OpenStreetMap,node/442031782,21.0273109,105.8435309,https://www.openstreetmap.org/node/442031782,ODbL-1.0
+openstreetmap:node/977668073,hanoi,hotel,PAN,PAN,OpenStreetMap,node/977668073,21.0286011,105.8437682,https://www.openstreetmap.org/node/977668073,ODbL-1.0
+openstreetmap:node/1000087537,hanoi,hotel,Vanmieu Hotel,Vanmieu Hotel,OpenStreetMap,node/1000087537,21.0266394,105.8370864,https://www.openstreetmap.org/node/1000087537,ODbL-1.0
+openstreetmap:node/5925478385,hanoi,vacation_rental,Khách Sạn 55,Khách Sạn 55,OpenStreetMap,node/5925478385,21.0265826,105.8445127,https://www.openstreetmap.org/node/5925478385,ODbL-1.0
+openstreetmap:node/410403272,sydney,hotel,Sheraton on the Park,Sheraton on the Park,OpenStreetMap,node/410403272,-33.8715652,151.2097184,https://www.openstreetmap.org/node/410403272,ODbL-1.0
+openstreetmap:node/1117739823,sydney,hotel,Amora Hotel,Amora Hotel,OpenStreetMap,node/1117739823,-33.864499,151.2063897,https://www.openstreetmap.org/node/1117739823,ODbL-1.0
+openstreetmap:node/1160951401,sydney,hotel,Sofitel Wentworth Sydney,Sofitel Wentworth Sydney,OpenStreetMap,node/1160951401,-33.8655042,151.2110194,https://www.openstreetmap.org/node/1160951401,ODbL-1.0
+openstreetmap:node/346430283,london,hotel,The Clermont,The Clermont,OpenStreetMap,node/346430283,51.5083992,-0.124718,https://www.openstreetmap.org/node/346430283,ODbL-1.0
+openstreetmap:node/968771151,london,hotel,Henrietta Hotel,Henrietta Hotel,OpenStreetMap,node/968771151,51.5109508,-0.1236698,https://www.openstreetmap.org/node/968771151,ODbL-1.0
+openstreetmap:node/2736129045,london,hotel,"The Royal Horseguards Hotel, London","The Royal Horseguards Hotel, London",OpenStreetMap,node/2736129045,51.5058001,-0.124251,https://www.openstreetmap.org/node/2736129045,ODbL-1.0
+openstreetmap:node/676860093,paris,hotel,Hôtel Victoria Châtelet,Hôtel Victoria Châtelet,OpenStreetMap,node/676860093,48.8578354,2.3467115,https://www.openstreetmap.org/node/676860093,ODbL-1.0
+openstreetmap:node/1930542200,paris,hotel,Hôtel Studia,Hôtel Studia,OpenStreetMap,node/1930542200,48.8501323,2.3476328,https://www.openstreetmap.org/node/1930542200,ODbL-1.0
+openstreetmap:node/2490914649,paris,hotel,Hôtel de Notre-Dame,Hôtel de Notre-Dame,OpenStreetMap,node/2490914649,48.8503654,2.3494131,https://www.openstreetmap.org/node/2490914649,ODbL-1.0
+openstreetmap:node/1123937928,chiang-mai,hotel,BP Chiang Mai City Hotel,BP Chiang Mai City Hotel,OpenStreetMap,node/1123937928,18.785909,98.9830763,https://www.openstreetmap.org/node/1123937928,ODbL-1.0
+openstreetmap:node/1618892756,chiang-mai,hotel,Parasol Inn,Parasol Inn,OpenStreetMap,node/1618892756,18.7879302,98.9878207,https://www.openstreetmap.org/node/1618892756,ODbL-1.0
+openstreetmap:node/1618892758,chiang-mai,hotel,Duang Champa,A Cozy Little Hotel,OpenStreetMap,node/1618892758,18.7884416,98.9866417,https://www.openstreetmap.org/node/1618892758,ODbL-1.0
+openstreetmap:node/608659152,phuket,hotel,Mei Zhou Hotel,Mei Zhou Hotel,OpenStreetMap,node/608659152,7.8866099,98.3942795,https://www.openstreetmap.org/node/608659152,ODbL-1.0
+openstreetmap:node/2424935435,phuket,hotel,Sino House,Sino House,OpenStreetMap,node/2424935435,7.886669,98.3936126,https://www.openstreetmap.org/node/2424935435,ODbL-1.0
+openstreetmap:node/6622741058,phuket,hotel,Grand Supicha City Hotel,Grand Supicha City Hotel,OpenStreetMap,node/6622741058,7.8884183,98.3970341,https://www.openstreetmap.org/node/6622741058,ODbL-1.0

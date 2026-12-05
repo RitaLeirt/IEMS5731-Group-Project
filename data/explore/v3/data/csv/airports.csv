@@ -1,0 +1,50 @@
+iata_code,destination_id,name_zh_tw,name_en,icao_code,latitude,longitude,timezone,is_origin,source,source_id
+AKL,auckland,奧克蘭機場（AKL）,Auckland International Airport,NZAA,-37.01199,174.786331,Pacific/Auckland,0,OurAirports,5023
+BKK,bangkok,曼谷素萬那普機場,Suvarnabhumi Airport,VTBS,13.6811,100.747002,Asia/Bangkok,0,OurAirports,28118
+CAN,guangzhou,廣州白雲國際機場,Guangzhou Baiyun International Airport,ZGGG,23.392401,113.299004,Asia/Shanghai,1,OurAirports,27194
+CDG,paris,巴黎機場（CDG）,Charles de Gaulle International Airport,LFPG,49.00896,2.554117,Europe/Paris,0,OurAirports,4185
+CKG,chongqing,重慶機場（CKG）,Chongqing Jiangbei International Airport,ZUCK,29.712254,106.651895,Asia/Shanghai,0,OurAirports,27228
+CNX,chiang-mai,清邁機場（CNX）,Chiang Mai International Airport,VTCC,18.766799926799997,98.962600708,Asia/Bangkok,0,OurAirports,26647
+CTS,sapporo,札幌機場（CTS）,New Chitose Airport,RJCC,42.774753,141.690414,Asia/Tokyo,0,OurAirports,5544
+DMK,bangkok,曼谷廊曼機場,Don Mueang International Airport,VTBD,13.9126,100.607002,Asia/Bangkok,0,OurAirports,26638
+DOH,doha,多哈機場（DOH）,Hamad International Airport,OTHH,25.273056,51.608056,Asia/Qatar,0,OurAirports,44686
+DPS,denpasar,峇里島（登巴薩）機場（DPS）,Denpasar I Gusti Ngurah Rai International Airport,WADD,-8.748409,115.167123,Asia/Makassar,0,OurAirports,26751
+DXB,dubai,杜拜機場（DXB）,Dubai International Airport,OMDB,25.24979,55.370992,Asia/Dubai,0,OurAirports,5235
+FUK,fukuoka,福岡機場（FUK）,Fukuoka Airport,RJFF,33.585899353027344,130.4510040283203,Asia/Tokyo,0,OurAirports,5564
+GMP,seoul,首爾金浦國際機場,Seoul Gimpo International Airport,RKSS,37.5583,126.791,Asia/Seoul,0,OurAirports,5656
+HAN,hanoi,河內機場（HAN）,Noi Bai International Airport,VVNB,21.221201,105.806999,Asia/Bangkok,0,OurAirports,26700
+HGH,hangzhou,杭州機場（HGH）,Hangzhou Xiaoshan International Airport,ZSHC,30.23609,120.428865,Asia/Shanghai,0,OurAirports,27218
+HKG,hong-kong,香港國際機場,Hong Kong International Airport,VHHH,22.31184,113.914862,Asia/Hong_Kong,1,OurAirports,26535
+HKT,phuket,布吉機場（HKT）,Phuket International Airport,VTSP,8.113257,98.3174,Asia/Bangkok,0,OurAirports,26674
+HND,tokyo,東京羽田機場,Tokyo Haneda International Airport,RJTT,35.549678,139.786958,Asia/Tokyo,0,OurAirports,5627
+ICN,seoul,仁川國際機場,Incheon International Airport,RKSI,37.469101,126.450996,Asia/Seoul,0,OurAirports,5653
+IST,istanbul,伊斯坦堡機場（IST）,İstanbul Airport,LTFM,41.274874,28.732136,Europe/Istanbul,0,OurAirports,317457
+KHH,kaohsiung,高雄機場（KHH）,Kaohsiung International Airport,RCKH,22.577101,120.349998,Asia/Taipei,0,OurAirports,5516
+KIX,osaka,關西國際機場,Kansai International Airport,RJBB,34.427299,135.244003,Asia/Tokyo,0,OurAirports,5536
+KMG,kunming,昆明機場（KMG）,Kunming Changshui International Airport,ZPPP,25.110313,102.936743,Asia/Shanghai,0,OurAirports,27214
+KUL,kuala-lumpur,吉隆坡機場（KUL）,Kuala Lumpur International Airport,WMKK,2.74558,101.709999,Asia/Kuala_Lumpur,0,OurAirports,26874
+LAX,los-angeles,洛杉磯機場（LAX）,Los Angeles International Airport,KLAX,33.942501,-118.407997,America/Los_Angeles,0,OurAirports,3632
+LHR,london,倫敦機場（LHR）,London Heathrow Airport,EGLL,51.470748,-0.459909,Europe/London,0,OurAirports,2434
+MEL,melbourne,墨爾本機場（MEL）,Melbourne Airport,YMML,-37.670732,144.837898,Australia/Melbourne,0,OurAirports,27066
+MFM,macau,澳門國際機場,Macau International Airport,VMMC,22.149599,113.592003,Asia/Macau,0,OurAirports,26589
+MNL,manila,馬尼拉機場（MNL）,Ninoy Aquino International Airport,RPLL,14.5086,121.019997,Asia/Manila,0,OurAirports,5689
+NGO,nagoya,名古屋機場（NGO）,Chubu Centrair International Airport,RJGG,34.858398,136.804993,Asia/Tokyo,0,OurAirports,5576
+NKG,nanjing,南京機場（NKG）,Nanjing Lukou International Airport,ZSNJ,31.735032,118.865949,Asia/Shanghai,0,OurAirports,27221
+NRT,tokyo,成田國際機場,Narita International Airport,RJAA,35.76858,140.388714,Asia/Tokyo,0,OurAirports,5531
+PEK,beijing,北京首都國際機場,Beijing Capital International Airport,ZBAA,40.077349,116.596702,Asia/Shanghai,0,OurAirports,27188
+PKX,beijing,北京大興國際機場,Beijing Daxing International Airport,ZBAD,39.501289,116.413967,Asia/Shanghai,0,OurAirports,330820
+PUS,busan,釜山機場（PUS）,Gimhae International Airport,RKPK,35.179501,128.938004,Asia/Seoul,0,OurAirports,5642
+PVG,shanghai,上海浦東國際機場,Shanghai Pudong International Airport,ZSPD,31.1434,121.805,Asia/Shanghai,1,OurAirports,27223
+RMQ,taichung,台中機場（RMQ）,Taichung International Airport / Ching Chuang Kang Air Base,RCMQ,24.2647,120.621002,Asia/Taipei,0,OurAirports,5520
+SGN,ho-chi-minh-city,胡志明市機場（SGN）,Tan Son Nhat International Airport,VVTS,10.8188,106.652,Asia/Ho_Chi_Minh,0,OurAirports,26708
+SHA,shanghai,上海虹橋國際機場,Shanghai Hongqiao International Airport,ZSSS,31.198104,121.33426,Asia/Shanghai,1,OurAirports,27225
+SIN,singapore,新加坡樟宜機場,Singapore Changi Airport,WSSS,1.35019,103.994003,Asia/Singapore,0,OurAirports,26887
+SYD,sydney,悉尼機場（SYD）,Sydney Kingsford Smith International Airport,YSSY,-33.946098,151.177002,Australia/Sydney,0,OurAirports,27145
+SZX,shenzhen,深圳寶安國際機場,Shenzhen Bao'an International Airport,ZGSZ,22.639474,113.803262,Asia/Shanghai,1,OurAirports,27198
+TAO,qingdao,青島機場（TAO）,Qingdao Jiaodong International Airport,ZSQD,36.361953,120.088171,Asia/Shanghai,0,OurAirports,342096
+TFU,chengdu,成都機場（TFU）,Chengdu Tianfu International Airport,ZUTF,30.31252,104.441284,Asia/Shanghai,0,OurAirports,342095
+TPE,taipei,台灣桃園國際機場,Taiwan Taoyuan International Airport,RCTP,25.0777,121.233002,Asia/Taipei,0,OurAirports,5528
+XIY,xian,西安機場（XIY）,Xi'an Xianyang International Airport,ZLXY,34.442207,108.762385,Asia/Shanghai,0,OurAirports,27205
+XMN,xiamen,廈門機場（XMN）,Xiamen Gaoqi International Airport,ZSAM,24.543889,118.127454,Asia/Shanghai,0,OurAirports,27215
+YVR,vancouver,溫哥華機場（YVR）,Vancouver International Airport,CYVR,49.193901,-123.183998,America/Vancouver,0,OurAirports,1941
+ZUH,zhuhai,珠海金灣機場,Zhuhai Jinwan Airport,ZGSD,22.006399,113.375999,Asia/Shanghai,0,OurAirports,30593

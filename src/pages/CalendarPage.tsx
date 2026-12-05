@@ -1,71 +1,95 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { airportCode, journeyOffers } from '../services/journey'
+import { currencySymbol } from '../mock/data'
 import type { SearchState } from '../App'
+import './flights.css'
 
 interface Props { search: SearchState; setSearch: (s: SearchState) => void }
 
 const pad = (n: number) => String(n).padStart(2, '0')
-const prices = [428, 392, 365, 318, 316, 342, 389, 405, 372, 341, 329, 355, 398, 421, 389, 360, 334, 322, 351, 389, 412, 398, 371, 346, 325, 318, 349, 392, 418, 402]
+const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 export default function CalendarPage({ search, setSearch }: Props) {
   const navigate = useNavigate()
   const [month, setMonth] = useState(0)
-  const [start, setStart] = useState(7)
-  const [end, setEnd] = useState<string | null>(14)
-  const base = new Date(2026, 11 + month, 1)
-  const year = base.getFullYear()
-  const monthIndex = base.getMonth()
-  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate()
-  const leading = new Date(year, monthIndex, 1).getDay()
-  const cells = Array.from({ length: leading + daysInMonth }, (_, i) => i < leading ? null : i - leading + 1)
-
-  const choose = (day: number) => {
-    if (!end || start > day) { setStart(day); setEnd(null) }
-    else setEnd(String(day))
-  }
-
-  const apply = () => {
-    const next = {
-      ...search,
-      depart: `${year}-${pad(monthIndex + 1)}-${pad(start)}`,
-      returnDate: end ? `${year}-${pad(monthIndex + 1)}-${pad(Number(end))}` : search.returnDate,
+  const [start, setStart] = useState(search.depart)
+  const [end, setEnd] = useState(search.returnDate)
+  const round = search.tripType === 'round_trip'
+  const choosingReturn = round && Boolean(start) && !end
+  const base = new Date((search.depart || '2027-01-01') + 'T12:00:00')
+  const origin = airportCode(search.origin)
+  const destination = airportCode(search.destination)
+  const choose = (date: string) => {
+    if (choosingReturn && date >= start) setEnd(date)
+    else {
+      setStart(date)
+      setEnd('')
     }
-    setSearch(next)
+  }
+  const apply = () => {
+    setSearch({ ...search, depart: start, returnDate: round ? end : '' })
     navigate('/flights/results')
   }
 
   return (
-    <div className="calendar-page">
-      <div className="calendar-tabs"><button className="active">Specific dates</button><button>Flexible dates</button></div>
-      <div className="calendar-picker">
-        <input value={search.depart} readOnly />
-        <input value={search.returnDate} readOnly />
+    <section className="calendar-page flight-calendar" aria-labelledby="flight-calendar-title">
+      <Link className="flight-calendar-back" to="/flights/results"><ArrowLeft size={16} /> Back to flights</Link>
+      <header className="flight-calendar-header">
+        <div>
+          <h1 id="flight-calendar-title">Choose travel dates</h1>
+          <p role="status">{choosingReturn ? 'Select your return date' : 'Select your departure date'}</p>
+        </div>
+        <div className="flight-month-controls">
+          <button className="flight-secondary" aria-label="Previous month" onClick={() => setMonth(m => m - 1)}><ChevronLeft size={18} /></button>
+          <button className="flight-secondary" aria-label="Next month" onClick={() => setMonth(m => m + 1)}><ChevronRight size={18} /></button>
+        </div>
+      </header>
+      <div className="flight-selected-dates" aria-label="Selected dates">
+        <span>Departure <strong>{start || 'Select a date'}</strong></span>
+        {round && <span>Return <strong>{end || 'Select a date'}</strong></span>}
+        <span className="flight-calendar-route">{origin} to {destination}<small>Sample fares per traveler</small></span>
       </div>
       <div className="calendar-months">
-        {[0, 1].map((offset) => {
-          const d = new Date(year, monthIndex + offset, 1)
-          const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
-          const lead = d.getDay()
-          const arr = Array.from({ length: lead + dim }, (_, i) => i < lead ? null : i - lead + 1)
+        {[0, 1].map(offset => {
+          const date = new Date(base.getFullYear(), base.getMonth() + month + offset, 1)
+          const year = date.getFullYear()
+          const currentMonth = date.getMonth()
+          const days = new Date(year, currentMonth + 1, 0).getDate()
+          const leadingDays = date.getDay()
           return (
             <div className="calendar-month" key={offset}>
-              <div className="month-head"><button onClick={() => setMonth((m) => m - 1)}>‹</button><b>{d.toLocaleString('en-US', { month: 'long', year: 'numeric' })}</b><button onClick={() => setMonth((m) => m + 1)}>›</button></div>
-              <div className="weekdays">{['S','M','T','W','T','F','S'].map((w, i) => <span key={i}>{w}</span>)}</div>
+              <h2>{date.toLocaleString('en-US', { month: 'long', year: 'numeric' })}</h2>
+              <div className="weekdays">{weekdayNames.map(day => <span key={day}>{day}</span>)}</div>
               <div className="calendar-grid">
-                {arr.map((day, i) => {
-                  if (!day) return <span key={i} />
-                  const price = prices[(day + offset * 7) % prices.length]
-                  const isStart = offset === 0 && day === start
-                  const isEnd = offset === 1 && day === Number(end)
-                  const inRange = offset === 0 ? day > start && end && day <= Number(end) : end && day <= Number(end)
-                  return <button key={i} className={`${isStart ? 'start' : ''} ${isEnd ? 'end' : ''} ${inRange ? 'in-range' : ''}`} onClick={() => choose(day)}><b>{day}</b><small>{price <= 340 ? `US$${price}` : ''}</small></button>
+                {Array.from({ length: leadingDays + days }, (_, i) => {
+                  const day = i - leadingDays + 1
+                  if (day < 1) return <span key={i} />
+                  const iso = [year, pad(currentMonth + 1), pad(day)].join('-')
+                  const isStart = iso === start
+                  const isEnd = round && iso === end
+                  const inRange = round && iso > start && iso < end
+                  const offers = journeyOffers(destination,origin,choosingReturn?start:iso,search.cabin,round?(choosingReturn?iso:end||search.returnDate):undefined)
+                  const price = offers.length ? currencySymbol(offers[0].currency) + Math.min(...offers.map(o => o.price)) : ''
+                  return <button
+                    key={i}
+                    className={`${isStart ? 'start' : ''} ${isEnd ? 'end' : ''} ${inRange ? 'in-range' : ''}`}
+                    aria-label={price ? iso + ', from ' + price : iso}
+                    aria-pressed={isStart || isEnd}
+                    onClick={() => choose(iso)}
+                  ><b>{day}</b>{price && <small>{price}</small>}</button>
                 })}
               </div>
             </div>
           )
         })}
       </div>
-      <div className="calendar-footer"><button className="link-btn" onClick={() => { setStart(7); setEnd('14') }}>Reset</button><button className="primary-btn" onClick={apply}>Done</button></div>
-    </div>
+      <div className="calendar-footer">
+        <button className="flight-secondary" onClick={() => { setStart(search.depart); setEnd(search.returnDate); setMonth(0) }}>Reset</button>
+        <button className="flight-primary" disabled={!start || (round && !end)} onClick={apply}>Apply dates</button>
+      </div>
+    </section>
   )
 }
+

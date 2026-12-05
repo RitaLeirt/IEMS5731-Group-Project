@@ -37,6 +37,7 @@ export interface FlightOffer {
   arriveTime: string
   emissionsKg: number
   lowEmissions?: boolean
+  carryOnAllowance?: number
   segments: FlightSegment[]
   bestScore: number
 }

@@ -1,0 +1,123 @@
+{
+  "repository_default": {
+    "request": {
+      "origin": [
+        "PVG"
+      ],
+      "destination": {
+        "kind": "city",
+        "id": "hkg"
+      },
+      "dateMode": "fixed",
+      "depart": "2027-01-07",
+      "returnDate": "2027-01-14",
+      "passengers": {
+        "adult": 2
+      },
+      "currency": "USD"
+    },
+    "result": {
+      "destination": {
+        "id": "hkg",
+        "city": "Hong Kong",
+        "country": "China, Hong Kong SAR",
+        "lat": 22.27832,
+        "lng": 114.17469,
+        "dateRange": "7 Jan 2027 – 14 Jan 2027",
+        "price": 355,
+        "currency": "USD",
+        "stops": 0,
+        "duration": "2 hrs 15 min",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/1/11/Victoria_Harbour_skyscrapers.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "flights": [
+          {
+            "airline": "China Eastern Airlines",
+            "price": 355,
+            "duration": "2 hrs 15 min",
+            "route": "PVG–HKG"
+          }
+        ],
+        "hotels": [
+          {
+            "name": "GOODRICH HOTEL",
+            "rating": 4.0,
+            "reviews": "821",
+            "price": 70,
+            "tag": "Demo"
+          },
+          {
+            "name": "METROPARK HOTEL KOWLOON HONG KONG",
+            "rating": 4.4,
+            "reviews": "235",
+            "price": 111,
+            "tag": "Demo"
+          },
+          {
+            "name": "REGAL AIRPORT HOTEL",
+            "rating": 4.2,
+            "reviews": "529",
+            "price": 153,
+            "tag": "Demo"
+          }
+        ]
+      },
+      "canonicalDestinationId": "hong-kong",
+      "offerId": "flt-PVG-HKG-06",
+      "depart": "2027-01-07",
+      "returnDate": "2027-01-14",
+      "isSimulated": true
+    },
+    "lodging_types": {
+      "hotel": 3,
+      "vacation_rental": 3
+    }
+  },
+  "hong_kong_and_shenzhen_to_japan": {
+    "request": {
+      "origin": [
+        "HKG",
+        "SZX"
+      ],
+      "destination": {
+        "kind": "country",
+        "id": "JP"
+      },
+      "dateMode": "fixed",
+      "depart": "2026-12-11",
+      "returnDate": "2026-12-18"
+    },
+    "nonstop": 5,
+    "two_stop_fixture": 5,
+    "tokyo_offer": "flt-SZX-NRT-02",
+    "prices": {
+      "USD": 645,
+      "HKD": 5050,
+      "CNY": 4293,
+      "JPY": 103379,
+      "EUR": 595,
+      "GBP": 497
+    }
+  },
+  "counts": {
+    "offers": 3240,
+    "origins": {
+      "HKG": 1080,
+      "SZX": 720,
+      "CAN": 720,
+      "PVG": 360,
+      "SHA": 360
+    }
+  },
+  "checks": [
+    "SQLite integrity/foreign keys",
+    "all CSV imports match SQLite",
+    "all flight segment and chronology checks",
+    "fixed and flexible dates",
+    "map bounds and no results",
+    "stops and airline filters",
+    "same offer and fare in list and detail",
+    "currency, price cap and carry-on filters",
+    "hotel/rental options and checked-in nights",
+    "real monthly weather for all destinations"
+  ]
+}

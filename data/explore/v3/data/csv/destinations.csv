@@ -1,0 +1,51 @@
+destination_id,name_zh_tw,name_en,country_code,region_code,continent_code,country_name_zh_tw,country_name_en,latitude,longitude,timezone,geography_source,geography_source_id,cover_key,summary_zh_tw,summary_is_simulated
+hong-kong,香港,Hong Kong,HK,east-asia,AS,香港,Hong Kong,22.27832,114.17469,Asia/Hong_Kong,GeoNames,1819729,hong-kong,香港的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+shenzhen,深圳,Shenzhen,CN,east-asia,AS,中國,China,22.54554,114.0683,Asia/Shanghai,GeoNames,1795565,shenzhen,深圳的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+guangzhou,廣州,Guangzhou,CN,east-asia,AS,中國,China,23.11667,113.25,Asia/Shanghai,GeoNames,1809858,guangzhou,廣州的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+shanghai,上海,Shanghai,CN,east-asia,AS,中國,China,31.22222,121.45806,Asia/Shanghai,GeoNames,1796236,shanghai,上海的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+beijing,北京,Beijing,CN,east-asia,AS,中國,China,39.9075,116.39723,Asia/Shanghai,GeoNames,1816670,beijing,北京的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+chengdu,成都,Chengdu,CN,east-asia,AS,中國,China,30.66667,104.06667,Asia/Shanghai,GeoNames,1815286,chengdu,成都的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+chongqing,重慶,Chongqing,CN,east-asia,AS,中國,China,29.56026,106.55771,Asia/Shanghai,GeoNames,1814906,chongqing,重慶的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+xian,西安,Xi’an,CN,east-asia,AS,中國,China,34.25833,108.92861,Asia/Shanghai,GeoNames,1790630,xian,西安的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+hangzhou,杭州,Hangzhou,CN,east-asia,AS,中國,China,30.29365,120.16142,Asia/Shanghai,GeoNames,1808926,hangzhou,杭州的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+nanjing,南京,Nanjing,CN,east-asia,AS,中國,China,32.06167,118.77778,Asia/Shanghai,GeoNames,1799962,nanjing,南京的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+kunming,昆明,Kunming,CN,east-asia,AS,中國,China,25.03889,102.71833,Asia/Shanghai,GeoNames,1804651,kunming,昆明的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+xiamen,廈門,Xiamen,CN,east-asia,AS,中國,China,24.47979,118.08187,Asia/Shanghai,GeoNames,1790645,xiamen,廈門的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+qingdao,青島,Qingdao,CN,east-asia,AS,中國,China,36.06488,120.38042,Asia/Shanghai,GeoNames,1797929,qingdao,青島的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+tokyo,東京,Tokyo,JP,east-asia,AS,日本,Japan,35.6895,139.69171,Asia/Tokyo,GeoNames,1850147,tokyo,東京的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+osaka,大阪,Osaka,JP,east-asia,AS,日本,Japan,34.69379,135.50107,Asia/Tokyo,GeoNames,1853909,osaka,大阪的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+fukuoka,福岡,Fukuoka,JP,east-asia,AS,日本,Japan,33.6,130.41667,Asia/Tokyo,GeoNames,1863967,fukuoka,福岡的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+seoul,首爾,Seoul,KR,east-asia,AS,南韓,South Korea,37.566,126.9784,Asia/Seoul,GeoNames,1835848,seoul,首爾的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+busan,釜山,Busan,KR,east-asia,AS,南韓,South Korea,35.10168,129.03004,Asia/Seoul,GeoNames,1838524,busan,釜山的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+taipei,台北,Taipei,TW,east-asia,AS,台灣,Taiwan,25.05306,121.52639,Asia/Taipei,GeoNames,1668341,taipei,台北的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+kaohsiung,高雄,Kaohsiung,TW,east-asia,AS,台灣,Taiwan,22.61626,120.31333,Asia/Taipei,GeoNames,1673820,kaohsiung,高雄的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+singapore,新加坡,Singapore,SG,southeast-asia,AS,新加坡,Singapore,1.28967,103.85007,Asia/Singapore,GeoNames,1880252,singapore,新加坡的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+bangkok,曼谷,Bangkok,TH,southeast-asia,AS,泰國,Thailand,13.75398,100.50144,Asia/Bangkok,GeoNames,1609350,bangkok,曼谷的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+kuala-lumpur,吉隆坡,Kuala Lumpur,MY,southeast-asia,AS,馬來西亞,Malaysia,3.1412,101.68653,Asia/Kuala_Lumpur,GeoNames,1735161,kuala-lumpur,吉隆坡的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+ho-chi-minh-city,胡志明市,Ho Chi Minh City,VN,southeast-asia,AS,越南,Vietnam,10.82302,106.62965,Asia/Ho_Chi_Minh,GeoNames,1566083,ho-chi-minh-city,胡志明市的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+hanoi,河內,Hanoi,VN,southeast-asia,AS,越南,Vietnam,21.0245,105.84117,Asia/Bangkok,GeoNames,1581130,hanoi,河內的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+manila,馬尼拉,Manila,PH,southeast-asia,AS,菲律賓,Philippines,14.6042,120.9822,Asia/Manila,GeoNames,1701668,manila,馬尼拉的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+denpasar,峇里島（登巴薩）,Bali (Denpasar),ID,southeast-asia,AS,印尼,Indonesia,-8.65,115.21667,Asia/Makassar,GeoNames,1645528,denpasar,峇里島（登巴薩）的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+nagoya,名古屋,Nagoya,JP,east-asia,AS,日本,Japan,35.18147,136.90641,Asia/Tokyo,GeoNames,1856057,nagoya,名古屋的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+sapporo,札幌,Sapporo,JP,east-asia,AS,日本,Japan,43.06667,141.35,Asia/Tokyo,GeoNames,2128295,sapporo,札幌的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+dubai,杜拜,Dubai,AE,middle-east,AS,阿拉伯聯合大公國,United Arab Emirates,25.07725,55.30927,Asia/Dubai,GeoNames,292223,dubai,杜拜的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+doha,多哈,Doha,QA,middle-east,AS,卡塔爾,Qatar,25.28545,51.53096,Asia/Qatar,GeoNames,290030,doha,多哈的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+istanbul,伊斯坦堡,Istanbul,TR,europe,EU,土耳其,Türkiye,41.01384,28.94966,Europe/Istanbul,GeoNames,745044,istanbul,伊斯坦堡的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+sydney,悉尼,Sydney,AU,oceania,OC,澳洲,Australia,-33.86785,151.20732,Australia/Sydney,GeoNames,2147714,sydney,悉尼的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+melbourne,墨爾本,Melbourne,AU,oceania,OC,澳洲,Australia,-37.814,144.96332,Australia/Melbourne,GeoNames,2158177,melbourne,墨爾本的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+auckland,奧克蘭,Auckland,NZ,oceania,OC,紐西蘭,New Zealand,-36.84853,174.76349,Pacific/Auckland,GeoNames,2193733,auckland,奧克蘭的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+london,倫敦,London,GB,europe,EU,英國,United Kingdom,51.50853,-0.12574,Europe/London,GeoNames,2643743,london,倫敦的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+paris,巴黎,Paris,FR,europe,EU,法國,France,48.85341,2.3488,Europe/Paris,GeoNames,2988507,paris,巴黎的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+los-angeles,洛杉磯,Los Angeles,US,north-america,NA,美國,United States,34.05223,-118.24368,America/Los_Angeles,GeoNames,5368361,los-angeles,洛杉磯的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+vancouver,溫哥華,Vancouver,CA,north-america,NA,加拿大,Canada,49.24966,-123.11934,America/Vancouver,GeoNames,6173331,vancouver,溫哥華的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+macau,澳門,Macau,MO,east-asia,AS,澳門,Macau,22.20056,113.54611,Asia/Macau,GeoNames,1821274,macau,澳門的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+zhuhai,珠海,Zhuhai,CN,east-asia,AS,中國,China,22.27694,113.56778,Asia/Shanghai,GeoNames,1790437,zhuhai,珠海的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+foshan,佛山,Foshan,CN,east-asia,AS,中國,China,23.02677,113.13148,Asia/Shanghai,GeoNames,1811103,foshan,佛山的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+zhongshan,中山,Zhongshan,CN,east-asia,AS,中國,China,22.52306,113.37912,Asia/Shanghai,GeoNames,6986104,zhongshan,中山的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+dongguan,東莞,Dongguan,CN,east-asia,AS,中國,China,23.01797,113.74866,Asia/Shanghai,GeoNames,1812545,dongguan,東莞的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+huizhou,惠州,Huizhou,CN,east-asia,AS,中國,China,23.11147,114.41523,Asia/Shanghai,GeoNames,1806776,huizhou,惠州的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+jiangmen,江門,Jiangmen,CN,east-asia,AS,中國,China,22.58333,113.08333,Asia/Shanghai,GeoNames,1806299,jiangmen,江門的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+zhaoqing,肇慶,Zhaoqing,CN,east-asia,AS,中國,China,23.04893,112.46091,Asia/Shanghai,GeoNames,1784853,zhaoqing,肇慶的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+chiang-mai,清邁,Chiang Mai,TH,southeast-asia,AS,泰國,Thailand,18.79038,98.98468,Asia/Bangkok,GeoNames,1153671,chiang-mai,清邁的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+phuket,布吉,Phuket,TH,southeast-asia,AS,泰國,Thailand,7.89059,98.3981,Asia/Bangkok,GeoNames,1151254,phuket,布吉的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1
+taichung,台中,Taichung,TW,east-asia,AS,台灣,Taiwan,24.1469,120.6839,Asia/Taipei,GeoNames,1668399,taichung,台中的示範目的地，可瀏覽機票、住宿及每月旅遊資訊。,1

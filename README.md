@@ -4,6 +4,8 @@ High-fidelity educational frontend based on `Google_Flights_Five_Module_UI_API_P
 
 ## Run locally
 
+Team planning: [page flows](docs/user-flows.md), [architecture](docs/architecture.md), [change specs and template](docs/changes/README.md).
+
 ```bash
 npm install
 npm run dev
@@ -39,7 +41,7 @@ Without a key, the app renders a schematic map with identical marker interaction
 
 ## Frontend-first architecture
 
-The app currently uses `src/services/travelService.ts` as the mock-backed service layer. When the backend is ready, replace it with an HTTP implementation that calls `/api/v1/*` endpoints defined in the PRD; page components do not need to change.
+The app currently uses `src/services/travelService.ts` as the mock-backed service layer. When the backend is ready, replace it with an HTTP implementation that calls `/api/v1/*` endpoints in the shared [implementation contracts](docs/contracts/README.md). Keep UI components behind the service boundary.
 
 ## Demo notice
 

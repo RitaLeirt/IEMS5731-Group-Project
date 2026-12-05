@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Grid3X3, Menu, Moon, User } from 'lucide-react'
+import { Grid3X3, Menu, Moon, User, Compass, Plane, BedDouble, House } from 'lucide-react'
 
 interface Props {
   onMenu: () => void
@@ -9,10 +9,10 @@ interface Props {
 }
 
 const nav = [
-  { label: 'Explore', to: '/explore' },
-  { label: 'Flights', to: '/flights' },
-  { label: 'Hotels', to: '/hotels' },
-  { label: 'Vacation rentals', to: '/vacation-rentals' },
+  { icon: Compass, label: 'Explore', to: '/explore' },
+  { icon: Plane, label: 'Flights', to: '/flights' },
+  { icon: BedDouble, label: 'Hotels', to: '/hotels' },
+  { icon: House, label: 'Vacation rentals', to: '/vacation-rentals' },
 ]
 
 export default function Header({ onMenu, currency, onCurrency }: Props) {
@@ -28,7 +28,7 @@ export default function Header({ onMenu, currency, onCurrency }: Props) {
           const active = pathname.startsWith(item.to)
           return (
             <Link key={item.to} to={item.to} className={`nav-pill ${active ? 'active' : ''}`}>
-              {item.label}
+              <item.icon size={17} aria-hidden="true"/> {item.label}
             </Link>
           )
         })}
