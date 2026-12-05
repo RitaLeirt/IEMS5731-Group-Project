@@ -16,21 +16,36 @@ const nav = [
   { icon: House, label: 'Vacation rentals', to: '/vacation-rentals' },
 ]
 
+function GoogleLogo() {
+  const letter = (ch: string, color: string, key: number) => (
+    <span key={key} style={{ color }}>{ch}</span>
+  )
+  return (
+    <span className="google-logo" aria-label="Google" role="img">
+      {letter('G', '#4285F4', 0)}
+      {letter('o', '#EA4335', 1)}
+      {letter('o', '#FBBC05', 2)}
+      {letter('g', '#4285F4', 3)}
+      {letter('l', '#34A853', 4)}
+      {letter('e', '#EA4335', 5)}
+    </span>
+  )
+}
+
 export default function Header({ onMenu, currency, onCurrency }: Props) {
   const { pathname,search } = useLocation()
   const exploreBrowse = pathname === '/explore' && !new URLSearchParams(search).get('selected')
 
-
   return (
     <header className={exploreBrowse ? 'app-header explore-browse-header' : 'app-header'}>
       <button className="icon-btn" onClick={onMenu} aria-label="Main menu"><Menu size={20} /></button>
-      <div className="brand">Flight<b>Demo</b></div>
+      <Link to="/explore" className="brand" aria-label="Google Travel home"><GoogleLogo /></Link>
       <nav className="main-nav">
         {nav.map((item) => {
           const active = pathname.startsWith(item.to)
           return (
-            <Link key={item.to} to={item.to+'?'+navigationQuery(search,item.to)} className={`nav-pill ${active ? 'active' : ''}`}>
-              <item.icon size={17} aria-hidden="true"/> {item.label}
+            <Link key={item.to} to={item.to+'?'+navigationQuery(search,item.to)} className={`nav-pill ${active ? 'active' : ''}`} aria-current={active ? 'page' : undefined}>
+              <item.icon size={17} aria-hidden="true"/> <span>{item.label}</span>
             </Link>
           )
         })}

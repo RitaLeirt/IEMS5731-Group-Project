@@ -66,10 +66,10 @@ export default function ExploreMap({browse,originId,items,selected,highlighted,o
     if(!map.current)return
     const group=L.layerGroup().addTo(map.current)
     const origin = originPlace?L.latLng(originPlace.location.lat,originPlace.location.lng):null
-    if(origin) L.circleMarker(origin,{radius:6,color:'#fff',weight:2,fillColor:'#424c82',fillOpacity:1})
+    if(origin) L.circleMarker(origin,{radius:6,color:'#fff',weight:2,fillColor:'#1a73e8',fillOpacity:1})
       .bindTooltip(originId).addTo(group)
     const destination = items.find(item=>item.id===selected)
-    if(destination&&origin) L.polyline([origin,[destination.lat,destination.lng]],{color:'#424c82',weight:2,opacity:.8,dashArray:'6 5',interactive:false}).addTo(group)
+    if(destination&&origin) L.polyline([origin,[destination.lat,destination.lng]],{color:'#1a73e8',weight:2,opacity:.8,dashArray:'6 5',interactive:false}).addTo(group)
     for(const d of items){
       const price=money({amountMinor:Math.round(d.price*100),currency:d.currency})
       const name=d.city+' · '+price

@@ -17,10 +17,62 @@ import {currencySymbol} from './mock/data'
 import { readSearch, paramsFor, type SearchState } from './services/searchState'
 export type {SearchState} from './services/searchState'
 
+const LANGUAGES: [string, boolean][] = [
+  ['Afrikaans', false],
+  ['Bosanski', false],
+  ['Català', false],
+  ['Čeština', false],
+  ['Dansk', false],
+  ['Deutsch', false],
+  ['Eesti', false],
+  ['English (United Kingdom)', true],
+  ['English (United States)', false],
+  ['Español (España)', false],
+  ['Español (Latinoamérica)', false],
+  ['Euskara', false],
+  ['Filipino', false],
+  ['Français', false],
+  ['Galego', false],
+  ['Hrvatski', false],
+  ['Indonesia', false],
+  ['Italiano', false],
+  ['Latviešu', false],
+  ['Lietuvių', false],
+  ['Magyar', false],
+  ['Melayu', false],
+  ['Nederlands', false],
+  ['Norsk', false],
+  ['Polski', false],
+  ['Português (Brasil)', false],
+  ['Português (Portugal)', false],
+  ['Română', false],
+  ['Slovenčina', false],
+  ['Slovenščina', false],
+  ['Suomi', false],
+  ['Svenska', false],
+  ['Tiếng Việt', false],
+  ['Türkçe', false],
+  ['Ελληνικά', false],
+  ['Български', false],
+  ['Русский', false],
+  ['Српски', false],
+  ['Українська', false],
+  ['עברית', false],
+  ['اردو', false],
+  ['العربية', false],
+  ['हिन्दी', false],
+  ['ไทย', false],
+  ['中文（简体）', false],
+  ['中文（繁體）', false],
+  ['日本語', false],
+  ['한국어', false],
+]
+
 function Shell() {
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [currencyModal, setCurrencyModal] = useState(false)
+  const [languageModal, setLanguageModal] = useState(false)
   const navigate=useNavigate()
   const params=new URLSearchParams(location.search)
   const search=readSearch(params)
@@ -40,7 +92,7 @@ function Shell() {
   return (
     <div className="app-shell">
       <Header onMenu={() => setMenuOpen(true)} currency={currencySymbol(currency)} onCurrency={() => setCurrencyModal(true)} />
-      <SideMenu open={menuOpen} onClose={() => setMenuOpen(false)} onCurrency={() => { setMenuOpen(false); setCurrencyModal(true) }} />
+      <SideMenu open={menuOpen} onClose={() => setMenuOpen(false)} onCurrency={() => { setMenuOpen(false); setCurrencyModal(true) }} onLanguage={() => { setMenuOpen(false); setLanguageModal(true) }} />
       <main className="app-main">
         <Routes>
           <Route path="/" element={<Navigate to="/flights" replace />} />
@@ -65,6 +117,18 @@ function Shell() {
             <button key={code} className={currency === code ? 'selected' : ''} onClick={() => setCurrency(code)}>
               <span>{name}</span><b>{code}</b>
             </button>
+          ))}
+        </div>
+      </Modal>
+      <Modal open={languageModal} title="Select your language" onClose={() => setLanguageModal(false)} footer={<>
+        <button className="link-btn" onClick={() => setLanguageModal(false)}>Cancel</button>
+        <button className="primary-btn" onClick={() => setLanguageModal(false)}>OK</button>
+      </>}>
+        <div className="language-list" role="radiogroup" aria-label="Languages">
+          {LANGUAGES.map(([name, selected]) => (
+            <label key={name} className={selected ? 'selected' : ''}>
+              <input type="radio" name="language" defaultChecked={selected} /> <span>{name}</span>
+            </label>
           ))}
         </div>
       </Modal>

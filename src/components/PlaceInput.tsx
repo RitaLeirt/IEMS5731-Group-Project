@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MapPin, Plane } from 'lucide-react';
 import { useApi, type Place } from '../services/api';
 export default function PlaceInput({
   label,
@@ -52,6 +53,14 @@ export default function PlaceInput({
         pick(items[index >= 0 ? index : 0]);
       }
     }} />
-    {open && <div className="suggestions" role="listbox" aria-label={label + ' places'}>{items.map((p, i) => <button role="option" aria-selected={index === i} key={p.kind + p.id} onMouseDown={e => e.preventDefault()} onClick={() => pick(p)}>{p.name} ({p.id})</button>)}{result.error && <span role="alert">{result.error.message}</span>}</div>}
+    {open && <div className="suggestions place-suggestions" role="listbox" aria-label={label + ' places'}>
+      {items.map((p, i) => (
+        <button role="option" aria-selected={index === i} key={p.kind + p.id} onMouseDown={e => e.preventDefault()} onClick={() => pick(p)}>
+          <span className="place-suggestion-icon">{p.kind === 'airport' ? <Plane size={18}/> : <MapPin size={18}/>}</span>
+          <span className="place-suggestion-text"><b>{p.name}</b>{p.kind === 'airport' && <small>{p.airportCode ?? p.id} · airport</small>}</span>
+        </button>
+      ))}
+      {result.error && <span role="alert">{result.error.message}</span>}
+    </div>}
   </div>;
 }

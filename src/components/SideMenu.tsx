@@ -6,9 +6,10 @@ interface Props {
   open: boolean
   onClose: () => void
   onCurrency: () => void
+  onLanguage: () => void
 }
 
-export default function SideMenu({ open, onClose, onCurrency }: Props) {
+export default function SideMenu({ open, onClose, onCurrency, onLanguage }: Props) {
   const { pathname,search } = useLocation()
   const isHotel = pathname.startsWith('/hotels') || pathname.startsWith('/vacation-rentals')
   if (!open) return null
@@ -32,7 +33,7 @@ export default function SideMenu({ open, onClose, onCurrency }: Props) {
           <span>{isHotel ? 'Tracked hotel prices' : 'Flight deals'}</span>
           <span>{isHotel ? 'Tracked hotel prices' : 'Tracked flight prices'}</span>
           <button onClick={onCurrency}>Change currency</button>
-          <button disabled title="Unavailable in the course demo">Change language</button>
+          <button onClick={onLanguage}>Change language</button>
           <button disabled title="Unavailable in the course demo">Change location</button>
         </div>
         <div className="drawer-divider" />
