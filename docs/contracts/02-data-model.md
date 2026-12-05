@@ -1,0 +1,62 @@
+# 02 · 共享数据模型与字段词典
+
+本文件定义字段一次。API 只组合本文件的类型；数据库列名示意为 snake_case，不要求 DTO 和表同形。默认字段必有、非 null；`?` 表示请求可省略，`| null` 表示响应明确未知/不适用。空数组是已知没有值，不等于未知。
+
+## 基础类型
+
+| 类型 | 字段／规则 |
+|---|---|
+| ID | 稳定不透明字符串；唯一性在资源类型内。不能用数组下标、标题、航班号或选项文案代替。 |
+| LocalDate / Instant | 日期严格 YYYY-MM-DD，以相关地点当地日历为准；时刻 RFC 3339 且有偏移或 Z，比较以 UTC。禁止以字符串本地时刻直接算跨时区时长。 |
+| Money | `amountMinor:int>=0, currency:ISO4217`。USD 31600 = $316。金额以整数传输；内部价格统一使用 Money；查询显示币种支持 USD、CNY、TWD，默认 USD。种子可以使用任一支持币种，同一个 API 响应只返回请求币种（换算规则见 03）。其他币种返回 INVALID_QUERY。 |
+| GeoPoint / Bounds | `lat,lng` 为 WGS84 十进制度；纬度 [-90,90]，经度 [-180,180]；`south,west,north,east` 含边界，v1 不支持跨日界线（west≤east）。 |
+| Page<T> | `items:T[], total:int, page:int>=1, pageSize:int 1..50`；页码默认 1，每页默认 20。筛选和排序在分页之前。 |
+| PlaceRef / Place | Ref 为 `kind:airport\|city, id:ID`。Place 为 Ref 加 `name,countryCode,timezone,location:GeoPoint,airportCode:string\|null`；timezone 使用 IANA；机场另有 `cityId:ID`，城市可含多个机场。 |
+
+## 航班与 Explore
+
+| 类型 | 字段与约束 |
+|---|---|
+| LegQuery | `origin:PlaceRef,destination:PlaceRef,departDate:LocalDate`；起终点不同，不能展开成相同机场集合。 |
+| TravellerCounts | `adults,children,infantsInSeat,infantsOnLap` 非负整数；至少 1 成人，膝上婴儿不超过成人；总数上限 9（Demo 默认）。 |
+| FlightQuery | `tripType:one_way\|round_trip\|multi_city, legs:LegQuery[], travellers:TravellerCounts, cabin:economy\|premium_economy\|business\|first, currency?:string, filters?:FlightFilters, sort?:best\|cheapest, stage?:outbound\|return, selectedOutboundId?:ID, page?:int, pageSize?:int`。one_way 1 腿、round_trip 恰好 2 腿且为反向、multi_city 2–5 腿，按非递减日期排列。stage 默认 outbound。 |
+| FlightFilters | 各键可省略：`maxStops:int 0..2, maxPrice:Money, airlineCodes:string[], allianceCodes:string[], maxDurationMinutes:int>0, minCarryOn:int>=0, minPrice:Money, connectingAirportIds:ID[], timeWindows:FlightTimeWindow[]`。空集合＝不限。 |
+| FlightTimeWindow | `legIndex:int>=0, event:departure\|arrival, startMinute:int 0..1439, endMinute:int 1..1440`；当地时钟分钟值，起含止不含，startMinute < endMinute；同一腿同一 event 最多一个区间。 |
+| FlightSegment | `id, origin:PlaceRef, destination:PlaceRef, departAt:Instant, arriveAt:Instant, marketingAirlineCode, operatingAirlineCode:string\|null, flightNumber, aircraft:string\|null, cabin, emissionsKg:number\|null`；可选 `departureTerminal:string,arrivalTerminal:string,legroomCm:number,amenityCodes:string[]`。实际起终点均机场；缺少的可选信息省略。 |
+| FlightLeg | `id, segments:FlightSegment[], durationMinutes:int, stops:int`。连续有序，stops＝段数−1，时长含中转。 |
+| FlightOffer | `id, legs:FlightLeg[], totalPrice:Money, bestScore:number, carryOnIncluded:int\|null, checkedBagsIncluded:int\|null, emissionsKg:number\|null, fareOptions:FareOption[]`。价格为本条报价覆盖的全行程、查询旅客总价，包含模拟税费，可选 `availableSeats:int>=0,emissionsComparisonPercent:number`（负数表示低于同口径基准，无基准省略）；不混用单人单程价。往返去程阶段若显示往返价，该 offer 仍关联完整双腿，前端只展示其中去程腿。 |
+| FareOption | `id, label, totalPrice:Money, providerLabel, carryOnIncluded:int\|null, checkedBagsIncluded:int\|null`；可选 `baggageNote:string,refundable:boolean,changeFee:Money,termsNote:string`；只展示模拟供应商与价档，缺字段不是免费或不退。 |
+| DatePricePoint | `departDate:LocalDate,returnDate:LocalDate\|null,minPrice:Money\|null`；null 表示该日期组合不可报价，不代表免费。 |
+| LandingCard | `id, origin:PlaceRef,destination:PlaceRef,departDate,returnDate:LocalDate\|null,minPrice:Money\|null`；只是可重新执行的推荐查询，不是报价。 |
+| ExploreQuery | `origin:PlaceRef,destination?:PlaceRef,travellers,cabin,currency?,dates:ExploreDates,filters?:FlightFilters,bounds?:Bounds,page?,pageSize?`；无目的地为 anywhere。 |
+| ExploreDates | 固定 `{mode:"fixed",departDate,returnDate}`；灵活 `{mode:"flexible",startDate,endDate,durationNights}`。固定需有效往返组合，灵活默认窗口180天、7晚；窗口必须覆盖出返日期。 |
+| ExploreCard | `destinationId:ID, place:Place, imageUrl:string\|null, bestOfferId:ID,minPrice:Money,departDate,returnDate:LocalDate,durationMinutes:int,stops:int`；卡片和地图标记同一个 destinationId 与报价。 |
+| ExploreDetail | `item:ExploreCard, flightOffers:FlightOffer[], stays:StaySummary[], visitMonths:VisitMonth[]`；`VisitMonth={month:int 1..12,lowC:number\|null,highC:number\|null,popularity:int\|null}`，均模拟或可空。 |
+
+## Hotels／Vacation rentals
+
+| 类型 | 字段与约束 |
+|---|---|
+| StayQuery | `kind:hotel\|rental,cityId:ID,checkIn:LocalDate,checkOut:LocalDate,adults:int,children:int,rooms?:int,currency?:string,filters?:StayFilters,bounds?:Bounds,page?:int,pageSize?:int`；入住包含、退房不含；天数用当地日历相减。酒店 rooms 默认 1；短租 rooms 不传。 |
+| StayFilters | 各键可选：`minNightlyPrice:Money,maxNightlyPrice:Money,minRating:number,hotelClasses:int[],amenityCodes:string[],propertyTypes:string[],minBedrooms:int,minBathrooms:number,sort:relevance\|price_asc\|rating_desc\|reviews_desc`。星级≠住客评分；短租不可传 hotelClasses；酒店不可传短租房型、卧室或卫浴。 |
+| StaySummary | `id,kind,cityId,name,location,coverImageUrl:string\|null,rating:number\|null,reviewCount:int\|null,nightlyPrice:Money\|null,totalPrice:Money\|null,amenityCodes:string[],hotelClass:int\|null,propertyType:string\|null,bedrooms:int\|null,bathrooms:number\|null,sleeps:int\|null`。评分 0–5；星级整数 1–5；非适用字段 null。 |
+| StayDetail | `item:StaySummary,description:string\|null,photos:Photo[],reviews:Review[],reviewTotal:int,rates:StayRate[],locationInfo:StayLocation\|null`。Photo 与 Review 字段见下表后文。StayRate 为 `id,providerLabel,nightlyPrice,totalPrice,cancellable:boolean\|null`，另可选 `providerLogoUrl,feesNote,cancellationNote`（均为 string）。reviews 为前 5 条演示评论，reviewTotal 为可读取的演示评论总数，不等于 StaySummary.reviewCount。费率限定所查询日期及人数，包含模拟税费；每晚为总价/晚数、按最小币种单位四舍五入。无报价为 null/空 rates。 |
+| FilterOptions | `groups:FilterGroup[]`；FilterGroup 为 `key,label,options:Choice[]`；Choice 为 `code,label`。保存稳定 code，不存界面翻译；范围数字和默认值以对应请求类型为准。 |
+
+## 实体关系／数据库落点
+
+- `cities 1—N airports`；`airlines 1—N flight_segments`；联盟以 airline_alliances 维护。城市搜索匹配该城市机场集合；不要用城市显示名作为外键。
+- `flight_offers 1—N flight_legs 1—N flight_segments`；两个子表均有父 ID 和 position（同父内唯一）；`flight_offers 1—N fare_options`。教学实现允许跨报价重复种子航段，不强制再拆共享航班实表。去返配对用稳定的 outbound leg ID，不用航班号推配。报价条件（人数、舱等、种子日期）随报价或可查询关联保存。
+- `explore_destinations N—1 cities`。地区/地点条件筛报价再选最低价；地图与卡片均从筛完的同一结果投影，别另存一份地图价格。日期矩阵与最低价根据同一批种子报价聚合。
+- `stays N—1 cities`，`stay_amenities` 多对多；`stay_photos, stay_reviews, stay_rates` 以 stay_id 为 FK。费率种子至少有 check_in/check_out、人数/房量适用范围和币种。详情不得误用搜索中另一日期的报价。
+- 原表列名可调整；公开 DTO 由后端 mapper 组装。首条往返联调的种子直接读取共享 fixture；seed.availability 对其中每条报价生效，人数四项与舱等须全部精确匹配，不推算未种子的组合。过滤、投影、排序和错误语义由后端/service 统一，前端只渲染。广告、收藏、用户、订单不入这次共用库；必要的非登录演示偏好只留本地。
+- mock 与 HTTP 使用同一套公开字段，前端仅通过 service 消费。
+### 航班页面状态（不是数据库表）
+
+`JourneyState` 唯一定义为 `{query:FlightQuery, stage:outbound|return|itinerary, selectedOutboundLegId:ID|null, selectedOfferId:ID|null}`。`query` 保存已规范化的搜索条件，不重复内嵌阶段或选中 ID；映射 HTTP 返程请求时才加入 `stage:"return", selectedOutboundId:selectedOutboundLegId`。`selectedOfferId` 表示选完的完整行程报价，不能用返程航班号或列表位置代替。若需识别同一搜索，比较归一化的航段、旅客、舱等、币种与筛选；仅换排序/分页不清除选择。
+
+## 住宿详情字段
+
+- StayLocation 为 `{neighborhood:string|null, summary:string|null, score:number|null, nearby:NearbyPlace[]}`；score 0–5。NearbyPlace 为 `{id:ID, name:string, category:"sight"|"restaurant"|"airport"|"transit", location:GeoPoint|null, distanceMeters:int|null}`；未知距离不是 0。NearbyPlace 可选 `distanceMinutes:int>=0,imageUrl:string,rating:number,reviewCount:int>=0`。地图酒店坐标取 item.location，不重复存。
+- Photo 为 `id,url,alt,category:"room"|"bathroom"|"exterior"|"amenity"|"living_area"|"kitchen"|"view"|"other", position:int>=0`。photos 按 position 升序，再按 id；UI 分组不复制记录。Review 为 `id,score,body,sourceLabel,topics:string[]`（稳定代码），可选 `visitedOn:LocalDate,languageCode:string`；reviews 为课堂示例评论，按 fixture 的 position、id 返回，不当成真实 Google 评论。
+- 存储：`stay_locations.stay_id` 唯一外键（可无），`stay_nearby_places.stay_id` 外键与分类；`stay_photos` 加 category/position，`stay_review_topics` 用 (review_id, topic_code) 唯一。空数组表示没有数据；不得把单张示意素材当成多张房间照片。面包屑由 cityId 与地点字典拼装。

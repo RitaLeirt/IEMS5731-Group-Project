@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useNavigate, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import SideMenu from './components/SideMenu'
 import Modal from './components/Modal'
 import FlightsHome from './pages/FlightsHome'
-import SearchResults from './pages/SearchResults'
+import FlightJourney from './pages/FlightJourney'
+import HotelDetail from './pages/HotelDetail'
 import Explore from './pages/Explore'
 import Hotels from './pages/Hotels'
 import VacationRentals from './pages/VacationRentals'
@@ -12,6 +13,8 @@ import RentalDetail from './pages/RentalDetail'
 import Settings from './pages/Settings'
 import CalendarPage from './pages/CalendarPage'
 import { currencySymbol } from './mock/data'
+import { cabinLabels } from './services/journey'
+import type { ExploreFilters } from './services/exploreService'
 import type { Cabin, TripType } from './types'
 
 export interface SearchState {
@@ -21,6 +24,7 @@ export interface SearchState {
   cabin: Cabin
   depart: string
   returnDate: string
+  exploreFilters?: ExploreFilters
 }
 
 const defaultSearch: SearchState = {
@@ -32,11 +36,28 @@ const defaultSearch: SearchState = {
   returnDate: '2027-01-14',
 }
 
+function searchFromLink(query:string):SearchState|undefined {
+  const params = new URLSearchParams(query)
+  const destination = params.get('destination')
+  const cabin = params.get('cabin') as Cabin | null
+  const depart = params.get('depart')
+  const returnDate = params.get('returnDate')
+  const isDate = (value:string|null):value is string => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))
+  if (!destination || !cabin || !Object.prototype.hasOwnProperty.call(cabinLabels,cabin) || !isDate(depart) || !isDate(returnDate) || returnDate < depart) return
+  return {...defaultSearch,destination,cabin,depart,returnDate,exploreFilters:{
+    stops:params.get('stops')||'',budget:params.get('budget')||'',maxHours:params.get('maxHours')||'',
+    airline:params.get('airline')||'',alliance:params.get('alliance')||'',carryOn:params.get('carryOn')==='1'?1:0,
+  }}
+}
+
 function Shell() {
+  const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [currencyModal, setCurrencyModal] = useState(false)
   const [currency, setCurrency] = useState('USD')
   const [search, setSearch] = useState<SearchState>(() => {
+    const linked = location.pathname === '/flights/results' ? searchFromLink(location.search) : undefined
+    if (linked) return linked
     try {
       const raw = localStorage.getItem('flight-demo-search')
       return raw ? { ...defaultSearch, ...JSON.parse(raw) } : defaultSearch
@@ -55,16 +76,17 @@ function Shell() {
 
   return (
     <div className="app-shell">
-      <div className="demo-banner">Educational Demo — Simulated Flight Data · 非 Google 官方产品</div>
       <Header onMenu={() => setMenuOpen(true)} currency={currencySymbol(currency)} onCurrency={() => setCurrencyModal(true)} />
       <SideMenu open={menuOpen} onClose={() => setMenuOpen(false)} onCurrency={() => { setMenuOpen(false); setCurrencyModal(true) }} />
       <main className="app-main">
         <Routes>
           <Route path="/" element={<Navigate to="/flights" replace />} />
+          <Route path="/travel" element={<Navigate to="/flights" replace />} />
           <Route path="/flights" element={<FlightsHome search={search} onSearch={updateSearch} />} />
-          <Route path="/flights/results" element={<SearchResults search={search} setSearch={setSearch} />} />
+          <Route path="/flights/results" element={<FlightJourney onSearch={updateSearch} search={search} />} />
           <Route path="/calendar" element={<CalendarPage search={search} setSearch={setSearch} />} />
-          <Route path="/explore" element={<Explore search={search} />} />
+          <Route path="/explore" element={<Explore />} />
+          <Route path="/hotels/:id" element={<HotelDetail />} />
           <Route path="/hotels" element={<Hotels />} />
           <Route path="/vacation-rentals" element={<VacationRentals />} />
           <Route path="/vacation-rentals/:id" element={<RentalDetail />} />

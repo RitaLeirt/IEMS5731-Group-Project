@@ -1,7 +1,7 @@
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Minus, Plus, Expand, Navigation } from 'lucide-react'
 
 export interface MapMarker {
@@ -31,6 +31,8 @@ const icon = (active: boolean) =>
   })
 
 export default function MapPanel({ markers, onSelect, compact, variant = 'flight' }: Props) {
+  const panel = useRef<HTMLElement>(null)
+  const liveMap = useRef<L.Map | null>(null)
   const [zoom, setZoom] = useState(4)
   const [activeId, setActiveId] = useState<string | null>(null)
   const center = useMemo<[number, number]>(() => {
@@ -41,15 +43,31 @@ export default function MapPanel({ markers, onSelect, compact, variant = 'flight
     ]
   }, [markers])
 
+  const latSpan = Math.max(.02, ...markers.map(m => Math.abs(m.lat - center[0]) * 2))
+  const lngSpan = Math.max(.02, ...markers.map(m => Math.abs(m.lng - center[1]) * 2))
+  const scale = 60 * Math.pow(1.22, zoom - 4)
+  const changeZoom = (step: number) => {
+    if (liveMap.current) liveMap.current.setZoom(liveMap.current.getZoom() + step)
+    else setZoom(value => Math.min(8, Math.max(1, value + step)))
+  }
+  const recenter = () => {
+    if (liveMap.current) liveMap.current.setView(center, 11)
+    setZoom(4)
+  }
+  const fullscreen = async () => {
+    if (document.fullscreenElement === panel.current) await document.exitFullscreen()
+    else await panel.current?.requestFullscreen?.()
+  }
+
   const select = (id: string) => {
     setActiveId(id)
     onSelect?.(id)
   }
 
   return (
-    <section className={`map-panel ${compact ? 'compact' : ''} ${variant === 'rental' ? 'rental' : ''}`} aria-label="Map">
+    <section ref={panel} className={`map-panel ${compact ? 'compact' : ''} ${variant === 'rental' ? 'rental' : ''}`} aria-label="Map">
       {TIANDITU_TK && TIANDITU_TK !== 'your_tianditu_key_here' ? (
-        <MapContainer center={center} zoom={zoom} className="map-canvas" zoomControl={false}>
+        <MapContainer ref={liveMap} center={center} zoom={11} className="map-canvas" zoomControl={false}>
           <TileLayer
             attribution='Map data © 国家地理信息公共服务平台（天地图）'
             url={`https://t{0-7}.tianditu.gov.cn/DataServer?T=vec_w&x={x}&y={y}&l={z}&tk=${TIANDITU_TK}`}
@@ -70,18 +88,19 @@ export default function MapPanel({ markers, onSelect, compact, variant = 'flight
           <div className="map-grid" />
           <div className="map-water">SOUTH CHINA SEA</div>
           {markers.map((m) => {
-            const x = 12 + Math.min(76, Math.max(4, ((m.lng - 95) / 40) * 78))
-            const y = 18 + Math.min(72, Math.max(4, ((24 - m.lat) / 22) * 72))
+            const x = 50 + ((m.lng - center[1]) / lngSpan) * scale
+            const y = 50 - ((m.lat - center[0]) / latSpan) * scale
+            if (x < 9 || x > 91 || y < 8 || y > 92) return null
             return (
               <button
                 key={m.id}
                 className={`schematic-marker ${m.active || m.id === activeId ? 'active' : ''}`}
                 style={{ left: `${x}%`, top: `${y}%` }}
+                title={m.label}
+                aria-label={[m.label, m.price].filter(Boolean).join(", ")}
                 onClick={() => select(m.id)}
               >
-                <span className="marker-icon">✈</span>
-                <b>{m.label}</b>
-                {m.price && <small>{m.price}</small>}
+                <b>{m.price || m.label}</b>
               </button>
             )
           })}
@@ -89,10 +108,10 @@ export default function MapPanel({ markers, onSelect, compact, variant = 'flight
         </div>
       )}
       <div className="map-controls">
-        <button onClick={() => setZoom((z) => Math.min(18, z + 1))} aria-label="Zoom in"><Plus size={18} /></button>
-        <button onClick={() => setZoom((z) => Math.max(1, z - 1))} aria-label="Zoom out"><Minus size={18} /></button>
-        <button aria-label="Recenter"><Navigation size={18} /></button>
-        <button aria-label="Fullscreen"><Expand size={18} /></button>
+        <button onClick={() => changeZoom(1)} aria-label="Zoom in"><Plus size={18} /></button>
+        <button onClick={() => changeZoom(-1)} aria-label="Zoom out"><Minus size={18} /></button>
+        <button onClick={recenter} aria-label="Recenter"><Navigation size={18} /></button>
+        <button onClick={() => void fullscreen().catch(() => {})} aria-label="Fullscreen"><Expand size={18} /></button>
       </div>
       <div className="map-legend">Map data compliance: Tianditu / Tencent / AMap / Baidu only</div>
     </section>

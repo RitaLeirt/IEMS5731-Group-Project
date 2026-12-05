@@ -1,39 +1,39 @@
 import { useMemo, useState } from 'react'
 import { ArrowLeftRight, CalendarDays, ChevronDown, Minus, Plus, Search, Users } from 'lucide-react'
+import { airportCode, cabinLabels } from '../services/journey'
 import { travelService } from '../services/travelService'
 import type { Cabin, TripType } from '../types'
 
+import type { SearchState } from '../App'
 interface Props {
-  onSearch: (origin: string, destination: string) => void
+  search: SearchState
+  onSearch: (criteria: SearchState) => void
 }
 
-const tripLabels: Record<TripType, string> = {
+const tripLabels = {
   round_trip: 'Round trip',
   one_way: 'One way',
-  multi_city: 'Multi-city',
 }
 
-const cabinLabels: Record<Cabin, string> = {
-  economy: 'Economy',
-  premium_economy: 'Premium economy',
-  business: 'Business',
-  first: 'First',
-}
-
-export default function SearchForm({ onSearch }: Props) {
-  const [tripType, setTripType] = useState<TripType>('round_trip')
-  const [cabin, setCabin] = useState<Cabin>('economy')
+export default function SearchForm({ search, onSearch }: Props) {
+  const [tripType, setTripType] = useState<Exclude<TripType, 'multi_city'>>(search.tripType === 'one_way' ? 'one_way' : 'round_trip')
+  const [cabin, setCabin] = useState<Cabin>(search.cabin)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
-  const [origin, setOrigin] = useState('Shanghai')
-  const [destination, setDestination] = useState('Hong Kong')
-  const [depart, setDepart] = useState('2027-01-07')
-  const [returnDate, setReturnDate] = useState('2027-01-14')
+  const [origin, setOrigin] = useState(search.origin)
+  const [destination, setDestination] = useState(search.destination)
+  const [depart, setDepart] = useState(search.depart)
+  const [returnDate, setReturnDate] = useState(search.returnDate || search.depart)
   const [pax, setPax] = useState({ adults: 2, children: 0, infantsSeat: 0, infantsLap: 0 })
 
   const originOptions = useMemo(() => travelService.searchAirports(origin), [origin])
   const destinationOptions = useMemo(() => travelService.searchAirports(destination), [destination])
 
   const toggle = (name: string) => setOpenMenu((v) => (v === name ? null : name))
+
+  const roundTrip = tripType === 'round_trip'
+  const sameAirport = Boolean(origin.trim()) && airportCode(origin) === airportCode(destination)
+  const datesValid = Boolean(depart && (!roundTrip || returnDate >= depart))
+  const canSearch = Boolean(origin.trim() && destination.trim() && datesValid && !sameAirport)
 
   return (
     <div className="search-card">
@@ -42,7 +42,7 @@ export default function SearchForm({ onSearch }: Props) {
           <button className="control-btn" onClick={() => toggle('trip')}>{tripLabels[tripType]} <ChevronDown size={16} /></button>
           {openMenu === 'trip' && (
             <div className="mini-menu">
-              {(Object.keys(tripLabels) as TripType[]).map((key) => (
+              {(Object.keys(tripLabels) as Array<keyof typeof tripLabels>).map((key) => (
                 <button key={key} className={tripType === key ? 'selected' : ''} onClick={() => { setTripType(key); setOpenMenu(null) }}>{tripLabels[key]}</button>
               ))}
             </div>
@@ -59,7 +59,7 @@ export default function SearchForm({ onSearch }: Props) {
                 <div className="pax-row" key={key}>
                   <span>{label}</span>
                   <div className="stepper">
-                    <button onClick={() => setPax((p) => ({ ...p, [key]: Math.max(0, p[key] - 1) }))}><Minus size={14} /></button>
+                    <button onClick={() => setPax((p) => ({ ...p, [key]: Math.max(key === 'adults' ? 1 : 0, p[key] - 1) }))}><Minus size={14} /></button>
                     <b>{pax[key]}</b>
                     <button onClick={() => setPax((p) => ({ ...p, [key]: p[key] + 1 }))}><Plus size={14} /></button>
                   </div>
@@ -102,11 +102,12 @@ export default function SearchForm({ onSearch }: Props) {
       </div>
 
       <div className="date-row">
-        <label><CalendarDays size={16} /> Departure <input type="date" value={depart} onChange={(e) => setDepart(e.target.value)} /></label>
-        {tripType !== 'one_way' && <label><CalendarDays size={16} /> Return <input type="date" value={returnDate} onChange={(e) => setReturnDate(e.target.value)} /></label>}
+        <label><CalendarDays size={16} /> Departure <input type="date" value={depart} onChange={(e) => { setDepart(e.target.value); if (e.target.value > returnDate) setReturnDate(e.target.value) }} /></label>
+        {tripType !== 'one_way' && <label><CalendarDays size={16} /> Return <input type="date" min={depart} value={returnDate} onChange={(e) => setReturnDate(e.target.value)} /></label>}
       </div>
 
-      <button className="primary-btn search-btn" onClick={() => onSearch(origin, destination)}><Search size={18} /> Search</button>
+      {sameAirport && <p role="status">Choose different departure and arrival airports.</p>}
+      <button className="primary-btn search-btn" disabled={!canSearch} onClick={() => onSearch({ origin: origin.trim(), destination: destination.trim(), depart, returnDate: roundTrip ? returnDate : '', cabin, tripType })}><Search size={18} /> Search</button>
     </div>
   )
 }
