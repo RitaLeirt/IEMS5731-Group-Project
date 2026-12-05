@@ -9,6 +9,15 @@ export type StaySummary = {
     lng: number;
   };
   coverImageUrl: string | null;
+  previewPhoto?: {
+    url: string;
+    sourceUrl: string;
+    author: string;
+    licenseUrl: string;
+    licenseName: string;
+    alt: string;
+    isIllustrative: boolean;
+  } | null;
   rating: number | null;
   reviewCount: number | null;
   nightlyPrice: Money | null;
@@ -36,6 +45,7 @@ export type StayDetail = {
     alt: string;
     category: string;
     position: number;
+    isIllustrative?: boolean;
   }[];
   reviews: StayReview[];
   reviewTotal: number;

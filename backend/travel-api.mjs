@@ -1,6 +1,6 @@
 import { FlightSearchError, localDateTime, validateQuery, validateCurrency, validateTravellers, validateFilters, requireQuery, isLocalDate, searchFlights, offerInCurrency, matchesFilters, compareCheapest } from './flight-search.mjs';
 import { paginate, boundsCheck, stayReviews, staySearch } from './stays.mjs';
-import { destinationFaqs, fixedPriceHistory, hasTable } from './explore-supplement.mjs';
+import { destinationFaqs, exploreCarriers, fixedPriceHistory, hasTable } from './explore-supplement.mjs';
 const one = {
   adults: 1,
   children: 0,
@@ -162,6 +162,7 @@ function explore(q, store, selected) {
   return {
     item,
     flightOffers,
+    carriers:exploreCarriers(flightOffers,store),
     stays,
     stayTotals,
     faqs:destinationFaqs(db,selected),

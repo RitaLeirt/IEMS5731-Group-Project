@@ -86,16 +86,27 @@ export function staySearch(q, store, id) {
   const city = store.places.find(p => p.id === cityId && p.kind === 'city');
   requireQuery(city,'cityId','Unknown destination. Select a city from the suggestions.');
   const rates = stayRates(db,cityId,checkIn,checkOut,rooms,adults+children,nights,currency,id);
+  const hasPreviews=hasTable(db,'explore_stay_photos') && hasTable(db,'hotel_photo_assets');
+  const assetColumns=hasPreviews ? `,h.asset_path AS demo_cover,h.source_url,h.author,h.license_url,
+    h.license_name,h.alt AS demo_alt,h.is_illustrative` : '';
+  const assetJoin=hasPreviews ? `LEFT JOIN explore_stay_photos x USING(stay_id)
+    LEFT JOIN hotel_photo_assets h USING(photo_id)` : '';
   const rows = db ? db.prepare(`SELECT s.*,p.name AS property_name,a.hotel_class,a.property_type,a.bedrooms,a.bathrooms,a.description,
     (SELECT url FROM stay_photos WHERE stay_id=s.stay_id ORDER BY position,id LIMIT 1) AS cover,
     (SELECT json_group_array(code) FROM (SELECT code FROM stay_amenities WHERE stay_id=s.stay_id ORDER BY code)) AS amenities
-    FROM stays s LEFT JOIN open_stay_properties p USING(property_id) LEFT JOIN stay_profiles a USING(stay_id)
+    ${assetColumns}
+    FROM stays s LEFT JOIN open_stay_properties p USING(property_id) LEFT JOIN stay_profiles a USING(stay_id) ${assetJoin}
     WHERE s.destination_id=? AND s.stay_type=? ORDER BY s.stay_id`).all(cityId,kind === 'hotel' ? 'hotel' : 'vacation_rental') : [];
   const items = rows.map(r => {
     const cheapest = rates.get(r.stay_id)?.[0];
+    const previewPhoto=r.demo_cover ? {
+      url:r.demo_cover,sourceUrl:r.source_url,author:r.author,licenseUrl:r.license_url,licenseName:r.license_name,
+      alt:r.demo_alt,isIllustrative:Boolean(r.is_illustrative)
+    } : null;
     return {
       id:r.stay_id, kind, cityId, name:r.property_name ?? r.demo_name_en ?? r.stay_id,
-      location:{lat:r.latitude,lng:r.longitude},coverImageUrl:r.cover,
+      location:{lat:r.latitude,lng:r.longitude},coverImageUrl:previewPhoto?.url ?? r.cover,
+      ...(hasPreviews && {previewPhoto}),
       rating:r.review_score,reviewCount:r.review_count,
       totalPrice:cheapest?.totalPrice ?? null, nightlyPrice:cheapest?.nightlyPrice ?? null,
       amenityCodes:JSON.parse(r.amenities),hotelClass:r.hotel_class,propertyType:r.property_type,bedrooms:r.bedrooms,bathrooms:r.bathrooms,
@@ -109,7 +120,13 @@ export function staySearch(q, store, id) {
       throw new FlightSearchError(exists ? 'cityId' : null, exists ? 'Property does not match the query.' : 'Property not found.', exists ? 409 : 404);
     }
     const reviews = stayReviews(db,id,{page:1,pageSize:5},'');
-    const photos = db.prepare('SELECT id,url,alt,category,position FROM stay_photos WHERE stay_id=? ORDER BY position,id').all(id);
+    const existingPhotos=db.prepare('SELECT id,url,alt,category,position FROM stay_photos WHERE stay_id=? ORDER BY position,id').all(id);
+    const preview=item.previewPhoto;
+    const photos=preview ? [
+      {id:'v6-course-photo:'+id,url:preview.url,alt:preview.alt,category:'exterior',position:0,
+        isIllustrative:preview.isIllustrative},
+      ...existingPhotos.map(photo=>({...photo,position:photo.position+1}))
+    ] : existingPhotos;
     const location = db.prepare('SELECT neighborhood,summary,score FROM stay_locations WHERE stay_id=?').get(id);
     const houseRules = hasRules ? db.prepare(`SELECT check_in_after AS checkInAfter,check_out_by AS checkOutBy,
         children_rule AS childrenRule,pet_rule AS petRule,cancellation_rule AS cancellationRule,host_label AS hostLabel

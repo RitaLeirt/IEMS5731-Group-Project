@@ -82,3 +82,17 @@ export function fixedPriceHistory({search,observedFrom,observedTo}, store) {
     .all(priceHistorySearchKey(query),observedFrom,observedTo);
   return {points:rows.map(r=>({observedOn:r.observed_on,minPrice:convertMoney({amountMinor:r.amount_minor,currency:r.currency},currency),isSimulated:true}))};
 }
+
+
+export function exploreCarriers(flightOffers, store) {
+  const codes=[...new Set(flightOffers.map(offer=>offer.legs[0].segments[0].marketingAirlineCode))];
+  const db=store.profile==='demo' ? store.db : null;
+  const logos=new Map();
+  if (codes.length && hasTable(db,'carrier_logos')) {
+    const rows=db.prepare(`SELECT carrier_id,asset_path FROM carrier_logos
+      WHERE carrier_id IN (${codes.map(()=>'?').join(',')})`).all(...codes);
+    for (const row of rows) logos.set(row.carrier_id,row.asset_path);
+  }
+  const names=new Map((store.airlines ?? []).map(airline=>[airline.code,airline.name]));
+  return codes.map(code=>({code,name:names.get(code) ?? code,logoUrl:logos.get(code) ?? null}));
+}

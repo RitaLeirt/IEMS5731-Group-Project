@@ -35,4 +35,8 @@ npm.cmd test
 
 [Explore 第 3–7 项数据增量](data/integration/explore-supplement/README.md)包含还原命令、天气资料、演示数据脚本和数据库验收。使用已有 V5 数据库生成独立副本，再通过 `TRAVEL_DB` 接入。
 
+## Explore V6 素材
+
+[V6 航司图标与酒店示意照片](data/integration/v6/README.md)包含素材目录和 V5.1 至 V6 的数据库重建命令。
+
 验收结果与证据见 [联调记录](docs/changes/2026-12-05-local-integration.md)。共享规则见 [契约](docs/contracts/README.md)。原始输入版本见 [联调基线](INTEGRATION-BASELINE.md)。

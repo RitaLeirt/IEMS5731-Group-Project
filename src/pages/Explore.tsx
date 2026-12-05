@@ -21,7 +21,7 @@ const travellerFields = [['adults','Adults'],['children','Children'],['infantsIn
 
 const money=(value:number,currency:string)=>formatMoney({amountMinor:Math.round(value*100),currency})
 type Card={destinationId:string;place:Place & {countryCode:string};imageUrl:string|null;minPrice:Money;departDate:string;returnDate:string;durationMinutes:number;stops:number}
-type Detail={item:Card;flightOffers:Offer[];stays:StaySummary[];visitMonths:{month:number;lowC:number|null;highC:number|null}[]}
+type Detail={item:Card;flightOffers:Offer[];carriers?:{code:string;name:string;logoUrl:string|null}[];stays:StaySummary[];visitMonths:{month:number;lowC:number|null;highC:number|null}[]}
 function display(c:Card):Destination{return {id:c.destinationId,city:c.place.name,country:c.place.countryCode,...c.place.location,dateRange:c.departDate+' – '+c.returnDate,price:c.minPrice.amountMinor/100,currency:c.minPrice.currency,stops:c.stops,duration:c.durationMinutes+' min',image:c.imageUrl??'',flights:[],hotels:[]}}
 
 export default function Explore() {
@@ -271,11 +271,18 @@ export default function Explore() {
             <div className="atlas-section-heading"><h3>Flights from {search.origin}</h3><button className="atlas-back" aria-label="About flight results" onClick={()=>setInfo(true)}><Info size={17}/></button></div>
             <button className="atlas-insight" aria-expanded={insight} onClick={()=>setInsight(!insight)}><span>Sample fare comparison</span><ChevronRight size={16}/></button>
             {insight && <p className="atlas-insight-copy">Displayed offers start at {money(active.price,active.currency)}. Prices are simulated for this itinerary.</p>}
-            {flightPreview.map(f=><Link className="atlas-row atlas-offer-link" key={f.id} target="_blank" rel="noopener"
-              to={'/flights/results?'+flightQuery+'&quote='+encodeURIComponent(f.id)}>
-              <span><b>{airlines.find(a=>a.code===f.airlineCode)?.name||f.airlineCode}</b><small>{f.stops?f.stops+' stop':'Nonstop'} &middot; {Math.floor(f.durationMinutes/60)}h {f.durationMinutes%60}m</small></span>
-              <b>{money(f.price,f.currency)}</b>
-            </Link>)}
+            {flightPreview.map(f=>{
+              const carrier=detail.data?.carriers?.find(item=>item.code===f.airlineCode)
+              return <Link className="atlas-row atlas-offer-link" key={f.id} target="_blank" rel="noopener"
+                to={'/flights/results?'+flightQuery+'&quote='+encodeURIComponent(f.id)}>
+                <span className="atlas-airline-label">
+                  {carrier?.logoUrl && <img className="atlas-airline-logo" src={carrier.logoUrl} alt="" loading="lazy"/>}
+                  <span><b>{carrier?.name || airlines.find(a=>a.code===f.airlineCode)?.name || f.airlineCode}</b>
+                    <small>{f.stops?f.stops+' stop':'Nonstop'} &middot; {Math.floor(f.durationMinutes/60)}h {f.durationMinutes%60}m</small></span>
+                </span>
+                <b>{money(f.price,f.currency)}</b>
+              </Link>
+            })}
             <Link className="primary-btn" target="_blank" rel="noopener" to={'/flights/results?'+flightQuery}>View flights <ChevronRight size={16}/></Link>
           </section>
           <section className="atlas-detail-card">
@@ -287,7 +294,8 @@ export default function Explore() {
             </fieldset>
             {stays.map(stay=><Link className="atlas-row atlas-stay-preview" key={stay.route+stay.id}
               to={stay.route+stay.id+stayQuery+'&view=property'} target="_blank" rel="noopener">
-              {stay.coverImageUrl&&<img src={stay.coverImageUrl} alt=""/>}<span><b>{stay.name}</b><small>{stay.rating} / 5</small></span>
+              {stay.coverImageUrl&&<img src={stay.coverImageUrl} alt="" loading="lazy"/>}
+              <span><b>{stay.name}</b><small>{stay.rating} / 5{stay.previewPhoto?.isIllustrative && ' · Demo photo'}</small></span>
               <strong>{formatMoney(stay.nightlyPrice)}</strong>
             </Link>)}
             {!stays.length&&<p>No sample properties for this destination.</p>}

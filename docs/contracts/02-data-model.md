@@ -33,7 +33,7 @@
 | ExploreDates | 固定 `{mode:"fixed",departDate,returnDate}`；灵活 `{mode:"flexible",startDate,endDate,durationNights}`。固定需有效往返组合，灵活默认窗口180天、7晚；窗口必须覆盖出返日期。 |
 | ExploreCard | `destinationId:ID, place:Place, imageUrl:string\|null, bestOfferId:ID,minPrice:Money,departDate,returnDate:LocalDate,durationMinutes:int,stops:int`；卡片和地图标记同一个 destinationId 与报价。 |
 | ExploreDetail | `item:ExploreCard, flightOffers:FlightOffer[], carriers:ExploreCarrier[], stays:ExploreStay[], stayTotals:{hotel:int,rental:int}, visitMonths:VisitMonth[], faqs:DestinationFaq[]`。兼容旧响应省略 `stayTotals` 和住宿预览图字段。 |
-| ExploreStay | `StaySummary` 加 `previewPhoto:ExploreStayPhoto\|null`。`ExploreStayPhoto={url:string,sourceUrl:string,author:string,licenseUrl:string,licenseName:string}`；每个预览最多一张。 |
+| ExploreStay | `StaySummary` 加 `previewPhoto:ExploreStayPhoto\|null`。`ExploreStayPhoto={url:string,sourceUrl:string,author:string,licenseUrl:string,licenseName:string}`；每个预览最多一张，可附 `alt` 和 `isIllustrative`。 |
 | VisitMonth | `month:int 1..12,lowC:number\|null,highC:number\|null,popularity:1\|3\|5\|null`。同一目的地每月最多一条。气温为摄氏度，前端换算为华氏度。热度 1、3、5 分别为低、中、高，null 表示未知。 |
 | ExploreCarrier | `code:string, name:string, logoUrl:string\|null`。按每个报价首段去程的营销航司代码去重。SQLite 在 `carrier_logos` 中按航司代码保存站内静态资源路径，缺少资源时返回 null，前端显示航司代码。 |
 | DestinationFaq | `id:ID,categoryCode:string,question:string,answer:string,isSimulated:true,source?:{label:string,url:string}`。按目的地保存的演示问答。question 和 answer 为纯文本。categoryCode 为稳定分类代码，例如 getting_around、trip_planning。All 由前端生成。source 是可选的 HTTPS 来源，含显示名称和目标 URL。 |
@@ -94,5 +94,5 @@
 ### Explore 素材与住宿数量交接
 
 - 航司图标以去程首段的营销航司代码关联 `carrier_logos.carrier_id`。提交 `asset_path` 指向的站内图片，并在浏览器确认可加载。缺图时 `logoUrl` 为 null。
-- 酒店预览以 `stay_id` 关联 `explore_stay_photos`。交付对应房源的实拍图、可加载的站内图片路径、来源页、作者和许可。验收 Explore 缩略图时检查实际显示的图片；SVG 示意图仅作回退。住宿列表封面取 `stay_photos` 的第一张，同一房源应与详情相册对应。
+- 酒店预览以 `stay_id` 关联 `explore_stay_photos`。交付对应房源的实拍图、可加载的站内图片路径、来源页、作者和许可。验收 Explore 缩略图时检查实际显示的图片；SVG 示意图仅作回退。住宿列表封面与详情相册首图使用同一个房源引用。V6 课程示意图按 `stay_id` 固定选择，示意标志及来源说明随预览返回。
 - `stayTotals.hotel` 和 `stayTotals.rental` 分别等于同一目的地、日期、人数和币种下住宿搜索分页前的 total。预览最多展示三条。旧详情响应省略数量时，前端从对应住宿搜索读取 total。
