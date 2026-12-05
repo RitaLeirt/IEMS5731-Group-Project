@@ -31,4 +31,8 @@ npm.cmd test
 - 故障测试暂时移走临时数据库副本，交付数据库始终只读。浏览器断言使用角色、名称及少数稳定 test ID。
 - 未配置天地图密钥时使用内置示意地图。折叠面板、页签、地图显示和供应商提示属于界面状态。
 
+## Explore V5.1 数据
+
+[Explore 第 3–7 项数据增量](data/integration/explore-supplement/README.md)包含还原命令、天气资料、演示数据脚本和数据库验收。使用已有 V5 数据库生成独立副本，再通过 `TRAVEL_DB` 接入。
+
 验收结果与证据见 [联调记录](docs/changes/2026-12-05-local-integration.md)。共享规则见 [契约](docs/contracts/README.md)。原始输入版本见 [联调基线](INTEGRATION-BASELINE.md)。

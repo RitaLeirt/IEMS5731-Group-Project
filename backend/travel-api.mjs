@@ -1,5 +1,6 @@
 import { FlightSearchError, localDateTime, validateQuery, validateCurrency, validateTravellers, validateFilters, requireQuery, isLocalDate, searchFlights, offerInCurrency, matchesFilters, compareCheapest } from './flight-search.mjs';
 import { paginate, boundsCheck, stayReviews, staySearch } from './stays.mjs';
+import { destinationFaqs, fixedPriceHistory, hasTable } from './explore-supplement.mjs';
 const one = {
   adults: 1,
   children: 0,
@@ -136,24 +137,34 @@ function explore(q, store, selected) {
   const item = cards[0];
   if (!item) throw new FlightSearchError('destination', 'No compatible destination offer. Refresh the search.', 409);
   const flightOffers = groups.get(selected).filter(r => r.departDate === item.departDate && r.returnDate === item.returnDate).map(r => r.offer).slice(0, 12);
-  const stays = item.returnDate !== null && item.returnDate > item.departDate ? ['hotel', 'rental'].flatMap(kind => staySearch({
-    kind,
-    cityId: selected,
-    checkIn: item.departDate,
-    checkOut: item.returnDate,
-    adults: travellers.adults,
-    children: travellers.children + travellers.infantsInSeat + travellers.infantsOnLap,
-    currency,
-    pageSize: 3,
-    requireAvailable: true
-  }, store).items) : [];
-  const months = store.profile === 'demo' ? store.db.prepare(`SELECT month,avg_low_c AS lowC,avg_high_c AS highC,popularity,
+  const stays = [];
+  const stayTotals = {hotel:0,rental:0};
+  if (item.returnDate !== null && item.returnDate > item.departDate) {
+    for (const kind of ['hotel','rental']) {
+      const results = staySearch({
+        kind,
+        cityId:selected,
+        checkIn:item.departDate,
+        checkOut:item.returnDate,
+        adults:travellers.adults,
+        children:travellers.children+travellers.infantsInSeat+travellers.infantsOnLap,
+        currency,
+        pageSize:3
+      },store);
+      stays.push(...results.items);
+      stayTotals[kind]=results.total;
+    }
+  }
+  const db=store.profile==='demo' ? store.db : null;
+  const months=hasTable(db,'destination_months') ? db.prepare(`SELECT month,avg_low_c AS lowC,avg_high_c AS highC,popularity,
       season,weather_indicator_value AS weatherIcon,weather_source AS sourceLabel
       FROM destination_months WHERE destination_id=? ORDER BY month`).all(selected) : [];
   return {
     item,
     flightOffers,
     stays,
+    stayTotals,
+    faqs:destinationFaqs(db,selected),
     flightCriteria: {
       tripType, travellers, cabin, currency, filters,
       legs:[
@@ -252,6 +263,7 @@ function filterOptions(scope, store, search) {
 export function catalogRequest(method, path, q, params, store) {
   if (method === 'POST') requireQuery(q && typeof q === 'object' && !Array.isArray(q), null, 'Expected a query object.');
   if (method === 'POST' && path === '/flights/date-prices') return datePrices(q, store);
+  if (method === 'POST' && path === '/flights/price-history') return fixedPriceHistory(q, store);
   if (method === 'POST' && path === '/explore/search') return explore(q, store);
   const detail = /^\/explore\/destinations\/([^/]+)\/detail$/.exec(path);
   if (method === 'POST' && detail) return explore(q, store, detail[1]);

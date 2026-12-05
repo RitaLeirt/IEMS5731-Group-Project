@@ -1,4 +1,5 @@
 import { FlightSearchError, requireQuery, isLocalDate, validateCurrency, convertMoney } from './flight-search.mjs';
+import { hasTable, httpsUrl } from './explore-supplement.mjs';
 export function paginate(items, q, defaultSize = 20) {
   const page = q.page ?? 1,
     pageSize = q.pageSize ?? defaultSize;
@@ -33,17 +34,24 @@ export function stayReviews(db,id,q,topicCode) {
     ORDER BY position,id`).all(id,topicCode,topicCode);
   return paginate(rows.map(({topics,visitedOn,languageCode,...review})=>({...review,topics:JSON.parse(topics),...(visitedOn && {visitedOn}),...(languageCode && {languageCode})})),q,5);
 }
-function stayRates(db,cityId,checkIn,checkOut,rooms,guests,nights,currency) {
+function stayRates(db,cityId,checkIn,checkOut,rooms,guests,nights,currency,stayId) {
   const rates = new Map();
   if (!db) return rates;
-  const rows = db.prepare(`SELECT r.* FROM integration_stay_rates r JOIN stays s USING(stay_id)
-    WHERE s.destination_id=? AND check_in=? AND check_out=? AND max_rooms>=? AND max_guests*?>=?`).all(cityId,checkIn,checkOut,rooms,rooms,guests);
+  const includeLinks=stayId !== undefined && hasTable(db,'stay_rate_booking_links');
+  const join=includeLinks ? `LEFT JOIN stay_rate_booking_links b ON b.rate_id=r.id
+    AND b.stay_id=r.stay_id AND b.provider_label=r.provider_label
+    AND b.check_in=r.check_in AND b.check_out=r.check_out` : '';
+  const rows = db.prepare(`SELECT r.* ${includeLinks ? ',b.booking_url' : ''} FROM integration_stay_rates r
+    JOIN stays s ON s.stay_id=r.stay_id ${join}
+    WHERE s.destination_id=? AND r.check_in=? AND r.check_out=? AND r.max_rooms>=? AND r.max_guests*?>=?
+    AND (? IS NULL OR r.stay_id=?)`).all(cityId,checkIn,checkOut,rooms,rooms,guests,stayId ?? null,stayId ?? null);
   for (const r of rows) {
     const totalPrice=convertMoney({amountMinor:r.nightly_amount_minor*nights*rooms,currency:r.currency},currency);
+    const bookingUrl=httpsUrl(r.booking_url);
     const rate={id:r.id,providerLabel:r.provider_label,totalPrice,nightlyPrice:{currency,amountMinor:Math.round(totalPrice.amountMinor/nights)},
       cancellable:r.cancellable==null ? null : Boolean(r.cancellable),
       ...(r.fees_note && {feesNote:r.fees_note}), ...(r.provider_logo_url && {providerLogoUrl:r.provider_logo_url}),
-      ...(r.cancellation_note && {cancellationNote:r.cancellation_note})};
+      ...(r.cancellation_note && {cancellationNote:r.cancellation_note}), ...(bookingUrl && {bookingUrl})};
     if (!rates.has(r.stay_id)) rates.set(r.stay_id,[]);
     rates.get(r.stay_id).push(rate);
   }
@@ -77,7 +85,7 @@ export function staySearch(q, store, id) {
   const hasRules = Boolean(db?.prepare("SELECT 1 FROM sqlite_master WHERE name='integration_stay_rules'").get());
   const city = store.places.find(p => p.id === cityId && p.kind === 'city');
   requireQuery(city,'cityId','Unknown destination. Select a city from the suggestions.');
-  const rates = stayRates(db,cityId,checkIn,checkOut,rooms,adults+children,nights,currency);
+  const rates = stayRates(db,cityId,checkIn,checkOut,rooms,adults+children,nights,currency,id);
   const rows = db ? db.prepare(`SELECT s.*,p.name AS property_name,a.hotel_class,a.property_type,a.bedrooms,a.bathrooms,a.description,
     (SELECT url FROM stay_photos WHERE stay_id=s.stay_id ORDER BY position,id LIMIT 1) AS cover,
     (SELECT json_group_array(code) FROM (SELECT code FROM stay_amenities WHERE stay_id=s.stay_id ORDER BY code)) AS amenities

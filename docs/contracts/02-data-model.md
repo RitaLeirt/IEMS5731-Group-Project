@@ -75,7 +75,7 @@
 | `destination_faqs.question / answer` | 填可直接显示的英文问题和答案。两者均为纯文本，链接单独录入来源表。 |
 | `destination_faq_sources.faq_id / label / url` | 可选，每题最多一条。用 faq_id 指向问题，label 写来源名称或页面标题，url 写可打开的 HTTPS 内容页。没有来源时省略整条关联。 |
 
-示例种子在 [explore-destination-faqs.sql](../../data/integration/explore-destination-faqs.sql)。后端补充 `isSimulated: true`。前端根据题目和城市生成 Google 搜索链接，页脚和帮助链接直接由前端维护。
+示例种子在 [目的地问答种子](../../data/integration/explore-supplement/seed.py)。后端补充 `isSimulated: true`。前端根据题目和城市生成 Google 搜索链接，页脚和帮助链接直接由前端维护。
 
 ### When to visit 入库约定
 
