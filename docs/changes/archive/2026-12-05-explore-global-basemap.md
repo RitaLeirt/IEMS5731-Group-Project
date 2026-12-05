@@ -39,3 +39,11 @@ TRAVEL_TEST_LIVE_MAP=1 node --test --test-timeout=80000 tests/explore-global-map
 离线回归通过 40 项 fixture HTTP、26 项既有集成和 1 项新增地图测试。在线地图测试另行实跑，通过 2 项。
 
 MapLibre 作为独立异步块加载。Vite 对该块的体积给出提示，实测构建成功。
+
+## 同日修正 · 价格卡和地图线条
+
+价格卡在浏览和选中详情各显示两行，城市名在上，现有金额和币种在下。已有匹配报价的地图位置使用飞机标记。业务接口沿用 `POST /api/v1/explore/search` 的 `ExploreQuery` → `Page<ExploreCard>`，SQLite 快照和后端契约无变更。
+
+在线底图从现有 `admin` 瓦片绘制国界实线、行政区虚线和争议边界虚线，从 `water` 瓦片绘制河流。缩放后显示更细的行政区和水道。离线时显示随项目分发的全球概览。 [Maptoolkit 瓦片字段](https://docs.maptoolkit.org/vector-tiles/schema-reference/)
+
+以 V6 SQLite 执行上述在线地图测试，两项均通过。浏览器点击台北报价，确认浏览与选中后均为两行，飞机图标正常渲染。亚洲视图可见国界实线和河流，近景可见行政区虚线。离线运行 `npm test`，40 项 HTTP 测试与 27 项集成测试通过，验证人民币报价仍与列表一致。TypeScript 和 Vite 构建通过。

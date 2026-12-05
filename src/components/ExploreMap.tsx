@@ -95,22 +95,24 @@ export default function ExploreMap({browse,originId,items,selected,highlighted,o
     if(destination&&origin) L.polyline([origin,[destination.lat,destination.lng]],{color:'#424c82',weight:2,opacity:.8,dashArray:'6 5',interactive:false}).addTo(group)
     for(const d of items){
       const price=money({amountMinor:Math.round(d.price*100),currency:d.currency})
-      const name=d.city+' · '+price
+      const name=d.city+', '+price
       const label=document.createElement('span')
       label.className='geo-label'+(d.id===selected?' chosen':'')
       const city=document.createElement('span')
       city.className='geo-city'
       city.textContent=d.city
-      const separator=document.createElement('span')
-      separator.className='geo-separator'
-      separator.textContent=' · '
       const fare=document.createElement('span')
       fare.className='geo-price'
       fare.textContent=price
-      label.append(city,separator,fare)
+      label.append(city,fare)
+      const pin=document.createElement('span')
+      pin.className='geo-flight-pin'
+      pin.setAttribute('aria-hidden','true')
+      const icon=document.createElement('div')
+      icon.append(pin,label)
       const marker=L.marker([d.lat,d.lng],{
         title:name,
-        icon:L.divIcon({className:'geo-marker',html:label,iconSize:[16,16],iconAnchor:[8,8]})
+        icon:L.divIcon({className:'geo-marker',html:icon,iconSize:[20,20],iconAnchor:[10,10]})
       }).on('click',()=>actions.current.onSelect(d.id))
         .on('mouseover',()=>actions.current.onHighlight(d.id))
         .on('mouseout',()=>actions.current.onHighlight(''))

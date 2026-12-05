@@ -68,10 +68,20 @@ export const exploreTerrainStyle:StyleSpecification={
       paint:{'fill-color':oceanColor}
     },
     {
-      id:'rivers',type:'line',source:'mtk','source-layer':'water',minzoom:5,
-      filter:['all',['==',['geometry-type'],'LineString'],['!=',['get','crossing'],'tunnel']],
-      paint:{'line-color':'#79b5c8','line-opacity':0.85,
-        'line-width':['interpolate',['linear'],['zoom'],5,0.5,11,1.6,15,3]}
+      id:'rivers',type:'line',source:'mtk','source-layer':'water',minzoom:3.25,
+      filter:['all',['==',['geometry-type'],'LineString'],['==',['get','type'],'river'],
+        ['!=',['get','crossing'],'tunnel'],['!=',['get','intermittent'],1]],
+      layout:{'line-cap':'round','line-join':'round'},
+      paint:{'line-color':'#388eaa','line-opacity':0.88,
+        'line-width':['interpolate',['linear'],['zoom'],3.25,0.68,6,1.1,10,2,15,3.1]}
+    },
+    {
+      id:'local-waterways',type:'line',source:'mtk','source-layer':'water',minzoom:7,
+      filter:['all',['==',['geometry-type'],'LineString'],['in',['get','type'],['literal',['stream','canal']]],
+        ['!=',['get','crossing'],'tunnel']],
+      layout:{'line-cap':'round','line-join':'round'},
+      paint:{'line-color':'#4d9bb5','line-opacity':0.75,
+        'line-width':['interpolate',['linear'],['zoom'],7,0.45,11,0.85,15,1.8]}
     },
     {
       id:'major-roads',type:'line',source:'mtk','source-layer':'road',minzoom:7,
@@ -80,20 +90,31 @@ export const exploreTerrainStyle:StyleSpecification={
         'line-width':['interpolate',['linear'],['zoom'],7,0.5,11,1,15,3]}
     },
     {
-      id:'province-lines',type:'line',source:'mtk','source-layer':'admin',minzoom:4,
-      filter:['all',['in',['get','admin_level'],['literal',[3,4]]],['==',['get','maritime'],0]],
-      paint:{'line-color':'#6e776d','line-opacity':0.68,'line-width':0.65,'line-dasharray':[2,2]}
+      id:'province-lines',type:'line',source:'mtk','source-layer':'admin',minzoom:3.5,
+      filter:['all',['==',['get','maritime'],0],['in',['get','admin_level'],['literal',[3,4]]]],
+      layout:{'line-join':'round'},
+      paint:{'line-color':'#445952','line-opacity':0.89,
+        'line-width':['interpolate',['linear'],['zoom'],3.5,0.72,6,1,10,1.3],'line-dasharray':[2.2,2.2]}
+    },
+    {
+      id:'district-lines',type:'line',source:'mtk','source-layer':'admin',minzoom:7,
+      filter:['all',['==',['get','maritime'],0],['in',['get','admin_level'],['literal',[5,6]]]],
+      layout:{'line-join':'round'},
+      paint:{'line-color':'#5b6e65','line-opacity':0.8,'line-width':0.85,'line-dasharray':[1.8,2.5]}
     },
     {
       id:'country-lines',type:'line',source:'mtk','source-layer':'admin',
       filter:['all',['==',['get','admin_level'],2],['==',['get','maritime'],0],['==',['get','disputed'],0]],
-      paint:{'line-color':'#4d5f56','line-opacity':0.86,
-        'line-width':['interpolate',['linear'],['zoom'],0,0.5,4,0.95,9,1.6]}
+      layout:{'line-cap':'round','line-join':'round'},
+      paint:{'line-color':'#263f3d','line-opacity':0.96,
+        'line-width':['interpolate',['linear'],['zoom'],0,0.62,4,1.4,7,1.9,11,2.3]}
     },
     {
       id:'disputed-lines',type:'line',source:'mtk','source-layer':'admin',minzoom:2,
       filter:['all',['==',['get','admin_level'],2],['==',['get','maritime'],0],['==',['get','disputed'],1]],
-      paint:{'line-color':'#4d5f56','line-opacity':0.72,'line-width':0.9,'line-dasharray':[3,2]}
+      paint:{'line-color':'#405753','line-opacity':0.83,
+        'line-width':['interpolate',['linear'],['zoom'],2,0.7,6,1.15,11,1.55],
+        'line-dasharray':[3,2]}
     },
     {
       id:'countries',type:'symbol',source:'mtk','source-layer':'place_label',

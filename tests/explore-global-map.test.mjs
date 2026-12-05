@@ -50,6 +50,27 @@ async function capture(page,filename){
   await page.getByRole('region',{name:'Destination map'}).screenshot({path:join(folder,filename)})
 }
 
+async function verifyFareMarker(marker){
+  await marker.waitFor()
+  const layout=await marker.evaluate(pin=>{
+    const label=pin.querySelector('.geo-label')
+    const city=label.querySelector('.geo-city')
+    const price=label.querySelector('.geo-price')
+    const aircraft=pin.querySelector('.geo-flight-pin')
+    return {
+      children:[...label.children].map(child=>child.className),
+      cityBottom:city.getBoundingClientRect().bottom,
+      priceTop:price.getBoundingClientRect().top,
+      isCompact:pin.classList.contains('geo-marker-compact'),
+      icon:getComputedStyle(aircraft,'::before').maskImage
+    }
+  })
+  assert.deepEqual(layout.children,['geo-city','geo-price'])
+  assert.ok(layout.priceTop>=layout.cityBottom,'price is on the second line')
+  assert.ok(layout.icon.includes('svg+xml'),'a plane is drawn on the destination marker')
+  assert.equal(layout.isCompact,false)
+}
+
 test('offline Explore still zooms and resets on a global overview',async()=>{
   await runMapTest(async(browser,url)=>{
     const page=await browser.newPage({viewport:{width:1480,height:850}})
@@ -59,6 +80,7 @@ test('offline Explore still zooms and resets on a global overview',async()=>{
     await map.locator('.leaflet-exploreOverview-pane path').first().waitFor({state:'attached'})
     assert.ok(await map.locator('.leaflet-exploreOverview-pane path').count()>=170)
     assert.equal(await map.getAttribute('data-basemap'),'overview')
+    await verifyFareMarker(map.locator('.geo-marker:not(.geo-marker-compact)').first())
     const insideCount=()=>map.evaluate(container=>{
       const view=container.getBoundingClientRect()
       return [...container.querySelectorAll('.leaflet-exploreOverview-pane path')].filter(path=>{
@@ -113,6 +135,12 @@ test('live Explore draws global vectors, land cover and detailed relief', {skip:
     await detailed
     await page.waitForLoadState('networkidle')
     await capture(page,'Explore-global-map-detail.png')
-    console.log('Verified live vector, Natural Earth land-cover and Mapterhorn elevation tiles.')
+    const marker=page.locator('.geo-map .geo-marker:not(.geo-marker-compact)').first()
+    await verifyFareMarker(marker)
+    await marker.locator('.geo-label').click()
+    const selected=page.locator('.geo-map .geo-marker[aria-pressed="true"]')
+    await verifyFareMarker(selected)
+    await capture(page,'Explore-selected-fare.png')
+    console.log('Verified live vector tiles and two-row plane markers in browse and selected details.')
   })
 })

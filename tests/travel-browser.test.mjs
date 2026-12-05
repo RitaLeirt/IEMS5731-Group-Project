@@ -127,10 +127,12 @@ test('Explore list and map share price; new flight and lodging tabs preserve the
   await ready(card);
   assert.match(await card.innerText(), /CN¥2,566.22/);
   const pin = page.getByRole('button', {
-    name: 'Hong Kong · CN¥2,566.22',
+    name: 'Hong Kong, CN¥2,566.22',
     exact: true
   });
   await ready(pin);
+  assert.equal(await pin.locator('.geo-city').textContent(), 'Hong Kong');
+  assert.equal(await pin.locator('.geo-price').textContent(), 'CN¥2,566.22');
   await pin.click();
   const newtab = async link => {
     const pending = ctx.waitForEvent('page');
