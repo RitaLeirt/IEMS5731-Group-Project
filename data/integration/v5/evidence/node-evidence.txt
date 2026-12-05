@@ -1,0 +1,7 @@
+PASS S13 and whole-party fare options, baggage/terms, CNY change fee
+PASS A14 / A15 primary database, all family classes and 2–5 legs
+PASS Explore airline/bag criteria, same price and true flexible one-way
+PASS P6/P7 inventory, no-price dates, exact property rules, 2 providers, 5 photos, reviews and filter order
+PASS PRD §21.2 calendar alias, 110-day availability, graph/grid/list price and history
+PASS SQLite restart and scoped persistence; MU/CX distinct, idempotency and isolated cancel
+PASS Existing fixture still $360 / CN¥2,592 with unchanged fare options

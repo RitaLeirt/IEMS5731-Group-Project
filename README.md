@@ -1,5 +1,9 @@
 # IEMS5731 本地联调版
 
+## Explore V5 数据库
+
+V5 的还原方法、Node 启动命令与验收证据见 [V5 数据库使用说明](data/integration/v5/README.md)。
+
 在此独立目录运行 React 源码。Node 在同一端口处理 `/api/v1`，默认只读打开随项目提供的 SQLite V3，选择 `demo` 数据集。启动需要 Node 22.13 或更新版本；本机实测 Node 24.13 和桌面 Chrome。
 
 ```powershell

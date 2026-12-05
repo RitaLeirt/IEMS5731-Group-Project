@@ -58,6 +58,7 @@ function explore(q, store, selected) {
     destination,
     travellers,
     cabin,
+    tripType = 'round_trip',
     currency = 'USD',
     filters = {},
     dates
@@ -67,20 +68,22 @@ function explore(q, store, selected) {
   if (destination) placeRef(destination, 'destination');
   validateTravellers(travellers);
   validateCurrency(currency);
-  validateFilters(filters, currency, 2);
+  requireQuery(['round_trip','one_way'].includes(tripType), 'tripType', 'Explore accepts round trip or one way.');
+  const round = tripType === 'round_trip';
+  validateFilters(filters, currency, round ? 2 : 1);
   requireQuery(['economy', 'business', 'premium_economy', 'first'].includes(cabin), 'cabin', 'Invalid cabin.');
   requireQuery(dates && ['fixed', 'flexible'].includes(dates.mode), 'dates.mode', 'Invalid date mode.');
   const fixed = dates.mode === 'fixed',
     start = fixed ? dates.departDate : dates.startDate ?? '2026-12-05';
   requireQuery(isLocalDate(start), 'dates', 'Invalid departure date.');
-  const end = fixed ? dates.returnDate : dates.endDate ?? day(start, 180),
+  const end = fixed ? round ? dates.returnDate : start : dates.endDate ?? day(start, 180),
     nights = dates.durationNights ?? 7;
   requireQuery(isLocalDate(end) && end >= start, 'dates', 'Invalid end date.');
-  requireQuery(fixed || Number.isInteger(nights) && nights >= 1 && nights <= (Date.parse(end) - Date.parse(start)) / 86400000, 'dates.durationNights', 'Invalid flexible duration.');
+  requireQuery(!round || fixed || Number.isInteger(nights) && nights >= 1 && nights <= (Date.parse(end) - Date.parse(start)) / 86400000, 'dates.durationNights', 'Invalid flexible duration.');
   const within = boundsCheck(q.bounds),
     places = new Map(store.places.map(p => [p.id, p]));
   if (selected && !places.has(selected)) throw new FlightSearchError(null, 'Destination not found.', 404);
-  const candidates = store.available ? store.available('round_trip', cabin, travellers, start, fixed ? start : end, end) : Object.keys(one).every(k => travellers[k] === store.availability.travellers[k]) && cabin === store.availability.cabin ? store.flightOffers : [];
+  const candidates = store.available ? store.available(tripType, cabin, travellers, start, fixed ? start : end, end) : round && Object.keys(one).every(k => travellers[k] === store.availability.travellers[k]) && cabin === store.availability.cabin ? store.flightOffers : [];
   const groups = new Map();
   const matches = (ref, airport) => ref.kind === 'airport' ? ref.id === airport?.id : ref.id === airport?.cityId;
   for (const raw of candidates) {
@@ -92,10 +95,12 @@ function explore(q, store, selected) {
       city = places.get(to?.cityId);
     if (!city || !matches(origin, from) || destination && !matches(destination, to) || !within(city.location) || selected && city.id !== selected) continue;
     const departDate = localDateTime(first.departAt, from.timezone).date;
-    const backFirst = back.segments[0];
-    const returnDate = localDateTime(backFirst.departAt, places.get(backFirst.origin.id).timezone).date;
-    if (fixed ? departDate !== start || returnDate !== end : departDate < start || returnDate > end || returnDate !== day(departDate, nights)) continue;
-    if (Date.parse(last.arriveAt) >= Date.parse(back.segments[0].departAt)) continue;
+    if (round !== Boolean(back)) continue;
+    const backFirst = back?.segments[0];
+    const returnDate = backFirst ? localDateTime(backFirst.departAt, places.get(backFirst.origin.id).timezone).date : null;
+    if (fixed ? departDate !== start || round && returnDate !== end :
+        departDate < start || departDate > end || round && (returnDate > end || returnDate !== day(departDate, nights))) continue;
+    if (backFirst && Date.parse(last.arriveAt) >= Date.parse(backFirst.departAt)) continue;
     const offer = offerInCurrency(raw, currency);
     if (!matchesFilters(offer, filters, places, store.airlines)) continue;
     if (!groups.has(city.id)) groups.set(city.id, []);
@@ -131,7 +136,7 @@ function explore(q, store, selected) {
   const item = cards[0];
   if (!item) throw new FlightSearchError('destination', 'No compatible destination offer. Refresh the search.', 409);
   const flightOffers = groups.get(selected).filter(r => r.departDate === item.departDate && r.returnDate === item.returnDate).map(r => r.offer).slice(0, 12);
-  const stays = item.returnDate > item.departDate ? ['hotel', 'rental'].flatMap(kind => staySearch({
+  const stays = item.returnDate !== null && item.returnDate > item.departDate ? ['hotel', 'rental'].flatMap(kind => staySearch({
     kind,
     cityId: selected,
     checkIn: item.departDate,
@@ -139,13 +144,23 @@ function explore(q, store, selected) {
     adults: travellers.adults,
     children: travellers.children + travellers.infantsInSeat + travellers.infantsOnLap,
     currency,
-    pageSize: 3
+    pageSize: 3,
+    requireAvailable: true
   }, store).items) : [];
-  const months = store.profile === 'demo' ? store.db.prepare('SELECT month,avg_low_c AS lowC,avg_high_c AS highC,popularity FROM destination_months WHERE destination_id=? ORDER BY month').all(selected) : [];
+  const months = store.profile === 'demo' ? store.db.prepare(`SELECT month,avg_low_c AS lowC,avg_high_c AS highC,popularity,
+      season,weather_indicator_value AS weatherIcon,weather_source AS sourceLabel
+      FROM destination_months WHERE destination_id=? ORDER BY month`).all(selected) : [];
   return {
     item,
     flightOffers,
     stays,
+    flightCriteria: {
+      tripType, travellers, cabin, currency, filters,
+      legs:[
+        { origin, destination:{kind:'city',id:item.destinationId}, departDate:item.departDate },
+        ...(round ? [{ origin:{kind:'city',id:item.destinationId}, destination:origin, departDate:item.returnDate }] : [])
+      ]
+    },
     visitMonths: months.map(m => ({
       ...m,
       popularity: {
@@ -154,6 +169,24 @@ function explore(q, store, selected) {
         high: 5
       }[m.popularity] ?? null
     }))
+  };
+}
+
+function prdRentalOptions(store, currency) {
+  validateCurrency(currency);
+  const db=store.db;
+  if (!db?.prepare("SELECT 1 FROM sqlite_master WHERE name='integration_rental_filter_options'").get())
+    throw new FlightSearchError(null,'V5 rental filter data is unavailable.',404);
+  function options(group) {
+    return db.prepare('SELECT code,label,icon FROM integration_rental_filter_options WHERE group_key=? ORDER BY position').all(group);
+  }
+  return {
+    module:'vacation_rentals',currency,
+    price:{ min:0,max:currency==='CNY'?1600:currency==='TWD'?7200:260,step:50,unit:'per_night' },
+    amenities:options('amenities'),propertyTypes:options('propertyTypes'),
+    guestRatings:options('guestRatings').map(x=>({...x,value:x.code==='any'?null:Number(x.code),minReviewCount:x.code==='any'?0:2})),
+    roomOptions:options('roomOptions').map(x=>({...x,value:Number(x.code)})),
+    sortOptions:['relevance','price_asc','rating_desc','reviews_desc']
   };
 }
 function filterOptions(scope, store, search) {
@@ -273,5 +306,8 @@ export function catalogRequest(method, path, q, params, store) {
     }, params.get('topicCode') ?? '');
   }
   if (method === 'GET' && path.startsWith('/filters/')) return filterOptions(path.slice(9), store, params.get('search'));
+  if (method === 'GET' && path === '/filter-options' && params.get('module')==='vacation_rentals')
+    return {success:true,data:prdRentalOptions(store,params.get('currency')??'USD'),
+      meta:{traceId:crypto.randomUUID(),generatedAt:new Date().toISOString()}};
   throw new FlightSearchError(null, 'Endpoint not found.', 404);
 }
