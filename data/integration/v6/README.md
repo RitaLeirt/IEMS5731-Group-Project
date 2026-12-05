@@ -19,11 +19,14 @@ SQLite 的 `airline_logo_catalog` 保存原始位置和可追溯名称；`carrie
 
 ## 在项目中使用
 
-将下载包内的 `public/travel-media/v6` 放在项目同名位置。解压 `travel-demo-v6.sqlite.xz` 后，把 `TRAVEL_DB` 指向 SQLite，再用项目的 Web 入口启动。Vite 会提供图标和照片。首次运行安装仓库依赖。
+分支已包含图标、照片和 [V6 SQLite 压缩快照](travel-demo-v6.sqlite.xz)。首次运行安装仓库依赖。在仓库根目录解压快照并启动 Web 服务。
 
 ```sh
-TRAVEL_DB=/absolute/path/to/travel-demo-v6.sqlite npm start
+xz -dk data/integration/v6/travel-demo-v6.sqlite.xz
+TRAVEL_DB=data/integration/v6/travel-demo-v6.sqlite npm start
 ```
+
+解压后 SQLite 的 SHA-256 为 `aaf67d80518774a037489afe53d89f1db6d542df90da3a1bcff4126283c5ab98`。
 
 从 V5.1 数据库离线重建 V6 和运行验收的命令如下。
 
