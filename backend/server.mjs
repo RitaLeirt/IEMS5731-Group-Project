@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
+import { statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { openSource } from './source.mjs';
+import { defaultDatabase, openSource } from './source.mjs';
 import { FlightSearchError, getFlightOffer, searchFlights } from './flight-search.mjs';
 import { catalogRequest } from './travel-api.mjs';
 function searchPlaces(query, places) {
@@ -19,6 +20,15 @@ async function readBody(req) {
   }
 }
 export function createApi(options) {
+  const exploreCache = new Map();
+  let databaseVersion;
+  const cacheVersion = () => {
+    const path = options.dbPath ?? defaultDatabase;
+    return [path,path+'-wal'].map(file=>{
+      const stat=statSync(file,{bigint:true,throwIfNoEntry:false});
+      return stat ? `${stat.ino}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}` : '';
+    }).join('|');
+  };
   return async (req, res) => {
     let store;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -28,12 +38,33 @@ export function createApi(options) {
         path = decodeURIComponent(url.pathname).slice('/api/v1'.length);
       if (!url.pathname.startsWith('/api/v1/')) throw new FlightSearchError(null, 'Endpoint not found.', 404);
       const body = req.method === 'POST' ? await readBody(req) : undefined;
+      const exploreKey = options.source==='sqlite' && options.profile==='demo' &&
+        req.method==='POST' && (path==='/explore/search' || /^\/explore\/destinations\/[^/]+\/detail$/.test(path))
+        ? JSON.stringify([path,body]) : null;
+      if (exploreKey!==null) {
+        const version=cacheVersion();
+        if (version!==databaseVersion) {
+          exploreCache.clear();
+          databaseVersion=version;
+        }
+        const cached=exploreCache.get(exploreKey);
+        if (cached && cached.expires>Date.now()) {
+          res.end(cached.json);
+          return;
+        }
+      }
       store = openSource(options);
       let result;
       if (req.method === 'GET' && path === '/places') result = {
         items: searchPlaces(url.searchParams.get('q') ?? '', store.places)
-      };else if (req.method === 'POST' && path === '/flights/search') result = searchFlights(body, store);else if (req.method === 'GET' && /^\/flights\/offers\/[^/]+$/.test(path)) result = getFlightOffer(path.split('/').at(-1), url.searchParams.get('currency') ?? 'USD', store);else if (req.method === 'POST' && /^\/flights\/offers\/[^/]+\/validate$/.test(path)) result = searchFlights(body, store, path.split('/')[3]);else result = catalogRequest(req.method, path, body, url.searchParams, store);
-      res.end(JSON.stringify(result));
+      };else if (req.method === 'POST' && path === '/flights/search') result = searchFlights(body, store, undefined, {includeFacets:body?.includeFacets===true});else if (req.method === 'GET' && /^\/flights\/offers\/[^/]+$/.test(path)) result = getFlightOffer(path.split('/').at(-1), url.searchParams.get('currency') ?? 'USD', store);else if (req.method === 'POST' && /^\/flights\/offers\/[^/]+\/validate$/.test(path)) result = searchFlights(body, store, path.split('/')[3]);else result = catalogRequest(req.method, path, body, url.searchParams, store);
+      const json=JSON.stringify(result);
+      if (exploreKey!==null && json.length<=256000) {
+        exploreCache.delete(exploreKey);
+        if (exploreCache.size>=24) exploreCache.delete(exploreCache.keys().next().value);
+        exploreCache.set(exploreKey,{json,expires:Date.now()+30000});
+      }
+      res.end(json);
     } catch (e) {
       const known = e instanceof FlightSearchError;
       res.statusCode = known ? e.status : 500;

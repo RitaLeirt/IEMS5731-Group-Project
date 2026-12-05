@@ -1,21 +1,22 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useNavigate, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import SideMenu from './components/SideMenu'
 import Modal from './components/Modal'
-import FlightsHome from './pages/FlightsHome'
-import FlightJourney from './pages/FlightJourney'
-import HotelDetail from './pages/HotelDetail'
-import Explore from './pages/Explore'
-import Hotels from './pages/Hotels'
-import VacationRentals from './pages/VacationRentals'
-import RentalDetail from './pages/RentalDetail'
-import Settings from './pages/Settings'
-import CalendarPage from './pages/CalendarPage'
 import {convertMoney} from '../shared/money.mjs'
 import {currencySymbol} from './mock/data'
 import { readSearch, paramsFor, type SearchState } from './services/searchState'
 export type {SearchState} from './services/searchState'
+
+const FlightsHome = lazy(() => import('./pages/FlightsHome'))
+const FlightJourney = lazy(() => import('./pages/FlightJourney'))
+const HotelDetail = lazy(() => import('./pages/HotelDetail'))
+const Explore = lazy(() => import('./pages/Explore'))
+const Hotels = lazy(() => import('./pages/Hotels'))
+const VacationRentals = lazy(() => import('./pages/VacationRentals'))
+const RentalDetail = lazy(() => import('./pages/RentalDetail'))
+const Settings = lazy(() => import('./pages/Settings'))
+const CalendarPage = lazy(() => import('./pages/CalendarPage'))
 
 function Shell() {
   const location = useLocation()
@@ -42,6 +43,7 @@ function Shell() {
       <Header onMenu={() => setMenuOpen(true)} currency={currencySymbol(currency)} onCurrency={() => setCurrencyModal(true)} />
       <SideMenu open={menuOpen} onClose={() => setMenuOpen(false)} onCurrency={() => { setMenuOpen(false); setCurrencyModal(true) }} />
       <main className="app-main">
+        <Suspense fallback={<p role="status" className="route-loading">Loading page…</p>}>
         <Routes>
           <Route path="/" element={<Navigate to="/flights" replace />} />
           <Route path="/travel" element={<Navigate to="/flights" replace />} />
@@ -55,6 +57,7 @@ function Shell() {
           <Route path="/vacation-rentals/:id" element={<RentalDetail />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
+        </Suspense>
       </main>
       <Modal open={currencyModal} title="Select currency" onClose={() => setCurrencyModal(false)}>
         <p className="section-label">POPULAR</p>

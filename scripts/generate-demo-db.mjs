@@ -1,9 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
-import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, rmdirSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { archive } from '../backend/prepare-db.mjs';
+import { defaultDatabase } from '../backend/prepare-db.mjs';
 import { addStayInventory, illustration } from './simulated-demo-stays.mjs';
 import { addLegacyFares, asianRoutes, prepareAsia } from './simulated-demo-asia.mjs';
 
@@ -168,13 +169,24 @@ function addFlights(db) {
   }
 }
 
-const destination = resolve(process.argv[2] ?? fileURLToPath(new URL('../data/integration/travel-demo-simulated.sqlite', import.meta.url)));
+const baseline = 'c0041fcf3651f098bd9cf44f9bfd876e168b3a7f:data/explore/v3/data/explore.sqlite';
+const destination = resolve(process.argv[2] ?? defaultDatabase);
 if (existsSync(destination)) throw new Error('Output already exists. Choose a fresh destination: ' + destination);
 mkdirSync(dirname(destination), { recursive: true });
 const staging = mkdtempSync(join(dirname(destination), '.generate-demo-'));
-const path = join(staging, basename(destination));
+const path = join(staging, 'rebuilt.sqlite');
+const archivedInput = join(staging, 'v3-source.sqlite');
 try {
-  const original = new DatabaseSync(archive, { readOnly: true });
+  const suppliedSource = process.argv[3];
+  if (!suppliedSource) {
+    const result = spawnSync('git', ['show', baseline], {
+      cwd: fileURLToPath(new URL('../', import.meta.url)),
+      maxBuffer: 32 * 1024 * 1024,
+    });
+    if (result.status !== 0) throw new Error('V3 baseline is unavailable. Pass the original V3 SQLite path after the output path.', { cause: result.error });
+    writeFileSync(archivedInput, result.stdout, { flag: 'wx' });
+  }
+  const original = new DatabaseSync(suppliedSource ? resolve(suppliedSource) : archivedInput, { readOnly: true });
   try {
     original.prepare('VACUUM INTO ?').run(path);
   } finally {
@@ -185,11 +197,18 @@ try {
     db.exec('PRAGMA foreign_keys=ON; BEGIN IMMEDIATE');
     prepareAsia(db, illustration);
     db.exec(readFileSync(new URL('../data/integration/stay-inventory.sql', import.meta.url), 'utf8'));
+    db.exec(readFileSync(new URL('../data/integration/carrier-logos.sql', import.meta.url), 'utf8'));
     db.prepare('INSERT INTO dataset_metadata VALUES (?,?)')
       .run('integration_demo_extension', 'IEMS5731 simulated flights, fares, stay inventory, reviews and original illustrative artwork; Asia-only demo profile');
     addFlights(db);
     addLegacyFares(db, fares);
     addStayInventory(db);
+    db.exec(readFileSync(new URL('../data/integration/refine-demo-hotel-names.sql', import.meta.url), 'utf8'));
+    db.exec(readFileSync(new URL('../data/integration/explore-stay-photos.sql', import.meta.url), 'utf8'));
+    db.exec(readFileSync(new URL('../data/integration/explore-detail-supplement.sql', import.meta.url), 'utf8'));
+    db.exec(readFileSync(new URL('../data/integration/explore-destination-faqs.sql', import.meta.url), 'utf8'));
+    db.exec('CREATE INDEX IF NOT EXISTS v1_offer_origin_dates ON v1_offers(profile,trip_type,cabin,adults,children,infants_in_seat,infants_on_lap,first_origin,first_date,last_date)');
+    db.exec('CREATE INDEX IF NOT EXISTS v1_offer_route_dates ON v1_offers(profile,trip_type,cabin,adults,children,infants_in_seat,infants_on_lap,first_origin,first_destination,first_date,last_date)');
     assert.deepEqual(db.prepare('PRAGMA integrity_check').all().map(r => r.integrity_check), ['ok']);
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
     db.exec('COMMIT');
@@ -200,5 +219,6 @@ try {
   console.log('Generated simulated SQLite demo: ' + destination);
 } finally {
   rmSync(path, { force: true });
+  rmSync(archivedInput, { force: true });
   rmdirSync(staging);
 }

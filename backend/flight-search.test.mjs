@@ -161,3 +161,22 @@ test('same-day dates are accepted and only compatible seeded flights are returne
   const result = await postSearch({ ...outbound, legs });
   assert.deepEqual(result, { status: 200, data: { results: { items: [], total: 0, page: 1, pageSize: 20 }, minPrice: null } });
 });
+
+test('flight facets are opt-in and independent of optional filters', async () => {
+  const baseline = await postSearch({...outbound, includeFacets: true, pageSize: 1});
+  assert.equal(baseline.status, 200);
+  assert.ok(baseline.data.facets.airlines.length > 0);
+  const filtered = await postSearch({...outbound, includeFacets: true, filters: {minCheckedBags:99}, pageSize: 2});
+  assert.equal(filtered.status, 200);
+  assert.equal(filtered.data.results.total, 0);
+  assert.deepEqual(filtered.data.facets, baseline.data.facets);
+  const legacy = await postSearch(outbound);
+  assert.equal(Object.hasOwn(legacy.data, 'facets'), false);
+});
+
+test('a reversed layover range and non-boolean facet flag are rejected', async () => {
+  const range = await postSearch({...outbound, filters:{minLayoverMinutes:90,maxLayoverMinutes:30}});
+  assert.equal(range.status, 400);
+  const flag = await postSearch({...outbound, includeFacets:'true'});
+  assert.equal(flag.status, 400);
+});

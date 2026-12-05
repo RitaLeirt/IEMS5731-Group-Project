@@ -1,5 +1,6 @@
 import { FlightSearchError, localDateTime, validateQuery, validateCurrency, validateTravellers, validateFilters, requireQuery, isLocalDate, searchFlights, offerInCurrency, matchesFilters, compareCheapest } from './flight-search.mjs';
 import { paginate, boundsCheck, stayReviews, staySearch } from './stays.mjs';
+import { destinationFaqs, readPriceHistory } from './explore-detail-data.mjs';
 const one = {
   adults: 1,
   children: 0,
@@ -7,6 +8,11 @@ const one = {
   infantsOnLap: 0
 };
 const day = (d, n) => new Date(Date.parse(d) + n * 86400000).toISOString().slice(0, 10);
+const mapHubs = new Set([
+  'beijing','shanghai','guangzhou','shenzhen','chengdu','hong-kong','macau','taipei',
+  'tokyo','osaka','seoul','busan','bangkok','singapore','kuala-lumpur','hanoi',
+  'ho-chi-minh-city','manila','jakarta','new-delhi','kathmandu','colombo','doha','dubai'
+]);
 function dateRange(start, end, field) {
   requireQuery(isLocalDate(start) && isLocalDate(end) && end >= start && (Date.parse(end) - Date.parse(start)) / 86400000 < 31, field, 'Invalid date range (maximum 31 days).');
   const result = [];
@@ -80,7 +86,12 @@ function explore(q, store, selected) {
   const within = boundsCheck(q.bounds),
     places = new Map(store.places.map(p => [p.id, p]));
   if (selected && !places.has(selected)) throw new FlightSearchError(null, 'Destination not found.', 404);
-  const candidates = store.available ? store.available('round_trip', cabin, travellers, start, fixed ? start : end, end) : Object.keys(one).every(k => travellers[k] === store.availability.travellers[k]) && cabin === store.availability.cabin ? store.flightOffers : [];
+  const originAirports = origin.kind === 'airport' ? [origin.id] : store.places.filter(p=>p.kind==='airport' && p.cityId===origin.id).map(p=>p.id);
+  const destinationAirports = selected ? store.places.filter(p=>p.kind==='airport' && p.cityId===selected).map(p=>p.id) : undefined;
+  const candidates = store.availableFrom
+    ? store.availableFrom(originAirports,'round_trip',cabin,travellers,start,fixed ? start : end,end,destinationAirports)
+    : store.available ? store.available('round_trip',cabin,travellers,start,fixed ? start : end,end)
+    : Object.keys(one).every(k => travellers[k] === store.availability.travellers[k]) && cabin === store.availability.cabin ? store.flightOffers : [];
   const groups = new Map();
   const matches = (ref, airport) => ref.kind === 'airport' ? ref.id === airport?.id : ref.id === airport?.cityId;
   for (const raw of candidates) {
@@ -114,11 +125,9 @@ function explore(q, store, selected) {
       departDate,
       returnDate
     } = group[0];
-    const image = store.profile === 'demo' ? store.db.prepare('SELECT media_url FROM destination_images WHERE destination_id=?').get(city.id) : null;
     return {
       destinationId: city.id,
       place: city,
-      imageUrl: image?.media_url ?? null,
       bestOfferId: offer.id,
       minPrice: offer.totalPrice,
       departDate,
@@ -127,11 +136,27 @@ function explore(q, store, selected) {
       stops: offer.legs[0].stops
     };
   }).sort((a, b) => a.minPrice.amountMinor - b.minPrice.amountMinor || a.destinationId.localeCompare(b.destinationId));
-  if (!selected) return paginate(cards, q);
-  const item = cards[0];
-  if (!item) throw new FlightSearchError('destination', 'No compatible destination offer. Refresh the search.', 409);
+  const imageQuery = store.profile === 'demo' ? store.db.prepare(`SELECT media_url FROM destination_images
+    WHERE destination_id=? AND coalesce(creator,'') NOT IN ('Course demo','IEMS5731 original demo art')`) : null;
+  const withImage = card=>({...card,imageUrl:imageQuery?.get(card.destinationId)?.media_url ?? null});
+  if (!selected) {
+    const page = paginate(cards,q);
+    const result = {...page,items:page.items.map(withImage)};
+    if (q.includeMap === true) {
+      const priority = card => mapHubs.has(card.destinationId) ? 1 : 0;
+      result.mapItems = cards.slice().sort((a,b)=>priority(b)-priority(a)).slice(0,120)
+        .map(({destinationId,place,minPrice})=>({destinationId,place,minPrice,priority:priority({destinationId})}));
+    }
+    return result;
+  }
+  if (!cards.length) throw new FlightSearchError('destination', 'No compatible destination offer. Refresh the search.', 409);
+  const item = withImage(cards[0]);
   const flightOffers = groups.get(selected).filter(r => r.departDate === item.departDate && r.returnDate === item.returnDate).map(r => r.offer).slice(0, 12);
-  const stays = item.returnDate > item.departDate ? ['hotel', 'rental'].flatMap(kind => staySearch({
+  const previewCarrierCodes = new Set(flightOffers.map(offer => offer.legs[0].segments[0].marketingAirlineCode));
+  const carriers = store.airlines.filter(airline => previewCarrierCodes.has(airline.code))
+    .map(({code, name, logoUrl}) => ({code, name, logoUrl: logoUrl ?? null}));
+  const stayKinds = ['hotel', 'rental'];
+  const stayPages = stayKinds.map(kind => item.returnDate > item.departDate ? staySearch({
     kind,
     cityId: selected,
     checkIn: item.departDate,
@@ -140,12 +165,23 @@ function explore(q, store, selected) {
     children: travellers.children + travellers.infantsInSeat + travellers.infantsOnLap,
     currency,
     pageSize: 3
-  }, store).items) : [];
+  }, store) : {items: [], total: 0});
+  const stayTotals = Object.fromEntries(stayKinds.map((kind, index) => [kind, stayPages[index].total]));
+  const photoByStay = store.profile === 'demo' && store.db.prepare(
+    "SELECT 1 FROM pragma_table_info('explore_stay_photos') WHERE name='url'"
+  ).get() ? store.db.prepare(`SELECT url, source_url AS sourceUrl, author, license_url AS licenseUrl, license_name AS licenseName
+    FROM explore_stay_photos WHERE stay_id=?`) : null;
+  const stays = stayPages.flatMap(page => page.items.map(stay => ({
+    ...stay, previewPhoto: stay.previewPhoto ?? photoByStay?.get(stay.id) ?? null
+  })));
   const months = store.profile === 'demo' ? store.db.prepare('SELECT month,avg_low_c AS lowC,avg_high_c AS highC,popularity FROM destination_months WHERE destination_id=? ORDER BY month').all(selected) : [];
   return {
     item,
     flightOffers,
+    carriers,
     stays,
+    stayTotals,
+    faqs: destinationFaqs(store.profile === 'demo' ? store.db : null, selected),
     visitMonths: months.map(m => ({
       ...m,
       popularity: {
@@ -160,13 +196,14 @@ function filterOptions(scope, store, search) {
   const group = (key, label, pairs) => ({
     key,
     label,
-    options: pairs.map(([code, label]) => ({
+    options: pairs.map(([code, label, logoUrl]) => ({
       code,
-      label
+      label,
+      ...(logoUrl && {logoUrl})
     }))
   });
   if (['flights', 'explore'].includes(scope)) {
-    let airlines = store.profile === 'fixture' ? [['AB', 'AB']] : store.airlines.map(a => [a.code, a.name]);
+    let airlines = store.profile === 'fixture' ? [['AB', 'AB']] : store.airlines.map(a => [a.code, a.name, a.logoUrl]);
     if (scope === 'flights' && search !== null) {
       let query;
       try {
@@ -219,6 +256,7 @@ function filterOptions(scope, store, search) {
 export function catalogRequest(method, path, q, params, store) {
   if (method === 'POST') requireQuery(q && typeof q === 'object' && !Array.isArray(q), null, 'Expected a query object.');
   if (method === 'POST' && path === '/flights/date-prices') return datePrices(q, store);
+  if (method === 'POST' && path === '/flights/price-history') return readPriceHistory(q, store);
   if (method === 'POST' && path === '/explore/search') return explore(q, store);
   const detail = /^\/explore\/destinations\/([^/]+)\/detail$/.exec(path);
   if (method === 'POST' && detail) return explore(q, store, detail[1]);

@@ -6,7 +6,7 @@ Base `/api/v1`，UTF-8 JSON。字段与约束见 [02-data-model.md](02-data-mode
 |---|---|---|
 | GET /places?q= | q trim；空时最多返回 6 个预设；非空匹配城市、机场名称或代码 | `{items:Place[]}`，非空最多 8 个；完整机场代码首位，其余按稳定 ID |
 | GET /flight-recommendations?originId= | 可选稳定城市/机场 id，缺省使用种子起点。可选 currency、cabin、travellers、filters 使用 FlightQuery 同名字段的含义（后两项在 URL 中为 JSON）；省略时为 USD、经济舱、1 成人、无筛选。推荐日期和目的地取匹配卡片，点击保留其余查询条件 | `{items:LandingCard[]}`，首页推荐卡 |
-| POST /flights/search | FlightQuery | `{results:Page<FlightOffer>,minPrice:Money\|null}`；minPrice 对**所有过滤后候选**计算，不能取分页首行或写死。Best、Cheapest 复用同一接口切 sort |
+| POST /flights/search | FlightQuery，可选 `includeFacets: boolean` | `{results:Page<FlightOffer>,minPrice:Money\|null}`；minPrice 对**所有过滤后候选**计算，不能取分页首行或写死。Best、Cheapest 复用同一接口切 sort |
 | GET /flights/offers/{id}?currency= | 报价 ID；currency 可省略，默认 USD，前端从搜索条件带入 | FlightOffer；列表展开展示的对象就是该 ID。可先从列表使用已有 legs，详情取同一对象补数据 |
 | POST /flights/offers/:id/validate | FlightQuery | 当前查询匹配的完整 FlightOffer（去程分组前）；无效或不兼容返回 409。Explore 指定报价使用此入口。 |
 | POST /flights/date-prices | `{search:FlightQuery,departFrom,departTo,returnFrom?,returnTo?,durationNights?}`（LocalDate；单程不传回程范围，往返必传） | `{points:DatePricePoint[]}`；日期范围含首尾，每轴最多31天，返程早于去程的组合不生成，未种子日期返回 null；Date grid 为二维，往返 Price graph 必传非负整数 durationNights，回程范围须等于去程范围平移对应天数，仅返回该长度的点。无价不可应用 |
@@ -81,3 +81,17 @@ Base `/api/v1`，UTF-8 JSON。字段与约束见 [02-data-model.md](02-data-mode
 
 ## 行程价与报价展示的边界
 选中组合的 FlightOffer.totalPrice 为唯一行程价；FareOption.totalPrice 必须为该组合及当前币种下的完整报价，不是前端对行程价自行加价。前端展示前两条（或不足两条全展示），以 totalPrice 升序再按 id；更多报价展开/收起不改变选中 ID、URL、或新增接口请求。fareOptions=[] 显示暂无模拟报价并保留已选航段。缺少行李、退改、航站楼或机上设施时显示未提供，不从航司或票价标签猜测。
+
+## 航班结果筛选与可选聚合
+
+`POST /api/v1/flights/search` 请求可传 `includeFacets: true`。仅显式请求时返回 `facets: FlightFacets`，省略或传 false 保留原响应。聚合在机场、日期、舱位、旅客及搜索阶段匹配后计算，早于可选筛选、去程去重和分页。返程只聚合已选去程对应报价。金额采用查询币种，`maxPrice` 为全候选总价上限，结果的 `minPrice` 仍只反映筛选后的报价。
+
+`filters.minCheckedBags`、`filters.minLayoverMinutes`、`filters.maxLayoverMinutes` 可用于航班搜索、日期价格比较和支持 FlightFilters 的 Explore 查询。托运行李按展示报价已包含额度筛选，不修改票价。中转范围在一程内按相邻航段计算，不把往返之间的停留当成转机。正数托运行李阈值遇未知额度时不匹配；中转上下界都包含，直飞保留。非法数值或反向区间返回 400，反向区间的 `field` 为 `filters.minLayoverMinutes`。非布尔 `includeFacets` 返回 400 且 `field=includeFacets`。价格历史仍按已存的完整查询快照精确匹配；新筛选组合缺少独立快照时返回空观察，原快照键保持兼容。
+
+Basic Economy、低排放和独立出票／自行转机仍待补数据及实现，前端不提交这些条件。
+
+### Explore 地图候选点
+
+- `POST /explore/search` 可传 `includeMap: true`。响应保留按价格排列的分页列表，并额外返回 `mapItems`。地图候选点最多 120 条，使用与列表相同的航班、筛选和 `bounds` 条件。
+- 每个候选点返回 `destinationId`、`place`、`minPrice` 和 `priority`。主要城市的 `priority` 为 1，其余为 0。地图点按优先级排列，同级按价格排列。前端按缩放级别、视口和像素间距选择显示的标记。
+- 目的地缺少实景素材时，`imageUrl` 返回 `null`。演示插图可保留在资料库中，前端用静态缺图状态展示。

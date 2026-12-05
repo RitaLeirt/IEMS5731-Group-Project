@@ -20,7 +20,7 @@
 | LegQuery | `origin:PlaceRef,destination:PlaceRef,departDate:LocalDate`；起终点不同，不能展开成相同机场集合。 |
 | TravellerCounts | `adults,children,infantsInSeat,infantsOnLap` 非负整数；至少 1 成人，膝上婴儿不超过成人；总数上限 9（Demo 默认）。 |
 | FlightQuery | `tripType:one_way\|round_trip\|multi_city, legs:LegQuery[], travellers:TravellerCounts, cabin:economy\|premium_economy\|business\|first, currency?:string, filters?:FlightFilters, sort?:best\|cheapest, stage?:outbound\|return, selectedOutboundId?:ID, page?:int, pageSize?:int`。one_way 1 腿、round_trip 恰好 2 腿且为反向、multi_city 2–5 腿，按非递减日期排列。stage 默认 outbound。 |
-| FlightFilters | 各键可省略：`maxStops:int 0..2, maxPrice:Money, airlineCodes:string[], allianceCodes:string[], maxDurationMinutes:int>0, minCarryOn:int>=0, minPrice:Money, connectingAirportIds:ID[], timeWindows:FlightTimeWindow[]`。空集合＝不限。 |
+| FlightFilters | 各键可省略：`maxStops:int 0..2, maxPrice:Money, airlineCodes:string[], allianceCodes:string[], maxDurationMinutes:int>0, minCarryOn:int>=0, minCheckedBags:int>=0, minLayoverMinutes:int>=0, maxLayoverMinutes:int>=0, minPrice:Money, connectingAirportIds:ID[], timeWindows:FlightTimeWindow[]`。空集合＝不限。 |
 | FlightTimeWindow | `legIndex:int>=0, event:departure\|arrival, startMinute:int 0..1439, endMinute:int 1..1440`；当地时钟分钟值，起含止不含，startMinute < endMinute；同一腿同一 event 最多一个区间。 |
 | FlightSegment | `id, origin:PlaceRef, destination:PlaceRef, departAt:Instant, arriveAt:Instant, marketingAirlineCode, operatingAirlineCode:string\|null, flightNumber, aircraft:string\|null, cabin, emissionsKg:number\|null`；可选 `departureTerminal:string,arrivalTerminal:string,legroomCm:number,amenityCodes:string[]`。实际起终点均机场；缺少的可选信息省略。 |
 | FlightLeg | `id, segments:FlightSegment[], durationMinutes:int, stops:int`。连续有序，stops＝段数−1，时长含中转。 |
@@ -96,3 +96,22 @@
 - 航司图标以去程首段的营销航司代码关联 `carrier_logos.carrier_id`。提交 `asset_path` 指向的站内图片，并在浏览器确认可加载。缺图时 `logoUrl` 为 null。
 - 酒店预览以 `stay_id` 关联 `explore_stay_photos`。交付对应房源的实拍图、可加载的站内图片路径、来源页、作者和许可。验收 Explore 缩略图时检查实际显示的图片；SVG 示意图仅作回退。住宿列表封面取 `stay_photos` 的第一张，同一房源应与详情相册对应。
 - `stayTotals.hotel` 和 `stayTotals.rental` 分别等于同一目的地、日期、人数和币种下住宿搜索分页前的 total。预览最多展示三条。旧详情响应省略数量时，前端从对应住宿搜索读取 total。
+
+## 航班筛选扩展
+
+| 对象 | 字段 | 数据来源与缺值规则 |
+|---|---|---|
+| FlightFilters | `minCheckedBags?: int ≥ 0` | 使用同一条 FlightOffer 的 `checkedBagsIncluded`。零或省略不限。正数要求明确额度达标，缺值不匹配，不跨价档拼接权益。 |
+| FlightFilters | `minLayoverMinutes?: int ≥ 0`、`maxLayoverMinutes?: int ≥ 0` | 按同一程内相邻航段计算，即下一段起飞的绝对时刻减去上一段到达的绝对时刻。使用 ISO 8601 的时区偏移，所有中转必须处于闭区间。直飞无中转，保留在结果中。不可解析或负时长在启用该筛选时不匹配。 |
+| FlightFacets | `airlines: {code,label}[]`、`connectingAirports: {code,label}[]`、`maxPrice: Money|null`、`maxDurationMinutes: int`、`maxLayoverMinutes: int` | 同一搜索及阶段下、应用可选筛选和分页前的候选集。无报价时列表为空、价格为 null、分钟上限为 0。中转机场仅取中间航点。 |
+
+当前演示库 `v1_offers.dto_json` 的 12,465 条 demo 报价均有 `checkedBagsIncluded`，`v1_segments` 已有带时区偏移的起降时间。上述已启用能力无需新表或补种子。
+
+### 待补数据与后续接口字段
+
+| 能力 | 建议补充 | 规则 |
+|---|---|---|
+| 排除 Basic Economy | FareOption 增加可空 `fareFamily: basic_economy \| standard_economy` | 由价档数据明确标记。启用排除条件时，未知价档不匹配。筛选和代表价格使用同一价档，需补齐价档与价格关联后启用。 |
+| 较低排放筛选 | 补 FlightOffer 的 `emissionsKg` 与 `emissionsComparisonPercent`，并给演示数据注明按可比路线、舱等的基准口径 | 两字段均已在模型预留，当前 demo 为空。低排放阈值及基准由后续契约确定。缺少基准时不显示百分比，也不参与低排放筛选。 |
+| 隐藏独立出票／自行转机 | FlightOffer 增加可空 `separateTickets`、`selfTransfer` 布尔字段 | 由演示报价明确标记。隐藏模式仅保留两项都明确为 false 的报价，不用经停次数推断。 |
+| 地点联想增强 | 继续用 `Place.cityId` 建立城市与机场关系；展示地区与距市中心距离时补对应属性 | 现有查询一端使用一个 PlaceRef。若允许任意机场多选，应先扩展查询形状、回程镜像和重叠机场校验。 |

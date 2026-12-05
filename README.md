@@ -28,3 +28,5 @@ npm.cmd test
 - 未配置天地图密钥时使用内置示意地图。折叠面板、页签、地图显示和供应商提示属于界面状态。
 
 验收结果与证据见 [联调记录](docs/changes/2026-12-05-local-integration.md)。共享规则见 [契约](docs/contracts/README.md)。原始输入版本见 [联调基线](INTEGRATION-BASELINE.md)。
+
+[V6 integration database setup](data/integration/v6/README.md) restores the expanded Explore catalogue and makes it the default demo database.

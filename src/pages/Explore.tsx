@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { ArrowLeft, ArrowRightLeft, CalendarDays, Check, ChevronDown, ChevronRight, Circle, Info, MapPin, Minus, Plus, SlidersHorizontal, UsersRound, X } from 'lucide-react'
 import type { Cabin, Destination } from '../types'
-import ExploreMap, {type ViewBounds} from '../components/ExploreMap'
+import ExploreMap, {type MapDestination,type ViewBounds} from '../components/ExploreMap'
 import Modal from '../components/Modal'
 import {Link,useSearchParams} from 'react-router-dom'
 import {cabinLabels} from '../services/journey'
@@ -21,6 +21,7 @@ const travellerFields = [['adults','Adults'],['children','Children'],['infantsIn
 
 const money=(value:number,currency:string)=>formatMoney({amountMinor:Math.round(value*100),currency})
 type Card={destinationId:string;place:Place & {countryCode:string};imageUrl:string|null;minPrice:Money;departDate:string;returnDate:string;durationMinutes:number;stops:number}
+type ExploreResults=Page<Card> & {mapItems?:MapDestination[]}
 type Detail={item:Card;flightOffers:Offer[];stays:StaySummary[];visitMonths:{month:number;lowC:number|null;highC:number|null}[]}
 function display(c:Card):Destination{return {id:c.destinationId,city:c.place.name,country:c.place.countryCode,...c.place.location,dateRange:c.departDate+' – '+c.returnDate,price:c.minPrice.amountMinor/100,currency:c.minPrice.currency,stops:c.stops,duration:c.durationMinutes+' min',image:c.imageUrl??'',flights:[],hotels:[]}}
 
@@ -133,12 +134,23 @@ export default function Explore() {
   const start=monthValid?dates.month+'-01':'2026-12-05'
   const end=monthValid?new Date(Date.UTC(Number(dates.month.slice(0,4)),Number(dates.month.slice(5)),0)).toISOString().slice(0,10):dayOffset(start,180)
   const query={origin:ref(search.origin),...(city?{destination:ref(city)}:{}),travellers:search.travellers,currency:search.currency,cabin,filters:search.filters,
-    dates:fixed?{mode:'fixed',departDate:dates.depart,returnDate:dates.returnDate}:{mode:'flexible',startDate:start,endDate:end,durationNights:dates.durationNights},...((!selected||follow)&&bounds?{bounds}:{}),pageSize:50}
-  const results=useApi<Page<Card>>(search.origin?'/explore/search':null,query)
+    dates:fixed?{mode:'fixed',departDate:dates.depart,returnDate:dates.returnDate}:{mode:'flexible',startDate:start,endDate:end,durationNights:dates.durationNights},pageSize:50}
+  const mapReady=bounds || window.matchMedia('(max-width: 760px)').matches
+  const results=useApi<ExploreResults>(search.origin&&mapReady?'/explore/search':null,
+    {...query,includeMap:true,...((!selected||follow)&&bounds?{bounds}:{})},JSON.stringify(query))
   const detail=useApi<Detail>(selected?'/explore/destinations/'+encodeURIComponent(selected)+'/detail':null,query)
   const rows=useMemo(()=>(results.data?.items??[]).map(display),[results.data])
+  const mapItems=useMemo(()=>{
+    const items=results.data?.mapItems?.length ? results.data.mapItems :
+      (results.data?.items??[]).map(({destinationId,place,minPrice})=>({destinationId,place,minPrice,priority:0}))
+    const item=detail.data?.item
+    return item && !items.some(p=>p.destinationId===item.destinationId)
+      ? [...items,{destinationId:item.destinationId,place:item.place,minPrice:item.minPrice,priority:0}]
+      : items
+  },[results.data,detail.data])
   const active=detail.data?display(detail.data.item):undefined
-  const status=results.error||detail.error?'error':results.loading||detail.loading?'loading':'ready'
+  const paneRequest=browse?results:detail
+  const status=paneRequest.error&&!paneRequest.data?'error':paneRequest.loading&&!paneRequest.data?'loading':'ready'
   useLayoutEffect(() => {
     if (!resultPane.current) return
     if (active) resultPane.current.scrollTop = 0
@@ -317,7 +329,7 @@ export default function Explore() {
       </section>
     </aside>
     <section className="atlas-map" aria-label="Destination map">
-      <ExploreMap browse={browse} mapCompact={mapCompact} onToggleMapSize={()=>setMapCompact(value=>!value)} items={rows}
+      <ExploreMap browse={browse} mapCompact={mapCompact} onToggleMapSize={()=>setMapCompact(value=>!value)} items={mapItems}
         selected={selected} highlighted={highlighted} onHighlight={setHighlighted} onSelect={choose} originId={search.origin} onBounds={setBounds}/>
       {active && <label className="geo-follow"><input type="checkbox" checked={follow} onChange={e=>setFollow(e.target.checked)}/> Update list when map moves</label>}
     </section>

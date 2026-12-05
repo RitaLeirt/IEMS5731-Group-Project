@@ -23,6 +23,7 @@ CREATE TABLE stay_provider_rates (
   provider_label TEXT NOT NULL, cancellable INTEGER CHECK(cancellable IN (0,1)), fees_note TEXT, cancellation_note TEXT, provider_logo_url TEXT
 );
 CREATE INDEX stay_provider_dates ON stay_provider_rates(stay_id,check_in,check_out);
+CREATE INDEX IF NOT EXISTS idx_v1_stay_rates_stay_dates ON v1_stay_rates(stay_id,check_in,check_out);
 CREATE TABLE stay_locations (stay_id TEXT PRIMARY KEY REFERENCES stays(stay_id), neighborhood TEXT, summary TEXT, score REAL CHECK(score BETWEEN 0 AND 5));
 CREATE TABLE stay_nearby_places (id TEXT PRIMARY KEY, stay_id TEXT NOT NULL REFERENCES stays(stay_id), name TEXT NOT NULL, category TEXT NOT NULL,
   lat REAL, lng REAL, distance_meters INTEGER CHECK(distance_meters>=0));
