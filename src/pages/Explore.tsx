@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
-import { ArrowLeft, Info, ChevronRight, CalendarDays, Check, ChevronDown, Minus, Plus, SlidersHorizontal, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { ArrowLeft, ArrowRightLeft, CalendarDays, Check, ChevronDown, ChevronRight, Circle, Info, MapPin, Minus, Plus, SlidersHorizontal, UsersRound, X } from 'lucide-react'
 import type { Cabin, Destination } from '../types'
 import ExploreMap, {type ViewBounds} from '../components/ExploreMap'
 import Modal from '../components/Modal'
@@ -14,8 +14,10 @@ import './explore.css'
 const emptyFilters = {stops:'',budget:'',airline:'',maxHours:'',carryOn:0,alliance:''}
 const filterNames = ['Stops','Price','Airlines','Duration','Bags'] as const
 type FilterName = typeof filterNames[number]
-type ExploreDates = {month:string; depart:string; returnDate:string}
-const emptyDates:ExploreDates = {month:'',depart:'',returnDate:''}
+type ExploreDates = {month:string; depart:string; returnDate:string; durationNights:7|14}
+const emptyDates:ExploreDates = {month:'',depart:'',returnDate:'',durationNights:7}
+const monthLabel = (month:string) => new Date(month+'-15').toLocaleDateString('en',{month:'long',year:'numeric'})
+const travellerFields = [['adults','Adults'],['children','Children'],['infantsInSeat','Infants in seat'],['infantsOnLap','Infants on lap']] as const
 
 const money=(value:number,currency:string)=>formatMoney({amountMinor:Math.round(value*100),currency})
 type Card={destinationId:string;place:Place & {countryCode:string};imageUrl:string|null;minPrice:Money;departDate:string;returnDate:string;durationMinutes:number;stops:number}
@@ -33,6 +35,7 @@ export default function Explore() {
   }
   const setCabin=(v:Cabin)=>change({cabin:v})
   const selected=params.get('selected')??'',select=(id:string)=>change({selected:id},true)
+  const browse=!selected
   const city=params.get('exploreDestination')??'',setCity=(v:string)=>change({exploreDestination:v})
   const f=search.filters
   const filters={stops:f.maxStops?.toString()??'',budget:f.maxPrice?String(f.maxPrice.amountMinor/100):'',maxHours:f.maxDurationMinutes?String(f.maxDurationMinutes/60):'',carryOn:f.minCarryOn??0,airline:f.airlineCodes?.join(',')??'',alliance:f.allianceCodes?.join(',')??''}
@@ -42,24 +45,32 @@ export default function Explore() {
   }
   const clearAllFilters=()=>change(Object.fromEntries(Object.keys(search.filters).map(k=>[k,null])))
   const fixed=params.get('mode')==='fixed'||params.get('mode')!=='flexible'&&params.has('depart')
-  const dates={month:params.get('month')??'',depart:fixed?search.depart:'',returnDate:fixed?search.returnDate:''}
-  const setDates=(d:ExploreDates)=>change({mode:d.depart?'fixed':'flexible',month:d.month,depart:d.depart,returnDate:d.returnDate})
+  const dates:ExploreDates={month:params.get('month')??'',depart:fixed?search.depart:'',returnDate:fixed?search.returnDate:'',
+    durationNights:params.get('durationNights')==='14'?14:7}
+  const setDates=(d:ExploreDates)=>change({mode:d.depart?'fixed':'flexible',month:d.month,depart:d.depart,returnDate:d.returnDate,
+    durationNights:!d.depart&&d.durationNights===14?'14':null})
   const config=useApi<Groups>('/filters/explore')
   const choices=(key:string)=>config.data?.groups.find(g=>g.key===key)?.options.map(x=>({code:x.code,name:x.label,label:x.label}))??[]
   const airlines=choices('airlineCodes'),exploreAlliances=choices('allianceCodes')
 
-  const [cabinOpen,setCabinOpen] = useState(false)
+  const [searchMenu,setSearchMenu] = useState<'cabin'|'travellers'|null>(null)
   const [mapCompact,setMapCompact] = useState(false)
-  const cabinMenu = useRef<HTMLDivElement>(null)
+  const searchHeading = useRef<HTMLDivElement>(null)
   const cabinTrigger = useRef<HTMLButtonElement>(null)
+  const travellersTrigger = useRef<HTMLButtonElement>(null)
+  const travellerCount = travellerFields.reduce((count,[key])=>count+search.travellers[key],0)
+  function closeSearchMenu(restoreFocus = false) {
+    if (restoreFocus) (searchMenu==='cabin' ? cabinTrigger : travellersTrigger).current?.focus()
+    setSearchMenu(null)
+  }
   useEffect(() => {
-    if (!cabinOpen) return
+    if (!searchMenu) return
     const dismiss = (event:PointerEvent) => {
-      if (event.target instanceof Node && !cabinMenu.current?.contains(event.target)) setCabinOpen(false)
+      if (event.target instanceof Node && !searchHeading.current?.contains(event.target)) setSearchMenu(null)
     }
     document.addEventListener('pointerdown',dismiss)
     return () => document.removeEventListener('pointerdown',dismiss)
-  },[cabinOpen])
+  },[searchMenu])
   const [filterPanel,setFilterPanel] = useState<FilterName|'All filters'|null>(null)
   const [dateDraft,setDateDraft] = useState(emptyDates)
   const [datePanel,setDatePanel] = useState(false)
@@ -68,6 +79,7 @@ export default function Explore() {
   const [insight,setInsight] = useState(false)
   const resultPane = useRef<HTMLElement>(null)
   const listScroll = useRef(0)
+  const [highlighted,setHighlighted] = useState('')
   const [choosingAirlines,setChoosingAirlines] = useState(false)
   const airlineFilterActive = !!(filters.airline || filters.alliance)
   const filterActive = [filters.stops,filters.budget,airlineFilterActive,filters.maxHours,filters.carryOn]
@@ -116,20 +128,26 @@ export default function Explore() {
   const [mobileMap,setMobileMap]=useState(false)
   const [bounds,setBounds]=useState<ViewBounds|null>(null),[follow,setFollow]=useState(true),[info,setInfo]=useState(false)
   const monthValid=/^\d{4}-(0[1-9]|1[012])$/.test(dates.month)
+  const dateLabel=dates.depart ? dates.depart+' to '+dates.returnDate :
+    (dates.durationNights===14?'2 weeks':'1 week')+' · '+(monthValid?monthLabel(dates.month):'Next 6 months')
   const start=monthValid?dates.month+'-01':'2026-12-05'
   const end=monthValid?new Date(Date.UTC(Number(dates.month.slice(0,4)),Number(dates.month.slice(5)),0)).toISOString().slice(0,10):dayOffset(start,180)
   const query={origin:ref(search.origin),...(city?{destination:ref(city)}:{}),travellers:search.travellers,currency:search.currency,cabin,filters:search.filters,
-    dates:fixed?{mode:'fixed',departDate:dates.depart,returnDate:dates.returnDate}:{mode:'flexible',startDate:start,endDate:end,durationNights:7},...(follow&&bounds?{bounds}:{}),pageSize:50}
+    dates:fixed?{mode:'fixed',departDate:dates.depart,returnDate:dates.returnDate}:{mode:'flexible',startDate:start,endDate:end,durationNights:dates.durationNights},...((!selected||follow)&&bounds?{bounds}:{}),pageSize:50}
   const results=useApi<Page<Card>>(search.origin?'/explore/search':null,query)
   const detail=useApi<Detail>(selected?'/explore/destinations/'+encodeURIComponent(selected)+'/detail':null,query)
-  const items=(results.data?.items??[]).map(display),rows=items,active=detail.data?display(detail.data.item):undefined
+  const rows=useMemo(()=>(results.data?.items??[]).map(display),[results.data])
+  const active=detail.data?display(detail.data.item):undefined
   const status=results.error||detail.error?'error':results.loading||detail.loading?'loading':'ready'
   useLayoutEffect(() => {
-    if (resultPane.current) resultPane.current.scrollTop = active ? 0 : listScroll.current
-  }, [active?.id])
+    if (!resultPane.current) return
+    if (active) resultPane.current.scrollTop = 0
+    else if (browse && !results.loading) resultPane.current.scrollTop = listScroll.current
+  }, [active?.id,browse,results.loading])
   const choose = (id:string) => {
     if (!active) listScroll.current = resultPane.current?.scrollTop || 0
     select(id)
+    setHighlighted('')
     setInsight(false)
     setStayType('all')
     setMobileMap(false)
@@ -140,28 +158,51 @@ export default function Explore() {
   const stayParams=new URLSearchParams(flightQuery);if(card){stayParams.set('cityId',card.place.id);stayParams.set('city',card.place.name)}
   const stayQuery='?'+stayParams
   const stays=(detail.data?.stays??[]).filter(r=>stayType==='all'||r.kind===stayType).map(r=>({...r,route:r.kind==='hotel'?'/hotels/':'/vacation-rentals/'}))
-  return <div className={'atlas '+(mobileMap?'map-open ':'')+(mapCompact?'atlas-compact':'')}>
+  return <div className={'atlas '+(browse?'atlas-browse ':'')+(mobileMap?'map-open ':'')+(mapCompact?'atlas-compact':'')}>
     <aside className="atlas-sidebar" aria-label="Explore">
       {!active && <section className="atlas-controls" aria-label="Explore search">
-        <div className="atlas-search-heading"><h1 className="sr-only">Explore</h1><span>Round trip</span>
-          <div className="atlas-cabin" ref={cabinMenu} onKeyDown={event=>{
-            if(event.key==='Escape' && cabinOpen){event.stopPropagation();setCabinOpen(false);cabinTrigger.current?.focus()}
-            if(event.key==='ArrowDown' && !cabinOpen){event.preventDefault();setCabinOpen(true)}
-          }} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setCabinOpen(false)}}>
-            <button className="atlas-cabin-trigger" ref={cabinTrigger} aria-expanded={cabinOpen} aria-controls="explore-cabin-options"
-              onClick={()=>setCabinOpen(!cabinOpen)}>{cabinLabels[cabin]} <ChevronDown size={15}/></button>
-            {cabinOpen && <div id="explore-cabin-options" className="atlas-cabin-options" role="group" aria-label="Seating class">
+        <div className="atlas-search-heading" ref={searchHeading} onKeyDown={event=>{
+          if (event.key==='Escape' && searchMenu) {
+            event.stopPropagation()
+            closeSearchMenu(true)
+          }
+        }} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))closeSearchMenu()}}>
+          <h1 className="sr-only">Explore</h1>
+          <span className="atlas-trip-type"><ArrowRightLeft size={16} aria-hidden="true"/> Round trip</span>
+          <div className="atlas-travellers">
+            <button type="button" className="atlas-cabin-trigger" ref={travellersTrigger}
+              aria-expanded={searchMenu==='travellers'} aria-controls="explore-traveller-options"
+              onClick={()=>setSearchMenu(searchMenu==='travellers'?null:'travellers')}>
+              <UsersRound size={16} aria-hidden="true"/> {travellerCount} {travellerCount===1?'traveller':'travellers'} <ChevronDown size={14} aria-hidden="true"/>
+            </button>
+            {searchMenu==='travellers' && <div id="explore-traveller-options" className="atlas-traveller-options" role="group" aria-label="Travellers">
+              {travellerFields.map(([key,label])=><label key={key}>{label}
+                <input type="number" min={key==='adults'?1:0} max="9" value={search.travellers[key]} onChange={event=>change({[key]:event.target.value})}/>
+              </label>)}
+              <button type="button" className="atlas-back" onClick={()=>closeSearchMenu(true)}>Done</button>
+            </div>}
+          </div>
+          <div className="atlas-cabin">
+            <button type="button" className="atlas-cabin-trigger" ref={cabinTrigger} aria-expanded={searchMenu==='cabin'} aria-controls="explore-cabin-options"
+              onKeyDown={event=>{if(event.key==='ArrowDown' && searchMenu!=='cabin'){event.preventDefault();setSearchMenu('cabin')}}}
+              onClick={()=>setSearchMenu(searchMenu==='cabin'?null:'cabin')}>{cabinLabels[cabin]} <ChevronDown size={14} aria-hidden="true"/></button>
+            {searchMenu==='cabin' && <div id="explore-cabin-options" className="atlas-cabin-options" role="group" aria-label="Seating class">
               {(Object.keys(cabinLabels) as Cabin[]).map(value=><button key={value} aria-pressed={cabin===value}
-                onClick={()=>{setCabin(value);setCabinOpen(false);cabinTrigger.current?.focus()}}><span>{cabin===value && <Check size={16}/>}</span>{cabinLabels[value]}</button>)}
+                onClick={()=>{setCabin(value);closeSearchMenu(true)}}><span>{cabin===value && <Check size={16}/>}</span>{cabinLabels[value]}</button>)}
             </div>}
           </div>
         </div>
         <div className="atlas-inputs">
-          <PlaceInput label="From" value={search.origin} onSelect={v=>change({origin:v})}/>
-          <PlaceInput label="City or country" value={city} onSelect={setCity}/>
-          {([['adults','Adults'],['children','Children'],['infantsInSeat','Infants in seat'],['infantsOnLap','Infants on lap']] as const).map(([key,label])=><label key={key}>{label} <input type="number" min={key==='adults'?1:0} max="9" value={search.travellers[key]} onChange={e=>change({[key]:e.target.value})}/></label>)}
+          <div className="atlas-place-field">
+            <Circle size={15} aria-hidden="true"/>
+            <PlaceInput label="From" value={search.origin} onSelect={v=>change({origin:v})}/>
+          </div>
+          <div className="atlas-place-field">
+            <MapPin size={16} aria-hidden="true"/>
+            <PlaceInput label="Destination" value={city} onSelect={setCity}/>
+          </div>
         </div>
-        <button className="atlas-month" onClick={()=>{setDateDraft(dates);setDateMode(dates.depart?'specific':'flexible');setDatePanel(true)}}><CalendarDays size={17}/>{dates.depart ? dates.depart+' to '+dates.returnDate : dates.month || 'Flexible dates'}</button>
+        <button className="atlas-month" onClick={()=>{setDateDraft(dates);setDateMode(dates.depart?'specific':'flexible');setDatePanel(true)}}><CalendarDays size={17}/>{dateLabel}</button>
         <div className="atlas-filter-region" ref={filterRegion}><div className="atlas-filters">
           <button aria-expanded={filterPanel==='All filters'} aria-haspopup="dialog" onClick={e=>openFilters('All filters',e)}><SlidersHorizontal size={16}/> All filters{activeFilters>0 && <span> ({activeFilters})</span>}</button>
           {filterNames.map((name,index)=><button key={name} aria-haspopup="dialog"
@@ -217,7 +258,8 @@ export default function Explore() {
         </div>}
         </div>
       </section>}
-      <section className="atlas-list" ref={resultPane} tabIndex={0} aria-label="Destination results">
+      <section className="atlas-list" ref={resultPane} tabIndex={0} aria-label="Destination results"
+        onScroll={event=>{if(browse && rows.length)listScroll.current=event.currentTarget.scrollTop}}>
       {status==='loading'?<p role="status">Finding destinations…</p>:status==='error'?<p role="alert">{(detail.error??results.error)?.message} {selected&&<button onClick={()=>select('')}>All destinations</button>} <button onClick={()=>{results.retry();detail.retry()}}>Retry</button></p>:active?
         <article className="atlas-detail"><button className="atlas-back" onClick={()=>select('')}><ArrowLeft size={15}/> All destinations</button>
           <div className="atlas-destination-heading">{active.image&&<img className="atlas-destination-image" src={active.image} alt=""/>}
@@ -253,21 +295,46 @@ export default function Explore() {
           </section>{!!detail.data?.visitMonths.length&&<section className="atlas-detail-card"><h3>When to visit</h3>{detail.data.visitMonths.map(m=><p key={m.month}>{m.month} · {m.lowC??"—"}–{m.highC??"—"} °C</p>)}</section>}</article>:
         <><div className="atlas-count"><h2>Destinations</h2><button className="atlas-back" onClick={()=>setInfo(true)}><Info size={15}/> About these results</button><small>{rows.length} found</small></div>
           {!rows.length && <p>No matching destinations. <button onClick={clearAllFilters}>Clear filters</button></p>}
-          <div className="atlas-cards">{rows.map(d=><button key={d.id} className="atlas-card" onClick={()=>choose(d.id)}><span className="atlas-art">{d.image&&<img src={d.image} alt=""/>}<span>{d.id.toUpperCase()}</span></span>
-            <span className="atlas-city"><b>{d.city}</b><small>{d.dateRange}</small><small className="atlas-route">{d.stops?d.stops+' stop':'Nonstop'} · {d.duration}</small></span><span className="atlas-fare"><strong>{money(d.price,d.currency)}</strong><small>round trip</small></span><ChevronRight className="atlas-chevron" size={16}/></button>)}</div></>}
+          <div className="atlas-cards">
+            {rows.map(d=><button key={d.id} className="atlas-card" data-highlighted={highlighted===d.id}
+              onMouseEnter={()=>setHighlighted(d.id)} onMouseLeave={()=>setHighlighted('')}
+              onFocus={()=>setHighlighted(d.id)} onBlur={()=>setHighlighted('')}
+              onClick={()=>choose(d.id)}>
+              <span className="atlas-art" aria-hidden="true">
+                <MapPin size={24}/>
+                {d.image && <img key={d.image} src={d.image} alt="" onError={event=>{event.currentTarget.hidden=true}}/>}
+              </span>
+              <span className="atlas-card-summary">
+                <span className="atlas-city"><b>{d.city}</b><small>{d.dateRange}</small></span>
+                <span className="atlas-card-footer">
+                  <small className="atlas-route">{d.stops===0?'Nonstop':d.stops===1?'1 stop':d.stops+' stops'} · {d.duration}</small>
+                  <span className="atlas-fare"><strong>{money(d.price,d.currency)}</strong><small>round trip</small></span>
+                </span>
+              </span>
+              <ChevronRight className="atlas-chevron" size={16} aria-hidden="true"/>
+            </button>)}
+          </div></>}
       </section>
     </aside>
     <section className="atlas-map" aria-label="Destination map">
-      <ExploreMap mapCompact={mapCompact} onToggleMapSize={()=>setMapCompact(value=>!value)} items={items} selected={selected} onSelect={choose} originId={search.origin} onBounds={setBounds}/>
-      <label className="geo-follow"><input type="checkbox" checked={follow} onChange={e=>setFollow(e.target.checked)}/> Update list when map moves</label>
+      <ExploreMap browse={browse} mapCompact={mapCompact} onToggleMapSize={()=>setMapCompact(value=>!value)} items={rows}
+        selected={selected} highlighted={highlighted} onHighlight={setHighlighted} onSelect={choose} originId={search.origin} onBounds={setBounds}/>
+      {active && <label className="geo-follow"><input type="checkbox" checked={follow} onChange={e=>setFollow(e.target.checked)}/> Update list when map moves</label>}
     </section>
     <Modal open={datePanel} title="Travel dates" onClose={()=>setDatePanel(false)} footer={<button className="primary-btn"
       disabled={dateMode==='specific' && (!dateDraft.depart || !dateDraft.returnDate || dateDraft.returnDate<dateDraft.depart)}
-      onClick={()=>{setDates(dateMode==='flexible'?{...emptyDates,month:dateDraft.month}:{...dateDraft,month:''});setDatePanel(false)}}>Done</button>}>
+      onClick={()=>{setDates(dateMode==='flexible'?{...dateDraft,depart:'',returnDate:''}:{...dateDraft,month:''});setDatePanel(false)}}>Done</button>}>
       <div className="atlas-date-tabs"><button aria-pressed={dateMode==='specific'} onClick={()=>setDateMode('specific')}>Specific dates</button><button aria-pressed={dateMode==='flexible'} onClick={()=>setDateMode('flexible')}>Flexible dates</button></div>
-      {dateMode==='flexible' ? <label className="atlas-duration">Departure month
-        <select value={dateDraft.month} onChange={e=>setDateDraft({...dateDraft,month:e.target.value})}><option value="">Any available month</option>{['2026-12','2027-01','2027-02','2027-03','2027-05'].map(m=><option key={m} value={m}>{new Date(m+'-15').toLocaleDateString('en',{month:'long',year:'numeric'})}</option>)}</select>
-      </label>:<div className="atlas-specific-dates"><label>Departure <input type="date" value={dateDraft.depart} onChange={e=>setDateDraft({...dateDraft,depart:e.target.value})}/></label><label>Return <input type="date" min={dateDraft.depart} value={dateDraft.returnDate} onChange={e=>setDateDraft({...dateDraft,returnDate:e.target.value})}/></label></div>}
+      {dateMode==='flexible' ? <>
+        <label className="atlas-duration">Departure month
+          <select value={dateDraft.month} onChange={e=>setDateDraft({...dateDraft,month:e.target.value})}><option value="">Any available month</option>{['2026-12','2027-01','2027-02','2027-03','2027-04','2027-05'].map(m=><option key={m} value={m}>{monthLabel(m)}</option>)}</select>
+        </label>
+        <label className="atlas-duration">Trip length
+          <select value={dateDraft.durationNights} onChange={e=>setDateDraft({...dateDraft,durationNights:e.target.value==='14'?14:7})}>
+            <option value="7">1 week</option><option value="14">2 weeks</option>
+          </select>
+        </label>
+      </>:<div className="atlas-specific-dates"><label>Departure <input type="date" value={dateDraft.depart} onChange={e=>setDateDraft({...dateDraft,depart:e.target.value})}/></label><label>Return <input type="date" min={dateDraft.depart} value={dateDraft.returnDate} onChange={e=>setDateDraft({...dateDraft,returnDate:e.target.value})}/></label></div>}
     </Modal>
     <Modal open={info} title="About these results" onClose={()=>setInfo(false)}><p>These sample fares are for round trips from {search.origin}. Price and stop filters apply to both the list and the map. With map updates enabled, moving or zooming the map changes which destinations appear.</p></Modal>
     <button className="atlas-mobile" onClick={()=>setMobileMap(!mobileMap)}>{mobileMap?'Show destinations':'Show map'}</button></div>

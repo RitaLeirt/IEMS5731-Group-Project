@@ -42,6 +42,7 @@ test('A14 extra dates, three family combinations, whole-party fare terms and cur
   const {page,web}=await visit(t,'demo','/explore?depart=2027-01-08&returnDate=2027-01-15',path);
   for(const [i,k] of fields.entries()) {
     await page.goto(web.url+'/explore?depart=2027-01-08&returnDate=2027-01-15');
+    await byButton(page,'1 traveller').click();
     const response=page.waitForResponse(r=>r.url().endsWith('/explore/search')&&r.request().postDataJSON().travellers[k]===1);
     await page.getByLabel(['Children','Infants in seat','Infants on lap'][i],{exact:true}).fill('1');
     const reply=await response;

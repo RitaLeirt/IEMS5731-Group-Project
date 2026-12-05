@@ -18,10 +18,11 @@ const nav = [
 
 export default function Header({ onMenu, currency, onCurrency }: Props) {
   const { pathname,search } = useLocation()
+  const exploreBrowse = pathname === '/explore' && !new URLSearchParams(search).get('selected')
 
 
   return (
-    <header className="app-header">
+    <header className={exploreBrowse ? 'app-header explore-browse-header' : 'app-header'}>
       <button className="icon-btn" onClick={onMenu} aria-label="Main menu"><Menu size={20} /></button>
       <div className="brand">Flight<b>Demo</b></div>
       <nav className="main-nav">
