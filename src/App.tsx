@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useNavigate, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import SideMenu from './components/SideMenu'
@@ -12,68 +12,31 @@ import VacationRentals from './pages/VacationRentals'
 import RentalDetail from './pages/RentalDetail'
 import Settings from './pages/Settings'
 import CalendarPage from './pages/CalendarPage'
-import { currencySymbol } from './mock/data'
-import { cabinLabels } from './services/journey'
-import type { ExploreFilters } from './services/exploreService'
-import type { Cabin, TripType } from './types'
-
-export interface SearchState {
-  origin: string
-  destination: string
-  tripType: TripType
-  cabin: Cabin
-  depart: string
-  returnDate: string
-  exploreFilters?: ExploreFilters
-}
-
-const defaultSearch: SearchState = {
-  origin: 'Shanghai (PVG)',
-  destination: 'Hong Kong (HKG)',
-  tripType: 'round_trip',
-  cabin: 'economy',
-  depart: '2027-01-07',
-  returnDate: '2027-01-14',
-}
-
-function searchFromLink(query:string):SearchState|undefined {
-  const params = new URLSearchParams(query)
-  const destination = params.get('destination')
-  const cabin = params.get('cabin') as Cabin | null
-  const depart = params.get('depart')
-  const returnDate = params.get('returnDate')
-  const isDate = (value:string|null):value is string => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))
-  if (!destination || !cabin || !Object.prototype.hasOwnProperty.call(cabinLabels,cabin) || !isDate(depart) || !isDate(returnDate) || returnDate < depart) return
-  return {...defaultSearch,destination,cabin,depart,returnDate,exploreFilters:{
-    stops:params.get('stops')||'',budget:params.get('budget')||'',maxHours:params.get('maxHours')||'',
-    airline:params.get('airline')||'',alliance:params.get('alliance')||'',carryOn:params.get('carryOn')==='1'?1:0,
-  }}
-}
+import {convertMoney} from '../shared/money.mjs'
+import {currencySymbol} from './mock/data'
+import { readSearch, paramsFor, type SearchState } from './services/searchState'
+export type {SearchState} from './services/searchState'
 
 function Shell() {
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [currencyModal, setCurrencyModal] = useState(false)
-  const [currency, setCurrency] = useState('USD')
-  const [search, setSearch] = useState<SearchState>(() => {
-    const linked = location.pathname === '/flights/results' ? searchFromLink(location.search) : undefined
-    if (linked) return linked
-    try {
-      const raw = localStorage.getItem('flight-demo-search')
-      return raw ? { ...defaultSearch, ...JSON.parse(raw) } : defaultSearch
-    } catch { return defaultSearch }
-  })
-  const navigate = useNavigate()
-
-  useEffect(() => {
-    localStorage.setItem('flight-demo-search', JSON.stringify(search))
-  }, [search])
-
-  const updateSearch = (next: SearchState) => {
-    setSearch(next)
-    navigate('/flights/results')
+  const navigate=useNavigate()
+  const params=new URLSearchParams(location.search)
+  const search=readSearch(params)
+  const currency=search.currency
+  const updateSearch=(next:SearchState)=>navigate('/flights/results?'+paramsFor(next))
+  const setCurrency=(code:string)=>{
+    for(const key of ['minPrice','maxPrice','minNightlyPrice','maxNightlyPrice']){
+      if(!params.has(key))continue
+      const inMinorUnits=key==='minPrice'||key==='maxPrice',factor=inMinorUnits?1:100
+      const amount=Math.round(Number(params.get(key))*factor)
+      if(Number.isSafeInteger(amount)&&amount>=0&&['USD','CNY','TWD'].includes(currency))params.set(key,String(convertMoney({amountMinor:amount,currency},code).amountMinor/factor))
+    }
+    params.set('currency',code)
+    navigate({pathname:location.pathname,search:params.toString()})
+    setCurrencyModal(false)
   }
-
   return (
     <div className="app-shell">
       <Header onMenu={() => setMenuOpen(true)} currency={currencySymbol(currency)} onCurrency={() => setCurrencyModal(true)} />
@@ -84,7 +47,7 @@ function Shell() {
           <Route path="/travel" element={<Navigate to="/flights" replace />} />
           <Route path="/flights" element={<FlightsHome search={search} onSearch={updateSearch} />} />
           <Route path="/flights/results" element={<FlightJourney onSearch={updateSearch} search={search} />} />
-          <Route path="/calendar" element={<CalendarPage search={search} setSearch={setSearch} />} />
+          <Route path="/calendar" element={<CalendarPage search={search} setSearch={updateSearch} />} />
           <Route path="/explore" element={<Explore />} />
           <Route path="/hotels/:id" element={<HotelDetail />} />
           <Route path="/hotels" element={<Hotels />} />
@@ -97,8 +60,7 @@ function Shell() {
         <p className="section-label">POPULAR</p>
         <div className="currency-grid">
           {[
-            ['British Pound', 'GBP'], ['Chinese Yuan', 'CNY'], ['Euro', 'EUR'],
-            ['Hong Kong Dollar', 'HKD'], ['Japanese Yen', 'JPY'], ['US Dollar', 'USD'],
+            ['Chinese Yuan','CNY'], ['Taiwan Dollar','TWD'], ['US Dollar','USD'],
           ].map(([name, code]) => (
             <button key={code} className={currency === code ? 'selected' : ''} onClick={() => setCurrency(code)}>
               <span>{name}</span><b>{code}</b>

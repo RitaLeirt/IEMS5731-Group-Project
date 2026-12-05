@@ -1,6 +1,7 @@
-import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Grid3X3, Menu, Moon, User, Compass, Plane, BedDouble, House } from 'lucide-react'
+
+import {navigationQuery} from '../services/searchState'
 
 interface Props {
   onMenu: () => void
@@ -16,8 +17,8 @@ const nav = [
 ]
 
 export default function Header({ onMenu, currency, onCurrency }: Props) {
-  const { pathname } = useLocation()
-  const [dark, setDark] = useState(false)
+  const { pathname,search } = useLocation()
+
 
   return (
     <header className="app-header">
@@ -27,17 +28,17 @@ export default function Header({ onMenu, currency, onCurrency }: Props) {
         {nav.map((item) => {
           const active = pathname.startsWith(item.to)
           return (
-            <Link key={item.to} to={item.to} className={`nav-pill ${active ? 'active' : ''}`}>
+            <Link key={item.to} to={item.to+'?'+navigationQuery(search,item.to)} className={`nav-pill ${active ? 'active' : ''}`}>
               <item.icon size={17} aria-hidden="true"/> {item.label}
             </Link>
           )
         })}
       </nav>
       <div className="header-actions">
-        <button className={`icon-btn ${dark ? 'toggled' : ''}`} onClick={() => setDark((v) => !v)} aria-label="Change appearance"><Moon size={20} /></button>
+        <button className="icon-btn" disabled title="Appearance unavailable in the course demo" aria-label="Change appearance"><Moon size={20} /></button>
         <button className="text-btn" onClick={onCurrency}>{currency}</button>
-        <button className="icon-btn" aria-label="Google apps"><Grid3X3 size={20} /></button>
-        <button className="avatar" aria-label="Account"><User size={18} /></button>
+        <button className="icon-btn" disabled aria-label="Google apps"><Grid3X3 size={20} /></button>
+        <button className="avatar" disabled aria-label="Account"><User size={18} /></button>
       </div>
     </header>
   )

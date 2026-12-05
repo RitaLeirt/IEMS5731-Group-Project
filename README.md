@@ -1,48 +1,30 @@
-# Flight Search Demonstration — Frontend
+# IEMS5731 本地联调版
 
-High-fidelity educational frontend based on `Google_Flights_Five_Module_UI_API_PRD_v4.docx`. All flight, hotel, rental and review data is fictional.
+在此独立目录运行 React 源码。Node 在同一端口处理 `/api/v1`，默认只读打开随项目提供的 SQLite V3，选择 `demo` 数据集。启动需要 Node 22.13 或更新版本；本机实测 Node 24.13 和桌面 Chrome。
 
-## Run locally
-
-Team planning: [page flows](docs/user-flows.md), [architecture](docs/architecture.md), [change specs and template](docs/changes/README.md).
-
-```bash
-npm install
-npm run dev
+```powershell
+npm.cmd start
 ```
 
-Build:
+打开 http://127.0.0.1:5173 。要重跑 US$360 的固定验收样例，停止服务，然后使用同一个入口指定数据集。
 
-```bash
-npm run build
-npm run preview
+```powershell
+npm.cmd start -- --profile=fixture
 ```
 
-## Scope
+`npm.cmd start -- --source=json --profile=fixture` 可单独复现接入 SQLite 之前的 HTTP 链路。`--port=5174` 可选择其他本地端口。替换只读数据库路径使用环境变量 `TRAVEL_DB`。服务会输出实际数据源、数据集和端口。读取失败返回契约错误，前端可重试。
 
-- P1 Flights Home
-- P2 Search Results with Best/Cheapest, filters, price insight, expandable flight detail
-- P4 Price calendar
-- P5 Explore with destination detail
-- P6 Hotels
-- P7 Vacation rentals with all filter popovers from Chapter 22
-- G1 Header, side menu, currency modal, settings
-- Rental detail panel with Overview / Prices / Reviews / Photos / About tabs
+## 回归
 
-## Map compliance
-
-The app does **not** use Google Maps, Mapbox, or OpenStreetMap overseas tiles. To enable real compliant tiles, copy `.env.example` to `.env.local` and provide a Tianditu key:
-
-```bash
-VITE_TIANDITU_TK=your_tianditu_key_here
+```powershell
+npm.cmd test
 ```
 
-Without a key, the app renders a schematic map with identical marker interactions.
+在新工作副本先运行 `npm install`。浏览器测试优先使用 Playwright 安装的 Chromium，其次使用本机 Chrome。两者均未安装时可运行 `npx playwright install chromium`，也可以用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定现有 Chromium 可执行文件。测试自行启动临时端口，不需要先启动演示服务。
 
-## Frontend-first architecture
+- 固定往返用例在 JSON 和 SQLite fixture 各跑一次。API 测试通过本机 IPC 发送 HTTP，浏览器测试通过 TCP 访问完整的 React → Node → 数据源链路。
+- SQLite demo 用于日期比价、Explore、酒店和短租。所有价格为课堂报价；无库存显示为空。收据、真实供应商、付款和账户不在本地演示范围。
+- 故障测试暂时移走临时数据库副本，交付数据库始终只读。浏览器断言使用角色、名称及少数稳定 test ID。
+- 未配置天地图密钥时使用内置示意地图。折叠面板、页签、地图显示和供应商提示属于界面状态。
 
-The app currently uses `src/services/travelService.ts` as the mock-backed service layer. When the backend is ready, replace it with an HTTP implementation that calls `/api/v1/*` endpoints defined in the PRD; page components do not need to change.
-
-## Demo notice
-
-This is not affiliated with Google. No real booking, payment, sign-in or passenger identity collection is implemented.
+验收结果与证据见 [联调记录](docs/changes/2026-12-05-local-integration.md)。共享规则见 [契约](docs/contracts/README.md)。原始输入版本见 [联调基线](INTEGRATION-BASELINE.md)。

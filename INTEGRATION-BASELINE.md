@@ -1,4 +1,6 @@
-# Local integration baseline
+# Local integration baseline (before implementation)
+
+Current startup and regression commands are in [README.md](README.md). The following records the inputs at commit c0041fc.
 
 - Frontend: copied from the audited local source directory, including the three favicon files. No old Start-preview preview bundle.
 - Backend and current roundtrip test: feat/backend-flight-roundtrip at d20f7b6. The Node process still reads JSON.

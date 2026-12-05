@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
-import { airportCode, journeyOffers } from '../services/journey'
-import { currencySymbol } from '../mock/data'
+import { Link } from 'react-router-dom'
+import {useApi,money,type Money} from '../services/api'
+import {flightQuery,paramsFor} from '../services/searchState'
 import type { SearchState } from '../App'
 import './flights.css'
 
@@ -11,16 +11,26 @@ interface Props { search: SearchState; setSearch: (s: SearchState) => void }
 const pad = (n: number) => String(n).padStart(2, '0')
 const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
+function useMonthPrices(search:SearchState,base:Date,month:number,choosingReturn:boolean,start:string,end:string){
+  const year=base.getFullYear(),m=base.getMonth()+month
+  const iso=(date:Date)=>date.toISOString().slice(0,10)
+  const from=iso(new Date(Date.UTC(year,m,1))),to=iso(new Date(Date.UTC(year,m+1,0)))
+  const round=search.tripType==='round_trip'
+  return useApi<{points:{departDate:string;returnDate:string|null;minPrice:Money|null}[]}>('/flights/date-prices',{
+    search:flightQuery(search),departFrom:choosingReturn?start:from,departTo:choosingReturn?start:to,
+    ...(round?{returnFrom:choosingReturn?from:end||search.returnDate,returnTo:choosingReturn?to:end||search.returnDate}:{})
+  })
+}
 export default function CalendarPage({ search, setSearch }: Props) {
-  const navigate = useNavigate()
   const [month, setMonth] = useState(0)
   const [start, setStart] = useState(search.depart)
   const [end, setEnd] = useState(search.returnDate)
   const round = search.tripType === 'round_trip'
   const choosingReturn = round && Boolean(start) && !end
   const base = new Date((search.depart || '2027-01-01') + 'T12:00:00')
-  const origin = airportCode(search.origin)
-  const destination = airportCode(search.destination)
+  const origin=search.origin,destination=search.destination
+  const firstMonth=useMonthPrices(search,base,month,choosingReturn,start,end)
+  const secondMonth=useMonthPrices(search,base,month+1,choosingReturn,start,end)
   const choose = (date: string) => {
     if (choosingReturn && date >= start) setEnd(date)
     else {
@@ -30,12 +40,11 @@ export default function CalendarPage({ search, setSearch }: Props) {
   }
   const apply = () => {
     setSearch({ ...search, depart: start, returnDate: round ? end : '' })
-    navigate('/flights/results')
   }
 
   return (
     <section className="calendar-page flight-calendar" aria-labelledby="flight-calendar-title">
-      <Link className="flight-calendar-back" to="/flights/results"><ArrowLeft size={16} /> Back to flights</Link>
+      <Link className="flight-calendar-back" to={'/flights/results?'+paramsFor(search)}><ArrowLeft size={16} /> Back to flights</Link>
       <header className="flight-calendar-header">
         <div>
           <h1 id="flight-calendar-title">Choose travel dates</h1>
@@ -49,8 +58,9 @@ export default function CalendarPage({ search, setSearch }: Props) {
       <div className="flight-selected-dates" aria-label="Selected dates">
         <span>Departure <strong>{start || 'Select a date'}</strong></span>
         {round && <span>Return <strong>{end || 'Select a date'}</strong></span>}
-        <span className="flight-calendar-route">{origin} to {destination}<small>Sample fares per traveler</small></span>
+        <span className="flight-calendar-route">{origin} to {destination}<small>Total party fares</small></span>
       </div>
+      {(firstMonth.error||secondMonth.error)&&<p role="alert">Prices unavailable. You can still choose dates. <button onClick={()=>{firstMonth.retry();secondMonth.retry()}}>Retry</button></p>}
       <div className="calendar-months">
         {[0, 1].map(offset => {
           const date = new Date(base.getFullYear(), base.getMonth() + month + offset, 1)
@@ -70,8 +80,9 @@ export default function CalendarPage({ search, setSearch }: Props) {
                   const isStart = iso === start
                   const isEnd = round && iso === end
                   const inRange = round && iso > start && iso < end
-                  const offers = journeyOffers(destination,origin,choosingReturn?start:iso,search.cabin,round?(choosingReturn?iso:end||search.returnDate):undefined)
-                  const price = offers.length ? currencySymbol(offers[0].currency) + Math.min(...offers.map(o => o.price)) : ''
+                  const points=(offset?secondMonth:firstMonth).data?.points??[]
+                  const quote=points.find(p=>choosingReturn?p.returnDate===iso:p.departDate===iso)?.minPrice
+                  const price=quote?money(quote):''
                   return <button
                     key={i}
                     className={`${isStart ? 'start' : ''} ${isEnd ? 'end' : ''} ${inRange ? 'in-range' : ''}`}
@@ -92,4 +103,3 @@ export default function CalendarPage({ search, setSearch }: Props) {
     </section>
   )
 }
-

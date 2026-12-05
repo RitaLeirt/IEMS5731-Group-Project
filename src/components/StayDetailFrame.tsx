@@ -12,7 +12,7 @@ export function StayDetailFrame({label,city,back,items,id,children}:Props){
       <Link className="stay-split-search" to={back}><MapPin size={16}/> {city} <span>Change search</span></Link>
       <h2>{label} in {city}</h2>
       {items.map(item=><Link key={item.id} to={item.href} aria-current={item.id===id?'page':undefined} className="stay-split-item">
-        <img src={item.image} alt=""/><span><strong>{item.label}</strong><small>{item.price} / night</small></span>
+        {item.image&&<img src={item.image} alt=""/>}<span><strong>{item.label}</strong><small>{item.price} / night</small></span>
       </Link>)}
     </aside>
     {children}

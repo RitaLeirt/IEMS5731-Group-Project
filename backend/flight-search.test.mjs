@@ -6,7 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { flightFixture } from './flight-fixture.mjs';
-import { server } from './server.mjs';
+import {createServer} from 'node:http';
+import {createApi} from './server.mjs';
+const server=createServer(createApi({source:process.env.TEST_FLIGHT_SOURCE??'json',profile:'fixture'}));
 import { searchFlights } from './flight-search.mjs';
 
 const { seed, cases } = flightFixture;

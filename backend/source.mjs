@@ -1,0 +1,60 @@
+import { DatabaseSync } from 'node:sqlite';
+import { archive, defaultSnapshot } from './prepare-db.mjs';
+import { flightFixture } from './flight-fixture.mjs';
+export const defaultDatabase = archive;
+export function openSource({
+  source,
+  profile,
+  dbPath = defaultDatabase
+}) {
+  if (!['json', 'sqlite'].includes(source) || !['fixture', 'demo'].includes(profile) || source === 'json' && profile !== 'fixture') throw new Error('Select json/fixture, sqlite/fixture or sqlite/demo.');
+  if (source === 'json') return {
+    ...flightFixture.seed,
+    profile,
+    db: null,
+    close() {}
+  };
+  let db = new DatabaseSync(dbPath === archive && profile === 'demo' ? defaultSnapshot() : dbPath, {
+    readOnly: true
+  });
+  try {
+    if (profile === 'demo' && dbPath !== archive && !db.prepare("SELECT 1 FROM sqlite_master WHERE name='integration_stay_rates'").get()) {
+      db.close();
+      db = new DatabaseSync(defaultSnapshot(dbPath),{readOnly:true});
+    }
+    db.exec('PRAGMA query_only=ON; BEGIN');
+    const places = db.prepare('SELECT dto_json FROM v1_places WHERE profile=? ORDER BY kind,id').all(profile).map(r => JSON.parse(r.dto_json));
+    if (!places.length) throw new Error('Missing SQLite profile.');
+    const airlines = db.prepare('SELECT carrier_id AS code,name_en AS name,alliance FROM carriers ORDER BY carrier_id').all().map(r => ({
+      code: r.code,
+      name: r.name,
+      allianceCodes: r.alliance ? [r.alliance.replaceAll('_', '-')] : []
+    }));
+    const select = db.prepare(`SELECT dto_json FROM v1_offers WHERE profile=? AND trip_type=? AND cabin=?
+      AND adults=? AND children=? AND infants_in_seat=? AND infants_on_lap=? AND first_date BETWEEN ? AND ? AND last_date<=?`);
+    function available(tripType, cabin, t, from, to, last) {
+      return select.all(profile, tripType, cabin, t.adults, t.children, t.infantsInSeat, t.infantsOnLap, from, to, last).map(r => JSON.parse(r.dto_json));
+    }
+    return {
+      db,
+      profile,
+      places,
+      airlines,
+      available,
+      offersFor(q) {
+        const first = q.searchLegs[0].departDate;
+        return available(q.tripType, q.cabin, q.travellers, first, first, q.searchLegs.at(-1).departDate);
+      },
+      findOffer(id) {
+        const r = db.prepare('SELECT dto_json FROM v1_offers WHERE profile=? AND id=?').get(profile, id);
+        return r && JSON.parse(r.dto_json);
+      },
+      close() {
+        db.close();
+      }
+    };
+  } catch (e) {
+    if (db.isOpen) db.close();
+    throw e;
+  }
+}

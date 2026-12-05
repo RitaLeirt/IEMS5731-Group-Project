@@ -12,7 +12,7 @@ export default function Settings() {
     <div className="settings-page">
       <h1>Travel settings</h1>
       <section className="settings-card">
-        <h2>Travel email subscriptions</h2>
+        <h2>Travel email subscriptions</h2><p>Demo preferences for this visit. Email delivery is unavailable.</p>
         {rows.map(([key, title, desc]) => (
           <div className="setting-row" key={key}>
             <div><b>{title}</b><p>{desc}</p></div>

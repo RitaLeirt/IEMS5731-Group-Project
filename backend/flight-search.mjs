@@ -1,7 +1,7 @@
 const TRAVELLER_FIELDS = ['adults', 'children', 'infantsInSeat', 'infantsOnLap'];
 const CABINS = ['economy', 'premium_economy', 'business', 'first'];
 const LEG_COUNTS = { one_way: [1, 1], round_trip: [2, 2], multi_city: [2, 5] };
-const EXCHANGE_RATES = { USD: 100n, CNY: 720n, TWD: 3200n };
+import {convertMoney,exchangeRates} from '../shared/money.mjs';
 const localFormatters = new Map();
 
 export class FlightSearchError extends Error {
@@ -20,7 +20,7 @@ function requireQuery(condition, field, message) {
 }
 
 function validateCurrency(currency) {
-  requireQuery(typeof currency === 'string' && Object.hasOwn(EXCHANGE_RATES, currency), 'currency', 'Unsupported currency.');
+  requireQuery(typeof currency === 'string' && Object.hasOwn(exchangeRates, currency), 'currency', 'Unsupported currency.');
 }
 
 function isObject(value) {
@@ -163,11 +163,7 @@ function localDateTime(instant, timezone) {
   return { date: year + '-' + month + '-' + day, minute: Number(hour) * 60 + Number(minute) };
 }
 
-function convertMoney(money, currency) {
-  const divisor = EXCHANGE_RATES[money.currency];
-  const amount = BigInt(money.amountMinor) * EXCHANGE_RATES[currency];
-  return { amountMinor: Number((2n * amount + divisor) / (2n * divisor)), currency };
-}
+
 
 function offerInCurrency(offer, currency) {
   return {
@@ -183,7 +179,7 @@ function offerInCurrency(offer, currency) {
 
 export function getFlightOffer(offerId, currency, seed) {
   validateCurrency(currency);
-  const offer = seed.flightOffers.find(candidate => candidate.id === offerId);
+  const offer = seed.findOffer ? seed.findOffer(offerId) : seed.flightOffers.find(candidate => candidate.id === offerId);
   if (!offer) {
     throw new FlightSearchError(null, 'Flight offer not found.', 404);
   }
@@ -240,21 +236,30 @@ function cheapestByOutbound(offers) {
   return [...byOutbound.values()];
 }
 
-export function searchFlights(input, seed) {
+export function searchFlights(input, seed, exactOfferId) {
   const query = validateQuery(input, seed.places);
   const { tripType, searchLegs, travellers, cabin, currency, filters, sort, stage, selectedOutboundId, page, pageSize } = query;
   const airports = new Map(seed.places.filter(place => place.kind === 'airport').map(place => [place.id, place]));
-  const matchesAvailability = cabin === seed.availability.cabin &&
-    TRAVELLER_FIELDS.every(field => travellers[field] === seed.availability.travellers[field]);
-  const offers = tripType === 'round_trip' && matchesAvailability ? seed.flightOffers : [];
+  let offers;
+  if (seed.offersFor) {
+    offers = seed.offersFor(query);
+  } else {
+    const available = cabin === seed.availability.cabin && TRAVELLER_FIELDS.every(f => travellers[f] === seed.availability.travellers[f]);
+    offers = available && tripType === 'round_trip' ? seed.flightOffers : [];
+  }
   const matches = offers
     .filter(offer => offer.legs.length === searchLegs.length &&
       offer.legs.every((leg, index) => matchesLeg(leg, searchLegs[index], cabin, airports)) &&
-      Date.parse(offer.legs[0].segments.at(-1).arriveAt) < Date.parse(offer.legs[1].segments[0].departAt))
+      offer.legs.every((leg,i) => i === 0 || Date.parse(offer.legs[i-1].segments.at(-1).arriveAt) < Date.parse(leg.segments[0].departAt)))
     .map(offer => offerInCurrency(offer, currency))
     .filter(offer => matchesFilters(offer, filters, airports, seed.airlines));
 
-  const visible = stage === 'return' ? matches.filter(offer => offer.legs[0].id === selectedOutboundId) : cheapestByOutbound(matches);
+  if (exactOfferId !== undefined) {
+    const offer = matches.find(o => o.id === exactOfferId && (stage !== 'return' || o.legs[0].id === selectedOutboundId));
+    if (!offer) throw new FlightSearchError('offerId', 'Selected offer is no longer available for this search.', 409);
+    return offer;
+  }
+  const visible = stage === 'return' ? matches.filter(offer => offer.legs[0].id === selectedOutboundId) : tripType === 'round_trip' ? cheapestByOutbound(matches) : matches;
   if (stage === 'return' && visible.length === 0) {
     throw new FlightSearchError('selectedOutboundId', 'The selected outbound has no compatible return offer.', 409);
   }
@@ -265,3 +270,5 @@ export function searchFlights(input, seed) {
   const offset = (page - 1) * pageSize;
   return { results: { items: visible.slice(offset, offset + pageSize), total: visible.length, page, pageSize }, minPrice };
 }
+
+export {localDateTime,validateQuery, validateCurrency, validateTravellers, validateFilters, requireQuery, isLocalDate, convertMoney, matchesFilters, offerInCurrency, compareCheapest};

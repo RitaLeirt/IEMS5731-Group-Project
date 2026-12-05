@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { visit,api,byButton } from './acceptance-support.mjs';
+test('A07 graph fixes duration, rejects empty selection, applies the priced pair only',async t=>{
+  const {page}=await visit(t,'demo','/flights/results?adults=2&maxStops=0&airlineCodes=MU&returnDate=2027-01-13');
+  await page.getByText('No flights match this search.').waitFor();
+  const six=api(page,'/date-prices');
+  await byButton(page,'Price graph').click();
+  const response=await six;
+  assert.equal(response.request().postDataJSON().durationNights,6);
+  assert.equal((await response.json()).points.find(p=>p.departDate==='2027-01-07').minPrice,null);
+  await byButton(page,'2027-01-07 Unavailable').waitFor();
+  assert.ok(await byButton(page,'OK').isDisabled());
+  const seven=api(page,'/date-prices');
+  await byButton(page,'Extend stay by one day').click();
+  const points=(await (await seven).json()).points;
+  assert.equal(points.find(p=>p.departDate==='2027-01-07'&&p.returnDate==='2027-01-14').minPrice.amountMinor,35642);
+  await byButton(page,'Later departure week').click();
+  assert.ok(await byButton(page,'OK').isDisabled());
+  await byButton(page,'Earlier departure week').click();
+  await byButton(page,'2027-01-07 US$356.42').click();
+  const result=api(page,'/flights/search');
+  await byButton(page,'OK').click();
+  const reply=await result;
+  assert.deepEqual(reply.request().postDataJSON().legs.map(l=>l.departDate),['2027-01-07','2027-01-14']);
+  assert.equal((await reply.json()).minPrice.amountMinor,35642);
+  await page.getByText('Lowest US$356.42').waitFor();
+  await byButton(page,'Date grid').click();
+  await byButton(page,'2027-01-08 to 2027-01-14, Unavailable').click();
+  await byButton(page,'Cancel').click();
+  await page.getByText('Lowest US$356.42').waitFor();
+});
+async function explore(t,specific){
+  const {page,ctx}=await visit(t,'fixture','/explore');
+  await page.getByRole('region',{name:'Destination results'}).getByRole('button',{name:/Hong Kong/i}).click();
+  const link=page.getByRole('link',{name:specific?/US\$360/:/View flights/});
+  const popup=ctx.waitForEvent('page');
+  await link.click(); return await popup;
+}
+test('A02 generic Explore entry keeps the cheapest outbound',async t=>{
+  const p=await explore(t,false);
+  const r=api(p,'/flights/search');await p.reload();
+  assert.equal((await (await r).json()).minPrice.amountMinor,31600);
+  await p.getByText('Lowest US$316').waitFor({timeout:5500});
+});
+test('A03 specific Explore entry restores both legs, detects expired group on direct visit',async t=>{
+  const p=await explore(t,true);
+  const label=p.getByTestId('itinerary-total');await label.waitFor({timeout:5500});
+  assert.equal(await label.innerText(),'US$360');
+  const r=api(p,'/offers/offer-direct-b/validate');await p.reload();
+  const reply=await r; assert.equal((await reply.json()).id,'offer-direct-b');
+  await p.getByText(/Departure · AB101/).waitFor();await p.getByText(/Return · AB103/).waitFor();
+  const u=new URL(p.url());u.searchParams.set('adults','2');
+  const expired=api(p,'/offers/offer-direct-b/validate');await p.goto(u.href);
+  assert.equal((await expired).status(),409);
+  await p.getByRole('alert').getByText(/no longer available/).waitFor();
+  assert.equal(await label.count(),0);
+});
+test('A12 invalid city and property finish with an error and a recovery link',async t=>{
+  const {web,page}=await visit(t,'demo','/hotels/missing?destination=unknown-town');
+  await page.getByRole('alert').waitFor();
+  await page.getByRole('link',{name:'Back to results'}).click();
+  await page.getByRole('textbox',{name:'Destination'}).waitFor();
+  const response=api(page,'/missing/detail');
+  await page.goto(web.url+'/hotels/missing?cityId=hong-kong');
+  assert.equal((await response).status(),404);await page.getByText(/Property not found/).waitFor();
+});
+test('A15 multi-city search exposes editable subsequent legs',async t=>{
+  const {page}=await visit(t,'demo','/flights');
+  await byButton(page,'Round trip').click();await byButton(page,'Multi-city').click();
+  await page.getByRole('textbox',{name:'To 2',exact:true}).waitFor();
+  for(let i=3;i<=5;i++) await byButton(page,'Add flight').click();
+  assert.ok(await byButton(page,'Add flight').isDisabled());
+  await byButton(page,'Remove flight 5').click();
+  assert.ok(await byButton(page,'Add flight').isEnabled());
+});
+test('A01 A05 city and airport resolve differently, and a single flight selects the one-way total',async t=>{
+  const {page,web}=await visit(t,'demo','/flights');
+  const origin=page.getByRole('textbox',{name:'From',exact:true});
+  await origin.fill('Shanghai');
+  await page.getByRole('option',{name:/\(shanghai\)/i}).click();
+  const city=api(page,'/flights/search');await byButton(page,'Search').click();
+  const reply=await city;assert.equal(reply.request().postDataJSON().legs[0].origin.kind,'city');
+  assert.equal((await reply.json()).minPrice.amountMinor,17564);
+  await page.getByText('Lowest US$175.64').waitFor();
+  await page.goto(web.url+'/flights?origin=PVG');
+  const airport=api(page,'/flights/search');await byButton(page,'Search').click();
+  assert.equal((await (await airport).json()).minPrice.amountMinor,17821);
+  await page.getByText('Lowest US$178.21').waitFor();
+  await page.getByRole('link',{name:'Edit search'}).click();
+  await byButton(page,'Round trip').click();await byButton(page,'One way').click();
+  await page.getByLabel('Departure',{exact:true}).fill('2027-01-08');
+  const single=api(page,'/flights/search');await byButton(page,'Search').click();
+  const one=await single;assert.equal(one.request().postDataJSON().legs.length,1);
+  assert.equal((await one.json()).minPrice.amountMinor,9615);
+  await byButton(page,'Select flight').first().click();await page.getByTestId('itinerary-total').waitFor();
+  assert.equal(await page.getByTestId('itinerary-total').innerText(),'US$96.15');
+});
