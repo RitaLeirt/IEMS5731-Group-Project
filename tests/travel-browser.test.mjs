@@ -159,7 +159,7 @@ test('Explore list and map share price; new flight and lodging tabs preserve the
   await flights.reload();
   await ready(flights.getByRole('button', {
     name: 'Select flight'
-  }));
+  }).first());
   assert.ok(childLog.some(r => r.path === '/flights/search' && r.body.travellers.adults === 2 && r.body.filters.maxStops === 0 && r.body.filters.airlineCodes[0] === 'MU'));
   await flights.getByRole('button', {
     name: 'Clear filters',
@@ -168,9 +168,10 @@ test('Explore list and map share price; new flight and lodging tabs preserve the
   await flights.reload();
   await ready(flights.getByRole('button', {
     name: 'Select flight'
-  }));
+  }).first());
   assert.equal(new URL(flights.url()).searchParams.has('airlineCodes'), false);
-  for (const [link, kind] of [['View hotels', 'hotel'], ['View rentals', 'rental']]) {
+  for (const [link, kind] of [['View 3 hotels', 'hotel'], ['View 3 vacation rentals', 'rental']]) {
+    await page.getByRole('radio', {name:kind === 'hotel' ? 'Hotels' : 'Vacation rentals',exact:true}).check();
     const stays = await newtab(page.getByRole('link', {
       name: link
     }));
@@ -182,6 +183,13 @@ test('Explore list and map share price; new flight and lodging tabs preserve the
     assert.ok(request);
     const body = request.body;
     assert.deepEqual([body.kind, body.cityId, body.adults, body.checkIn, body.checkOut, body.currency], [kind, 'hong-kong', 2, '2027-01-07', '2027-01-14', 'CNY']);
+    if (kind === 'rental') {
+      await stays.getByRole('article').first().getByRole('heading').getByRole('link').click();
+      const nearby = stays.locator('.stay-location-map');
+      const zoom = nearby.getByRole('button', {name: 'Zoom in', exact: true});
+      await zoom.click();
+      await nearby.getByRole('button', {name: 'Recenter', exact: true}).click();
+    }
   }
   assert.ok(log.some(r => r.path === '/explore/destinations/hong-kong/detail' && r.status === 200));
 });
@@ -225,25 +233,26 @@ for (const kind of ['hotel', 'rental']) test(kind + ' list and detail use one ID
     }));
     await btn('See rates').click();
   }
-  await ready(page.getByTestId('stay-total'));
-  assert.equal(await page.getByTestId('stay-total').innerText(), price);
+  const lowestRate = page.getByTestId('stay-total').first();
+  await ready(lowestRate);
+  assert.equal(await lowestRate.innerText(), price);
   await page.getByRole('tab', {
     name: 'Photos'
   }).click();
-  await ready(page.getByText('No property photos available.'));
+  await ready(page.getByRole('button', {name:data.photos[0].alt,exact:true}));
   await page.getByRole('tab', {
     name: 'Reviews'
   }).click();
-  await ready(page.getByText('No demo reviews available.'));
+  await ready(page.getByText(data.reviews[0].body));
   assert.equal(detailCount(), count);
   await page.getByRole('tab', {
     name: 'Prices'
   }).click();
   await page.reload();
-  await ready(page.getByTestId('stay-total'));
+  await ready(lowestRate);
   await page.getByLabel('Check-out', {
     exact: true
-  }).fill('2027-01-15');
+  }).fill('2027-01-21');
   await ready(page.getByText('No rates available for these dates and guests.'));
   assert.equal(await page.getByTestId('stay-total').count(), 0);
   await page.getByRole('link', {

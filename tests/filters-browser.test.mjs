@@ -13,21 +13,21 @@ test('A16 results apply combined fare, time and carrier filters then clear after
   assert.deepEqual(q.filters.airlineCodes,['MU']);assert.equal((await r.json()).minPrice,null);
   await page.reload();await page.getByText('No flights match this search.').waitFor();
   const clear=api(page,'/flights/search');await byButton(page,'Clear filters').click();
-  assert.deepEqual((await clear).request().postDataJSON().filters,{});await page.getByText('Lowest US$356.42').waitFor();
+  assert.deepEqual((await clear).request().postDataJSON().filters,{});await page.getByText('Lowest US$294').waitFor();
 });
 test('A09 nightly boundary is inclusive across room count and currency',async t=>{
   const {page}=await visit(t,'demo','/hotels?cityId=hong-kong');
   const card=page.getByRole('article',{name:'GOODRICH HOTEL',exact:true});
-  await card.waitFor();assert.equal(await card.getByTestId('nightly-price').innerText(),'US$69.87');
-  for(const [value,count] of [['69.86',0],['69.87',1]]) {
+  await card.waitFor();assert.equal(await card.getByTestId('nightly-price').innerText(),'US$75');
+  for(const [value,count] of [['74.99',0],['75',1]]) {
     const res=api(page,'/stays/search');await page.getByLabel('Maximum nightly price').fill(value);
     const r=await res;assert.equal(r.request().postDataJSON().filters.maxNightlyPrice.amountMinor,Math.round(Number(value)*100));
     assert.equal((await r.json()).items.filter(i=>i.id==='stay-hong-kong-hotel-1').length,count);
     await card.waitFor({state:count?'visible':'hidden'});
   }
   await byButton(page,'US$').click();await byButton(page,'Chinese Yuan CNY').click();
-  await card.getByText('CN¥3,521.45').waitFor();
+  await card.getByText('CN¥3,780').waitFor();
   await byButton(page,'Clear filters').click();
   await page.getByLabel('Rooms',{exact:true}).fill('2');
-  await card.getByText('CN¥7,042.90').waitFor();
+  await card.getByText('CN¥7,560').waitFor();
 });

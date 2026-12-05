@@ -10,8 +10,9 @@ Base `/api/v1`，UTF-8 JSON。字段与约束见 [02-data-model.md](02-data-mode
 | GET /flights/offers/{id}?currency= | 报价 ID；currency 可省略，默认 USD，前端从搜索条件带入 | FlightOffer；列表展开展示的对象就是该 ID。可先从列表使用已有 legs，详情取同一对象补数据 |
 | POST /flights/offers/:id/validate | FlightQuery | 当前查询匹配的完整 FlightOffer（去程分组前）；无效或不兼容返回 409。Explore 指定报价使用此入口。 |
 | POST /flights/date-prices | `{search:FlightQuery,departFrom,departTo,returnFrom?,returnTo?,durationNights?}`（LocalDate；单程不传回程范围，往返必传） | `{points:DatePricePoint[]}`；日期范围含首尾，每轴最多31天，返程早于去程的组合不生成，未种子日期返回 null；Date grid 为二维，往返 Price graph 必传非负整数 durationNights，回程范围须等于去程范围平移对应天数，仅返回该长度的点。无价不可应用 |
+| POST /flights/price-history | `{search:FlightQuery,observedFrom:LocalDate,observedTo:LocalDate}`。search 为单程或往返的 outbound 查询，出返日期固定。观察范围含首尾，最多 90 天。 | `{points:PriceHistoryPoint[]}`，按观察日升序。没有对应历史记录时返回 200 和空数组。 |
 | POST /explore/search | ExploreQuery | Page<ExploreCard>；卡片、非分页最小演示场景下的地图点来自同一返回集合。若将页面分页，地图明确只显示当前页，不从另一个未过滤数据源造点 |
-| POST /explore/destinations/{id}/detail | 同一 ExploreQuery，id 为 destinationId；显式 destination 若提供必须匹配 | ExploreDetail；不同于 offerId。点 View flights 使用卡片的起终点、出返日期、舱等、人数与筛选生成 FlightQuery；目的地 ID 存在但当前无匹配报价时响应 409，提示刷新而非打开旧价格 |
+| POST /explore/destinations/{id}/detail | 同一 ExploreQuery，id 为 destinationId；显式 destination 若提供必须匹配 | ExploreDetail。点 View flights 使用卡片的起终点、出返日期、舱等、人数与筛选生成 FlightQuery。目的地 ID 存在但当前无匹配报价时响应 409。无问答时 faqs=[]。住宿预览按类型最多 3 项。stayTotals.hotel 和 stayTotals.rental 复用同条件住宿搜索的分页前总数。每项 previewPhoto 可为 null，存在时返回 URL、来源、作者和许可，coverImageUrl 可用于缺图回退。 carriers 按首段去程的营销航司代码返回名称和可空的站内 logoUrl。 |
 | POST /stays/search | StayQuery | Page<StaySummary>；kind=hotel / rental 分流；无结果 200 + 空列表 |
 | POST /stays/{id}/detail | 与列表相同 StayQuery，id 为住宿 ID | StayDetail；静态详情可展示，若该日期无报价则 rates=[]、价格 null，无需将整间酒店判 404 |
 | GET /stays/{id}/reviews | page 默认 1，pageSize 默认 5、上限 50；可选 topicCode | Page<Review>；仅演示评论。住宿不存在为 404，已存在但无对应评论为 200 空列表 |
@@ -25,6 +26,12 @@ Base `/api/v1`，UTF-8 JSON。字段与约束见 [02-data-model.md](02-data-mode
 - **Explore**：灵活日期先在指定窗口、时长和筛选下找兼容报价，再按目的地选最低价（并列 ID 升序）。条件变化后列表与地图同时刷新。返回卡片所选 offer 的金额与币种。客户端只在启用跟随地图且拖动结束时提交 bounds；关闭时不随拖动发新查询。
 - **酒店／短租**：入住日含、退房日不含；人数、房数验证先于查询，同样的条件用于列表和详情。设施组内 AND，类型/星级各自 OR，其他条件互相 AND；价格筛选看符合日期/人数且换算到查询币种后的最低每晚价。minNightlyPrice、maxNightlyPrice 可各自省略，提供时须使用请求币种，两端均含等号；两端同时提供且 min > max 报 400（field=filters.minNightlyPrice）。任一价格边界存在时，无报价的对象不命中；都未设置时，可保留无报价对象，按选定排序规则处理。排序发生在分页前：relevance（默认）按稳定 ID 升序，无专有评分；price_asc 按已换算最低每晚价升序；rating_desc 按评分降序；reviews_desc 按评论数降序。三种显式排序都将对应字段为 null 的记录置后，并以 ID 升序打破并列；0 是已知值。不得在前端对已分页结果另行排序。酒店列表不强制混入短租；这是课程版简化，不是原站声明。
 - **纯 UI 状态**：焦点、菜单开关、浮层位置、选中 tab、浏览器前进/返回由前端维护；切换二级页保留查询和选中对象 ID。语言显示仅前端本地处理；币种按下文换算规则重新发查询；地图拖动只是传查询范围，不另建占位地图 API。
+
+## 固定行程价格历史
+
+- 历史按各腿有序的地点 ID、地点类型、出发日期、旅客、舱等和有效筛选匹配。同类多个航司、联盟或中转机场的传入顺序不影响匹配。排序、分页和纯显示币种不影响匹配。金额筛选保留其币种及界限。
+- 每个观察日只返回已经存储的最低价，换算为请求币种。无数据的观察日省略。Date grid / Price graph 仍从现有 date-prices 对不同出行日期查询。
+- v1 价格历史为只读。降价追踪待定义订阅归属、触发条件和通知渠道。
 
 ## HTTP 错误
 
@@ -48,6 +55,7 @@ Base `/api/v1`，UTF-8 JSON。字段与约束见 [02-data-model.md](02-data-mode
 - 使用 `POST /stays/{id}/detail` 返回 StayDetail。直接进入详情与从列表打开使用同一个 ID、同一个标准 StayQuery；同一详情内切页签、地图子页签、打开/关闭照片查看器不重复请求详情。改日期、人数或币种才用修改后的 query 重请求并刷新 rates；保留当前页签，明确无报价的状态，不沿用旧价。
 - 前端保留列表上下文与详情直接链接两种入口；返回到已知列表恢复原筛选，直接链接没有列表历史则用当前详情查询打开列表。酒店支持六页签，租赁使用五页签，Nearby places 置于 Overview。同一资源更新所选 tab/图片的 URL 实现由前端决定。
 - 地图和照片分组消费详情响应。评论按 position、ID 排序，详情首批与第 1 页一致；点击查看更多才请求下一页，选主题从第 1 页重取，total 为该主题可读取的演示评论数。附近地点没有数据则隐藏空分类；没有照片时显示明确空态；只有合成示意的前端必须标注。不得请求真实供应商数据。
+- rates 中的 bookingUrl 随当前可售费率返回，只传显式配置的 HTTPS 地址，省略无效、带凭据或缺失的地址。服务返回该地址供前端使用，房源来源链接不用于预订。无链接时仍正常返回该费率。
 
 ## 行程价与报价展示的边界
 选中组合的 FlightOffer.totalPrice 为唯一行程价；FareOption.totalPrice 必须为该组合及当前币种下的完整报价，不是前端对行程价自行加价。前端展示前两条（或不足两条全展示），以 totalPrice 升序再按 id；更多报价展开/收起不改变选中 ID、URL、或新增接口请求。fareOptions=[] 显示暂无模拟报价并保留已选航段。缺少行李、退改、航站楼或机上设施时显示未提供，不从航司或票价标签猜测。

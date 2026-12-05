@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
-import { archive, defaultSnapshot } from './prepare-db.mjs';
+import { defaultDatabase, defaultSnapshot } from './prepare-db.mjs';
 import { flightFixture } from './flight-fixture.mjs';
-export const defaultDatabase = archive;
+export { defaultDatabase };
 export function openSource({
   source,
   profile,
@@ -14,21 +14,26 @@ export function openSource({
     db: null,
     close() {}
   };
-  let db = new DatabaseSync(dbPath === archive && profile === 'demo' ? defaultSnapshot() : dbPath, {
+  let db = new DatabaseSync(dbPath, {
     readOnly: true
   });
   try {
-    if (profile === 'demo' && dbPath !== archive && !db.prepare("SELECT 1 FROM sqlite_master WHERE name='integration_stay_rates'").get()) {
+    if (profile === 'demo' && !db.prepare("SELECT 1 FROM sqlite_master WHERE name='integration_stay_rates'").get()) {
       db.close();
       db = new DatabaseSync(defaultSnapshot(dbPath),{readOnly:true});
     }
     db.exec('PRAGMA query_only=ON; BEGIN');
     const places = db.prepare('SELECT dto_json FROM v1_places WHERE profile=? ORDER BY kind,id').all(profile).map(r => JSON.parse(r.dto_json));
     if (!places.length) throw new Error('Missing SQLite profile.');
-    const airlines = db.prepare('SELECT carrier_id AS code,name_en AS name,alliance FROM carriers ORDER BY carrier_id').all().map(r => ({
+    const hasCarrierLogos = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='carrier_logos'").get();
+    const carrierQuery = hasCarrierLogos
+      ? 'SELECT c.carrier_id AS code,c.name_en AS name,c.alliance,l.asset_path AS logoUrl FROM carriers c LEFT JOIN carrier_logos l ON l.carrier_id=c.carrier_id ORDER BY c.carrier_id'
+      : 'SELECT carrier_id AS code,name_en AS name,alliance FROM carriers ORDER BY carrier_id';
+    const airlines = db.prepare(carrierQuery).all().map(r => ({
       code: r.code,
       name: r.name,
-      allianceCodes: r.alliance ? [r.alliance.replaceAll('_', '-')] : []
+      allianceCodes: r.alliance ? [r.alliance.replaceAll('_', '-')] : [],
+      logoUrl: r.logoUrl ?? null
     }));
     const select = db.prepare(`SELECT dto_json FROM v1_offers WHERE profile=? AND trip_type=? AND cabin=?
       AND adults=? AND children=? AND infants_in_seat=? AND infants_on_lap=? AND first_date BETWEEN ? AND ? AND last_date<=?`);

@@ -105,7 +105,7 @@ export function flightQuery(s: SearchState): FlightQuery {
 }
 export function navigationQuery(search: string, destination: string) {
   const p = new URLSearchParams(search);
-  for (const k of ['out', 'offer', 'quote', 'tab', 'view', 'page', 'selected', 'stayPage']) p.delete(k);
+  for (const k of ['out', 'offer', 'quote', 'tab', 'view', 'page', 'selected', 'stayPage', 'source']) p.delete(k);
   if (destination !== '/flights' && p.get('tripType') === 'multi_city') {p.delete('legs');p.delete('timeWindows');p.set('tripType','round_trip');p.delete('returnDate');p.delete('depart');}
   const hotel = destination === '/hotels',
     rental = destination === '/vacation-rentals';

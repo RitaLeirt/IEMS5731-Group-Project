@@ -5,13 +5,20 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { createApi } from '../backend/server.mjs';
+import { defaultDatabase } from '../backend/prepare-db.mjs';
+import { priceHistorySearchKey } from '../backend/explore-detail-data.mjs';
+import { validateQuery } from '../backend/flight-search.mjs';
 import { flightFixture } from '../backend/flight-fixture.mjs';
-async function client(t, profile = 'demo') {
+import { isolatedDatabase } from './isolated-database.mjs';
+async function client(t, profile = 'demo', dbPath) {
   const socketPath = process.platform === 'win32' ? '\\\\.\\pipe\\travel-' + randomUUID() : join(tmpdir(), randomUUID() + '.sock');
   const server = createServer(createApi({
     source: 'sqlite',
-    profile
+    profile,
+    dbPath
   }));
   server.listen(socketPath);
   await once(server, 'listening');
@@ -141,10 +148,10 @@ test('Explore destination IDs, compatible offers, filters, bounds and distinct d
     ...q,
     travellers: query.travellers
   })));
-  assert.deepEqual(scoped.data.groups.find(g => g.key === 'airlineCodes').options.map(o => o.code), ['MU']);
+  assert.deepEqual(scoped.data.groups.find(g => g.key === 'airlineCodes').options.map(o => o.code), ['CX', 'MU']);
   assert.equal((await call('/flights/offers/offer-direct-b')).status, 404);
 });
-test('V3 stay joins preserve ID, inventory, party totals, currency, pagination and unavailable rows', async t => {
+test('Stay joins preserve ID, inventory, party totals, currency, pagination and unavailable rows', async t => {
   const call = await client(t);
   const sorted = {
     ...stay,
@@ -157,7 +164,7 @@ test('V3 stay joins preserve ID, inventory, party totals, currency, pagination a
   assert.equal(all.data.total, 3);
   const first = all.data.items[0],
     path = '/stays/' + first.id + '/detail';
-  assert.equal(first.nightlyPrice.amountMinor, 6987);
+  assert.equal(first.nightlyPrice.amountMinor, 7500);
   assert.equal((await call('/stays/search', {
     ...sorted,
     pageSize: 1,
@@ -169,10 +176,10 @@ test('V3 stay joins preserve ID, inventory, party totals, currency, pagination a
     rooms: 2,
     currency: 'CNY'
   })).data;
-  assert.equal(cny.item.totalPrice.amountMinor, Math.round(6987 * 7 * 2 * 7.2));
+  assert.equal(cny.item.totalPrice.amountMinor, Math.round(7500 * 7 * 2 * 7.2));
   const noRates = {
     ...stay,
-    checkOut: '2027-01-15'
+    checkOut: '2027-01-21'
   };
   const empty = (await call(path, noRates)).data;
   assert.equal(empty.item.id, first.id);
@@ -207,13 +214,11 @@ test('V3 stay joins preserve ID, inventory, party totals, currency, pagination a
     rooms: 1
   })).status, 400);
   assert.equal((await call('/stays/missing/detail', stay)).status, 404);
-  assert.equal((await call('/stays/' + first.id + '/reviews')).data.total, 0);
+  assert.equal((await call('/stays/' + first.id + '/reviews')).data.total, 3);
 });
 
 test('A04 A07 A09 SQLite relational prices, passenger inventory and leg identity agree with HTTP',async t=>{
-  const {DatabaseSync}=await import('node:sqlite');
-  const {archive}=await import('../backend/prepare-db.mjs');
-  const db=new DatabaseSync(archive,{readOnly:true});t.after(()=>db.close());
+  const db=new DatabaseSync(defaultDatabase,{readOnly:true});t.after(()=>db.close());
   const sample=db.prepare(`SELECT o.id,o.amount_minor,x.leg_id AS outbound,y.leg_id AS inbound,
     a.flight_number AS depart,b.flight_number AS back FROM v1_offers o
     JOIN v1_offer_legs x ON x.profile=o.profile AND x.offer_id=o.id AND x.position=0
@@ -241,7 +246,119 @@ test('A04 A07 A09 SQLite relational prices, passenger inventory and leg identity
     assert.equal(rows[0]?.amount_minor ?? null,date.endsWith('13') ? null : 35642);
   }
   const item='stay-hong-kong-hotel-1';
-  const inventory=db.prepare('SELECT nightly_amount_minor*2*(julianday(check_out)-julianday(check_in)) AS total FROM v1_stay_rates WHERE stay_id=? AND check_in=? AND check_out=? AND max_rooms>=2 AND max_guests*2>=1').get(item,stay.checkIn,stay.checkOut);
+  const inventory=db.prepare('SELECT min(nightly_amount_minor)*2*(julianday(?)-julianday(?)) AS total FROM integration_stay_rates WHERE stay_id=? AND check_in=? AND check_out=? AND max_rooms>=2 AND max_guests*2>=1').get(stay.checkOut,stay.checkIn,item,stay.checkIn,stay.checkOut);
   const detail=await call('/stays/'+item+'/detail',{...stay,rooms:2,currency:'CNY'});
   assert.equal(detail.data.item.totalPrice.amountMinor,Math.round(inventory.total*fx));
+});
+
+test('The default Asian demo serves Vientiane while optional Explore data is empty', async t => {
+  const call = await client(t);
+  const explore = await call('/explore/destinations/vientiane/detail', {
+    origin: q.legs[0].origin, travellers: q.travellers, cabin: 'economy',
+    dates: { mode: 'fixed', departDate: '2026-12-11', returnDate: '2026-12-18' },
+  });
+  assert.equal(explore.status, 200);
+  assert.equal(explore.data.item.minPrice.amountMinor, 22700);
+  assert.equal(explore.data.stays.length, 6);
+  assert.deepEqual(explore.data.faqs, []);
+
+  const lodging = await call('/stays/stay-hong-kong-hotel-1/detail', stay);
+  assert.equal(lodging.status, 200);
+  assert.ok(lodging.data.rates.length > 0);
+  assert.ok(lodging.data.rates.every(rate => !Object.hasOwn(rate, 'bookingUrl')));
+
+  const history = await call('/flights/price-history', {
+    search: q, observedFrom: '2026-11-28', observedTo: '2026-12-05',
+  });
+  assert.deepEqual(history, { status: 200, data: { points: [] } });
+});
+
+test('Explore supplement returns only the stored matching snapshots, questions and usable rate links', async t => {
+  const dbPath = isolatedDatabase(t);
+  const db = new DatabaseSync(dbPath);
+  const flight = { ...q, filters: { maxStops: 0, airlineCodes: ['MU', 'CX'] } };
+  const historyQuery = { search: flight, observedFrom: '2026-12-01', observedTo: '2026-12-05' };
+  const propertyId = 'stay-hong-kong-hotel-1';
+  const validLink = 'https://example.test/demo-property';
+  try {
+    db.exec('PRAGMA foreign_keys=ON');
+    db.exec(readFileSync(new URL('../data/integration/explore-detail-supplement.sql', import.meta.url), 'utf8'));
+    const places = db.prepare('SELECT dto_json FROM v1_places WHERE profile=?').all('demo').map(r => JSON.parse(r.dto_json));
+    const key = priceHistorySearchKey(validateQuery(flight, places));
+    const observation = db.prepare('INSERT INTO flight_price_history VALUES (?,?,?,?)');
+    observation.run(key, '2026-12-05', 28900, 'USD');
+    observation.run(key, '2026-12-01', 32000, 'USD');
+    observation.run(key, '2026-11-30', 31500, 'USD');
+    const faq = db.prepare('INSERT INTO destination_faqs VALUES (?,?,?,?,?,?)');
+    faq.run('later', 'hong-kong', 2, 'getting_around', 'Second sample question?', 'Second sample answer.');
+    faq.run('first', 'hong-kong', 1, 'getting_around', 'First sample question?', 'First sample answer.');
+    const rate = db.prepare(`INSERT INTO stay_provider_rates
+      (id,stay_id,check_in,check_out,max_rooms,max_guests,nightly_amount_minor,currency,provider_label)
+      VALUES (?,?,?,?,1,2,?,'USD',?)`);
+    const booking = db.prepare('INSERT INTO stay_rate_booking_links VALUES (?,?)');
+    db.prepare('DELETE FROM stay_provider_rates WHERE stay_id=? AND check_in=? AND check_out=?')
+      .run(propertyId, stay.checkIn, stay.checkOut);
+    for (const [id, minor, url] of [
+      ['test-valid-link', 5100, validLink],
+      ['test-other-link', 5200, 'javascript:alert(1)'],
+      ['test-credential-link', 5300, 'https://user@example.test/demo-property'],
+      ['test-no-link', 5400, null],
+    ]) {
+      rate.run(id, propertyId, stay.checkIn, stay.checkOut, minor, id);
+      if (url) booking.run(id, url);
+    }
+  } finally {
+    db.close();
+  }
+
+  const call = await client(t, 'demo', dbPath);
+  const response = await call('/flights/price-history', {
+    ...historyQuery,
+    search: { ...flight, currency: 'CNY', sort: 'cheapest', page: 2,
+      filters: { airlineCodes: ['CX', 'MU', 'CX'], maxStops: 0 } },
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.data.points, [
+    { observedOn: '2026-12-01', minPrice: { currency: 'CNY', amountMinor: 230400 }, isSimulated: true },
+    { observedOn: '2026-12-05', minPrice: { currency: 'CNY', amountMinor: 208080 }, isSimulated: true },
+  ]);
+  const filtered = await call('/flights/price-history', {
+    ...historyQuery, search: { ...flight, filters: { ...flight.filters, airlineCodes: ['CX'] } },
+  });
+  assert.deepEqual(filtered, { status: 200, data: { points: [] } });
+  const changedTravelDate = await call('/flights/price-history', {
+    ...historyQuery, search: { ...flight, legs: [flight.legs[0], { ...flight.legs[1], departDate: '2027-01-15' }] },
+  });
+  assert.deepEqual(changedTravelDate.data.points, []);
+  for (const date of ['2026-11-30', '2027-03-01', '2026-12-32']) {
+    const invalid = await call('/flights/price-history', { ...historyQuery, observedTo: date });
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.data.error.field, 'observedTo');
+  }
+
+  const detail = await call('/explore/destinations/hong-kong/detail', {
+    origin: q.legs[0].origin, destination: q.legs[0].destination,
+    travellers: { ...q.travellers, adults: 2 }, cabin: 'economy', filters: { airlineCodes: ['MU'], maxStops: 0 },
+    dates: { mode: 'fixed', departDate: stay.checkIn, returnDate: stay.checkOut },
+  });
+  assert.equal(detail.status, 200);
+  assert.deepEqual(detail.data.carriers, [
+    {code: 'MU', name: 'China Eastern Airlines', logoUrl: '/airline-logos/MU.svg'}
+  ]);
+  assert.deepEqual(detail.data.faqs.map(row => row.id), ['first', 'later']);
+  assert.deepEqual(detail.data.faqs[0], {
+    id: 'first', categoryCode: 'getting_around', question: 'First sample question?',
+    answer: 'First sample answer.', isSimulated: true,
+  });
+
+  const path = '/stays/' + propertyId + '/detail';
+  const lodging = await call(path, stay);
+  assert.equal(lodging.status, 200);
+  assert.deepEqual(lodging.data.rates.map(rate => [rate.id, rate.nightlyPrice.amountMinor, rate.bookingUrl ?? null]), [
+    ['test-valid-link', 5100, validLink],
+    ['test-other-link', 5200, null],
+    ['test-credential-link', 5300, null],
+    ['test-no-link', 5400, null],
+  ]);
+  assert.deepEqual((await call(path, { ...stay, checkOut: '2027-01-21' })).data.rates, []);
 });

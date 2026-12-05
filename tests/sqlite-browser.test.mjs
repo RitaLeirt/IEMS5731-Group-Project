@@ -4,7 +4,7 @@ import { mkdtemp, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { start, newPage } from './web.mjs';
-import { archive,prepareDatabase } from '../backend/prepare-db.mjs';
+import { defaultDatabase,prepareDatabase } from '../backend/prepare-db.mjs';
 import { launchBrowser, collect } from './browser-support.mjs';
 test('SQLite demo: two adults, empty dates, unavailable database, and retry', async t => {
   const temp = await mkdtemp(join(tmpdir(), 'travel-db-'));
@@ -13,7 +13,7 @@ test('SQLite demo: two adults, empty dates, unavailable database, and retry', as
     force: true
   }));
   const dbPath = join(temp, 'travel.sqlite');
-  prepareDatabase(archive, dbPath);
+  prepareDatabase(defaultDatabase, dbPath);
   const web = await start({
     source: 'sqlite',
     profile: 'demo',
@@ -38,14 +38,14 @@ test('SQLite demo: two adults, empty dates, unavailable database, and retry', as
   await btn('Select flight').first().click();
   const total = page.getByTestId('itinerary-total');
   await total.waitFor();
-  assert.equal(await total.textContent(), 'US$356.42');
+  assert.equal(await total.textContent(), 'US$312');
   const saved = page.url();
   await page.getByRole('link', {
     name: 'Edit search'
   }).click();
   await page.getByLabel('Departure', {
     exact: true
-  }).fill('2027-01-08');
+  }).fill('2027-01-11');
   await btn('Search').click();
   await page.getByText('No flights match this search.').waitFor();
   assert.ok(log.some(r => r.path === '/flights/search' && r.body.travellers.adults === 2));
@@ -61,5 +61,5 @@ test('SQLite demo: two adults, empty dates, unavailable database, and retry', as
   await rename(dbPath + '.away', dbPath);
   await btn('Retry').click();
   await total.waitFor();
-  assert.equal(await total.textContent(), 'CN¥2,566.22');
+  assert.equal(await total.textContent(), 'CN¥2,246.40');
 });

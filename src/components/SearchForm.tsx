@@ -8,7 +8,7 @@ import type { SearchState } from '../App'
 interface Props {
   search: SearchState
   onSearch: (criteria: SearchState) => void
-  onDraft: (criteria: SearchState) => void
+  onDraft?: (criteria: SearchState) => void
 }
 
 const tripLabels = {
@@ -28,7 +28,7 @@ export default function SearchForm({ search, onSearch, onDraft }: Props) {
   const [pax, setPax] = useState(search.travellers)
 
   const [extraLegs,setExtraLegs] = useState(search.extraLegs?.length ? search.extraLegs : [{origin:destination,destination:'',departDate:returnDate}]);
-  useEffect(()=>{onDraft({...search,origin,destination,cabin,tripType,depart,returnDate,extraLegs,travellers:pax})},[search,origin,destination,cabin,tripType,depart,returnDate,pax,onDraft,extraLegs])
+  useEffect(()=>{onDraft?.({...search,origin,destination,cabin,tripType,depart,returnDate,extraLegs,travellers:pax})},[search,origin,destination,cabin,tripType,depart,returnDate,pax,onDraft,extraLegs])
   const toggle = (name: string) => setOpenMenu((v) => (v === name ? null : name))
 
   const roundTrip = tripType === 'round_trip'

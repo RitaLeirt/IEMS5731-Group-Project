@@ -25,9 +25,7 @@ export default function DateComparison({
     returns = round ? Array.from({
       length: 7
     }, (_, i) => dayOffset(search.returnDate, returnOffset + i - 3)) : [''];
-  const [length, setLength] = useState<number | null>(null);
-  const initialLength = round ? Math.max(0, Math.round((Date.parse(back) - Date.parse(depart)) / 86400000)) : 0;
-  const duration = length ?? initialLength;
+  const duration = round ? Math.max(0, Math.round((Date.parse(back) - Date.parse(depart)) / 86400000)) : 0;
   const limitDuration = tab === 'Price graph' && round;
   const returnFrom = limitDuration ? dayOffset(days[0], duration) : returns[0],
     returnTo = limitDuration ? dayOffset(days[6], duration) : returns[6];
@@ -48,42 +46,61 @@ export default function DateComparison({
     } : {})
   });
   const list = points.data?.points ?? [];
-  function pick(d: string, r: string) {
-    if (tab === 'Date grid') setLength(null);
+  const point = (d:string,r:string) => list.find(x=>x.departDate===d && (x.returnDate??'')===r);
+  const selected=point(depart,round?back:'');
+  const canApply=!!selected && (tab!=='Price graph'||!!selected.minPrice);
+  const prices=list.flatMap(x=>x.minPrice?[x.minPrice.amountMinor]:[]);
+  const maximum=Math.max(1,...prices), minimum=Math.min(...prices);
+  const shortDate=(value:string)=>value?new Date(value+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'}):'';
+  function pick(d:string,r:string) {
     setDepart(d);
     setBack(r);
   }
-  return <Modal open title="Price insights" panelClassName="flight-insight-modal" onClose={onClose} footer={<><button onClick={onClose}>Cancel</button><button disabled={!depart || round && back < depart || tab === 'Price graph' && !list.some(p => p.departDate === depart && (p.returnDate ?? '') === (round ? back : '') && p.minPrice)} onClick={() => onApply({
+  function switchTab(next:typeof tab) {
+    if(next==='Date grid' && round && !returns.includes(back)){
+      setReturnOffset(Math.round((Date.parse(back)-Date.parse(search.returnDate))/86400000));
+    }
+    setTab(next);
+  }
+  return <Modal open title="Price insights" panelClassName="flight-insight-modal" onClose={onClose} footer={<div className="flight-compare-actions"><button onClick={onClose}>Cancel</button><button disabled={!canApply} onClick={() => onApply({
       ...search,
       depart,
       returnDate: round ? back : ''
-    })}>OK</button></>}>
-    <div role="tablist">{(['Date grid', 'Price graph'] as const).map(t => <button role="tab" aria-selected={tab === t} key={t} onKeyDown={e => {
+    })}>OK</button></div>}>
+    <div role="tablist" className="flight-compare-tabs" aria-label="Date comparison">{(['Date grid', 'Price graph'] as const).map(t => <button role="tab" aria-selected={tab === t} aria-controls="flight-date-comparison-panel" tabIndex={tab===t?0:-1} key={t} onKeyDown={e => {
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
           e.preventDefault();
           const next = tab === 'Date grid' ? 'Price graph' : 'Date grid';
-          setTab(next);
+          switchTab(next);
           document.getElementById('comparison-' + next)?.focus();
         }
-      }} id={'comparison-' + t} onClick={() => setTab(t)}>{t}</button>)}</div>
-    <button onClick={() => setOffset(offset - 7)}>Earlier departure week</button><button onClick={() => setOffset(offset + 7)}>Later departure week</button>
+      }} id={'comparison-' + t} onClick={() => switchTab(t)}>{t}</button>)}</div>
+    <div role="tabpanel" id="flight-date-comparison-panel" aria-labelledby={'comparison-'+tab}>
+    <div className="flight-compare-controls">
+    <div><button onClick={() => setOffset(offset - 7)}>Earlier departure week</button><button onClick={() => setOffset(offset + 7)}>Later departure week</button></div>
     {round && tab === 'Date grid' && <><button onClick={() => setReturnOffset(returnOffset - 7)}>Earlier return week</button><button onClick={() => setReturnOffset(returnOffset + 7)}>Later return week</button></>}
     {round && tab === 'Price graph' && <div><button aria-label="Reduce stay by one day" disabled={!duration} onClick={() => {
-        setLength(duration - 1);
         setBack(dayOffset(depart, duration - 1));
       }}>−</button> {duration}-day trip <button aria-label="Extend stay by one day" disabled={duration >= 30} onClick={() => {
-        setLength(duration + 1);
         setBack(dayOffset(depart, duration + 1));
       }}>+</button></div>}
-    <p>Selected departure: {depart} {round ? 'to ' + back : ''}</p>
+    </div>
+    <p className="flight-compare-picked" aria-live="polite">Selected departure: {depart} {round ? 'to ' + back : ''}{selected?' · '+money(selected.minPrice):''}</p>
     {points.error && <p role="alert">{points.error.message} <button onClick={points.retry}>Retry</button></p>}{points.loading && <p role="status">Loading prices…</p>}
-    {tab === 'Date grid' ? <table className="flight-matrix" aria-label="Fares by departure and return date"><thead><tr><th>Return</th>{days.map(d => <th key={d}>{d}</th>)}</tr></thead><tbody>{returns.map(r => <tr key={r}><th>{r}</th>{days.map(d => {
-            const v = list.find(x => x.departDate === d && (x.returnDate ?? '') === r)?.minPrice;
-            return <td key={d}><button disabled={round && r < d} aria-pressed={depart === d && back === r} aria-label={d + ' to ' + r + ', ' + money(v)} onClick={() => pick(d, r)}>{money(v)}</button></td>;
-          })}</tr>)}</tbody></table> : <div className="flight-price-graph">{days.map(d => {
-        const values = list.filter(x => x.departDate === d && x.minPrice && (!limitDuration || x.returnDate === dayOffset(d, duration))).sort((a, b) => a.minPrice!.amountMinor - b.minPrice!.amountMinor);
-        const best = values[0];
-        return <button key={d} aria-label={d + ' ' + money(best?.minPrice)} disabled={!best} onClick={() => pick(d, best.returnDate ?? '')}>{d} {money(best?.minPrice)}{best && <meter aria-label="Fare" max={Math.max(1, ...list.map(x => x.minPrice?.amountMinor ?? 0))} value={best.minPrice!.amountMinor} />}</button>;
-      })}</div>}
+    {!points.loading && !points.error && !prices.length && <p>No fare quotes for this date range.</p>}
+    {tab === 'Date grid' ? <div className="flight-matrix-scroll" tabIndex={0} aria-label="Scrollable date grid"><table className="flight-matrix" aria-label="Fares by departure and return date"><thead><tr><th>{round?'Return ↓':'Departure'}</th>{days.map(d => <th scope="col" data-axis={d===depart} key={d}>{shortDate(d)}</th>)}</tr></thead><tbody>{returns.map(r => <tr key={r} data-axis={round&&r===back}><th scope="row">{shortDate(r)}</th>{days.map(d => {
+            const pair=point(d,r);
+            const v=pair?.minPrice;
+            return <td key={d}><button disabled={!pair} data-best={v?.amountMinor===minimum} aria-pressed={depart===d&&(!round||back===r)} aria-label={(round?d+' to '+r:d)+', '+money(v)} onClick={() => pick(d,r)}>{money(v)}</button></td>;
+          })}</tr>)}</tbody></table></div> : <div className="flight-matrix-scroll" tabIndex={0} aria-label="Scrollable price graph"><div className="flight-price-columns">{days.map(d => {
+        const r=round?dayOffset(d,duration):'';
+        const best=point(d,r)?.minPrice;
+        return <button key={d} aria-label={d+' '+money(best)} aria-pressed={depart===d&&(!round||back===r)} disabled={!best} onClick={()=>pick(d,r)}>
+          <span>{money(best)}</span>
+          <span className="flight-price-bar">{best&&<meter aria-label="Fare" max={maximum} value={best.amountMinor} />}</span>
+          <span>{shortDate(d)}</span>
+        </button>;
+      })}</div></div>}
+    </div>
   </Modal>;
 }

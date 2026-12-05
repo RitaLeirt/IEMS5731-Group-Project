@@ -1,5 +1,6 @@
 import { FlightSearchError, localDateTime, validateQuery, validateCurrency, validateTravellers, validateFilters, requireQuery, isLocalDate, searchFlights, offerInCurrency, matchesFilters, compareCheapest } from './flight-search.mjs';
 import { paginate, boundsCheck, stayReviews, staySearch } from './stays.mjs';
+import { destinationFaqs, readPriceHistory } from './explore-detail-data.mjs';
 const one = {
   adults: 1,
   children: 0,
@@ -131,7 +132,11 @@ function explore(q, store, selected) {
   const item = cards[0];
   if (!item) throw new FlightSearchError('destination', 'No compatible destination offer. Refresh the search.', 409);
   const flightOffers = groups.get(selected).filter(r => r.departDate === item.departDate && r.returnDate === item.returnDate).map(r => r.offer).slice(0, 12);
-  const stays = item.returnDate > item.departDate ? ['hotel', 'rental'].flatMap(kind => staySearch({
+  const previewCarrierCodes = new Set(flightOffers.map(offer => offer.legs[0].segments[0].marketingAirlineCode));
+  const carriers = store.airlines.filter(airline => previewCarrierCodes.has(airline.code))
+    .map(({code, name, logoUrl}) => ({code, name, logoUrl: logoUrl ?? null}));
+  const stayKinds = ['hotel', 'rental'];
+  const stayPages = stayKinds.map(kind => item.returnDate > item.departDate ? staySearch({
     kind,
     cityId: selected,
     checkIn: item.departDate,
@@ -140,12 +145,23 @@ function explore(q, store, selected) {
     children: travellers.children + travellers.infantsInSeat + travellers.infantsOnLap,
     currency,
     pageSize: 3
-  }, store).items) : [];
+  }, store) : {items: [], total: 0});
+  const stayTotals = Object.fromEntries(stayKinds.map((kind, index) => [kind, stayPages[index].total]));
+  const photoByStay = store.profile === 'demo' && store.db.prepare(
+    "SELECT 1 FROM sqlite_master WHERE name='explore_stay_photos' AND type='table'"
+  ).get() ? store.db.prepare(`SELECT url, source_url AS sourceUrl, author, license_url AS licenseUrl, license_name AS licenseName
+    FROM explore_stay_photos WHERE stay_id=?`) : null;
+  const stays = stayPages.flatMap(page => page.items.map(stay => ({
+    ...stay, previewPhoto: photoByStay?.get(stay.id) ?? null
+  })));
   const months = store.profile === 'demo' ? store.db.prepare('SELECT month,avg_low_c AS lowC,avg_high_c AS highC,popularity FROM destination_months WHERE destination_id=? ORDER BY month').all(selected) : [];
   return {
     item,
     flightOffers,
+    carriers,
     stays,
+    stayTotals,
+    faqs: destinationFaqs(store.profile === 'demo' ? store.db : null, selected),
     visitMonths: months.map(m => ({
       ...m,
       popularity: {
@@ -219,6 +235,7 @@ function filterOptions(scope, store, search) {
 export function catalogRequest(method, path, q, params, store) {
   if (method === 'POST') requireQuery(q && typeof q === 'object' && !Array.isArray(q), null, 'Expected a query object.');
   if (method === 'POST' && path === '/flights/date-prices') return datePrices(q, store);
+  if (method === 'POST' && path === '/flights/price-history') return readPriceHistory(q, store);
   if (method === 'POST' && path === '/explore/search') return explore(q, store);
   const detail = /^\/explore\/destinations\/([^/]+)\/detail$/.exec(path);
   if (method === 'POST' && detail) return explore(q, store, detail[1]);

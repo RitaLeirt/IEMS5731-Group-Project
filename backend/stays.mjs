@@ -1,4 +1,5 @@
 import { FlightSearchError, requireQuery, isLocalDate, validateCurrency, convertMoney } from './flight-search.mjs';
+import { withBookingLinks } from './explore-detail-data.mjs';
 export function paginate(items, q, defaultSize = 20) {
   const page = q.page ?? 1,
     pageSize = q.pageSize ?? defaultSize;
@@ -105,7 +106,7 @@ export function staySearch(q, store, id) {
     const nearby = db.prepare('SELECT id,name,category,lat,lng,distance_meters AS distanceMeters FROM stay_nearby_places WHERE stay_id=? ORDER BY category,id').all(id)
       .map(({lat,lng,...p})=>({...p,location:lat!=null && lng!=null ? {lat,lng} : null}));
     return {item, description:rows.find(r=>r.stay_id===id).description,photos,
-      reviews:reviews.items,reviewTotal:reviews.total,rates:rates.get(id) ?? [],
+      reviews:reviews.items,reviewTotal:reviews.total,rates:withBookingLinks(db,rates.get(id) ?? []),
       locationInfo:location || nearby.length ? {neighborhood:null,summary:null,score:null,...location,nearby} : null};
   }
   const f = filters;

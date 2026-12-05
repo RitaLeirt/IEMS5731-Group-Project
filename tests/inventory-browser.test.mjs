@@ -8,6 +8,10 @@ function lodging(path) {
   const db=new DatabaseSync(path);
   try {
     db.exec('PRAGMA foreign_keys=ON; BEGIN');
+    db.prepare('DELETE FROM stay_review_topics WHERE review_id IN (SELECT id FROM stay_reviews WHERE stay_id=?)').run(id);
+    db.prepare('DELETE FROM stay_reviews WHERE stay_id=?').run(id);
+    db.prepare('DELETE FROM stay_photos WHERE stay_id=?').run(id);
+    db.prepare('DELETE FROM stay_provider_rates WHERE stay_id=? AND check_in=? AND check_out=?').run(id,from,to);
     db.prepare('INSERT INTO stay_amenities VALUES (?,?)').run(id,'pool');
     db.prepare('INSERT INTO stay_amenities VALUES (?,?)').run(id,'sauna');
     db.prepare('UPDATE stay_profiles SET hotel_class=2,description=? WHERE stay_id=?').run('Courtyard property',id);
@@ -50,7 +54,7 @@ test('A10 A11 stored amenities, reviews, photos, same-date providers and invento
   assert.ok(await img.evaluate(async e=>{await e.decode();return e.naturalWidth>0;}));
   await page.keyboard.press('Escape');
   await page.getByRole('tab',{name:'Prices'}).click();
-  const empty=api(page,'/'+id+'/detail');await page.getByLabel('Check-out').fill('2027-01-15');
+  const empty=api(page,'/'+id+'/detail');await page.getByLabel('Check-out').fill('2027-01-21');
   assert.deepEqual((await (await empty).json()).rates,[]);
   await page.getByText('No rates available for these dates and guests.').waitFor();
   assert.equal(await page.getByText('Provider B',{exact:true}).count(),0);

@@ -27,6 +27,18 @@ export type StayReview = {
   sourceLabel: string;
   topics: string[];
 };
+export type StayLocation = {
+  neighborhood: string | null;
+  summary: string | null;
+  score: number | null;
+  nearby: {
+    id: string;
+    name: string;
+    category: string;
+    location: StaySummary['location'] | null;
+    distanceMeters: number | null;
+  }[];
+};
 export type StayDetail = {
   item: StaySummary;
   description: string | null;
@@ -48,13 +60,5 @@ export type StayDetail = {
     nightlyPrice: Money;
     totalPrice: Money;
   }[];
-  locationInfo: {
-    neighborhood: string | null;
-    summary: string | null;
-    nearby: {
-      id: string;
-      name: string;
-      category: string;
-    }[];
-  } | null;
+  locationInfo: StayLocation | null;
 };

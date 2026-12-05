@@ -219,3 +219,93 @@
 .flight-summary-side .flight-booking-more{margin-top:12px;display:inline-flex;align-items:center;gap:6px}
 .flight-summary-side .flight-booking-more[aria-expanded=true] svg{transform:rotate(180deg)}
 .flight-provider .flight-primary:focus-visible,.flight-booking-more:focus-visible{outline:2px solid #1967d2;outline-offset:2px}
+
+.flight-compare-controls{gap:8px 14px}
+.flight-compare-controls button,.flight-compare-actions button{
+  border:1px solid #d7dbea;background:#fff;border-radius:6px;padding:7px 10px;color:#323956
+}
+.flight-compare-actions{margin-left:auto}
+.flight-compare-actions button:last-child:not(:disabled){background:#424c82;color:#fff;border-color:#424c82}
+.flight-compare-actions button:disabled{opacity:.55;cursor:default}
+.flight-price-columns{
+  display:grid;grid-template-columns:repeat(7,minmax(68px,1fr));min-width:520px;min-height:245px;padding:10px;gap:5px
+}
+.flight-price-columns button{
+  display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:7px;padding:9px 4px;
+  border:1px solid transparent;border-radius:8px;background:#f7f8fc;color:#303958;font-size:13px
+}
+.flight-price-columns button:not(:disabled):hover,.flight-price-columns button[aria-pressed=true]{
+  border-color:#8794c9;background:#edf0fa
+}
+.flight-price-columns button:disabled{color:#626575;cursor:default}
+.flight-price-bar{display:grid;place-items:center;width:100%;min-height:130px}
+.flight-price-bar meter{writing-mode:vertical-lr;direction:rtl;width:24px;height:100%;margin:0}
+.flight-price-bar meter::-webkit-meter-bar{background:#e5e9f5;border:0}
+.flight-price-bar meter::-webkit-meter-optimum-value{background:#6b79ac}
+.flight-price-columns button[aria-pressed=true] meter::-webkit-meter-optimum-value{background:#424c82}
+
+.flight-explore-entry .flight-summary-row summary{padding:13px 16px;cursor:pointer}
+.flight-explore-entry .flight-summary-row summary small{display:block;margin:4px 0 0 17px;color:#626575}
+.flight-explore-entry .flight-summary-side .flight-fare-card p{grid-column:1/-1;margin:0}
+.flight-explore-entry .flight-summary-side .flight-booking-note{color:#626575;font-size:13px}
+
+.flight-explore-entry{max-width:1120px;padding-top:16px}
+.flight-explore-entry h1{font:650 clamp(19px,2.2vw,26px)/1.25 system-ui,sans-serif;margin:14px 0 6px}
+.flight-result-query{padding:12px 15px;background:#f8f9fd}
+.flight-query-meta,.flight-query-meta span,.flight-query-parameters>div{
+  display:flex;align-items:center;gap:8px
+}
+.flight-query-meta{gap:8px 18px;flex-wrap:wrap;color:#596079;font-size:12px;margin-bottom:9px}
+.flight-query-parameters{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.flight-query-parameters>div{min-width:0;background:#fff;border:1px solid #dce0eb;border-radius:9px;padding:7px 11px;color:#434b71}
+.flight-query-parameters>div span{display:grid;gap:2px;min-width:0}
+.flight-query-parameters>div span:last-child{margin-left:auto;text-align:right}
+.flight-query-parameters small{color:#626575;font-size:11px}
+.flight-query-parameters b{overflow-wrap:anywhere;color:#222c46}
+.flight-query-direction{margin-inline:auto}
+.flight-query-parameters svg{flex:none}
+.flight-result-query .search-card{max-width:none;margin:12px 0 0;box-shadow:none}
+.flight-explore-entry .flight-toolbar{justify-content:flex-start;align-items:center;margin-top:10px;padding-bottom:9px}
+.flight-explore-entry .flight-toolbar>button,.flight-explore-entry .flight-toolbar select,
+.flight-result-date-tools button,.flight-result-date-tools a{
+  border:1px solid #dce0eb;border-radius:7px;background:#fff;color:#343e68;padding:6px 9px;min-height:30px
+}
+.flight-explore-entry .flight-toolbar>button[aria-pressed=true]{background:#e8edf9;border-color:#a3aed6}
+.flight-result-sort{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:8px;background:#eef0f6}
+.flight-result-sort button{border:1px solid transparent;border-radius:6px;background:transparent;padding:9px;color:#3a4261}
+.flight-result-sort button[aria-pressed=true]{border-color:#cbd1e7;background:#fff;font-weight:650;color:#424c82}
+.flight-result-sort small{color:#5b627a}
+.flight-explore-entry .flight-list>p,.flight-explore-entry [data-testid=minimum]{margin:3px 0;color:#626575;font-size:13px}
+.flight-result-group h2{margin:10px 0 7px;font-size:17px;font-weight:650}
+.flight-result-group>div{overflow:hidden;border:1px solid #dce0eb;border-radius:9px}
+.flight-result-row{padding:0;border-radius:9px}
+.flight-result-group .flight-result-row{border:0;border-radius:0}
+.flight-result-group .flight-result-row+.flight-result-row{border-top:1px solid #e7e9f0}
+.flight-result-main{
+  display:grid;grid-template-columns:38px minmax(140px,1.45fr) minmax(74px,.8fr) minmax(60px,.55fr) auto auto 34px;
+  gap:8px 14px;align-items:center;padding:11px 13px
+}
+.flight-result-main:hover{background:#f8f9fe}
+.flight-carrier-code{display:grid;place-items:center;min-height:34px;border-radius:7px;background:#eef0fa;color:#424c82;font-weight:700}
+.flight-result-main small{display:block;margin-top:3px;color:#626575;font-size:12px}
+.flight-result-price{white-space:nowrap;text-align:right}
+.flight-result-main .flight-primary{min-height:32px;padding:5px 9px;font-size:12px;white-space:nowrap}
+.flight-result-disclosure{display:grid;place-items:center;min-height:32px;border:0;border-radius:6px;background:#eef0fa;color:#424c82}
+.flight-result-disclosure[aria-expanded=true] svg{transform:rotate(180deg)}
+.flight-result-expanded{padding:0 14px 7px;border-top:1px solid #e5e8f1}
+.flight-result-date-tools{
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px;
+  padding:9px 12px;background:#f0f2fa;border:1px solid #e0e4f2;border-radius:8px;color:#3a446c
+}
+.flight-result-date-tools div{display:flex;gap:5px;flex-wrap:wrap}
+.flight-result-date-tools a{display:inline-flex;align-items:center}
+@media(max-width:760px){
+  .flight-query-parameters{grid-template-columns:1fr 1fr}
+  .flight-query-parameters .flight-secondary{grid-column:1/-1;justify-self:start}
+  .flight-result-main{grid-template-columns:32px minmax(0,1fr) auto 32px;gap:6px 8px;padding:8px}
+  .flight-result-price{grid-area:1/3}
+  .flight-result-disclosure{grid-area:1/4}
+  .flight-result-route{grid-column:2;grid-row:2;min-width:0}
+  .flight-result-stops{grid-column:3;grid-row:2;text-align:right}
+  .flight-result-main .flight-primary{grid-row:3;grid-column:2/-1;justify-self:end}
+}
