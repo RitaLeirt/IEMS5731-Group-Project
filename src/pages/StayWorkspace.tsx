@@ -4,8 +4,10 @@ import PlaceInput from '../components/PlaceInput';
 import MapPanel from '../components/MapPanel';
 import { StayDetailFrame, StayDetailTabs, StayPropertyPage, StayLocationMap } from '../components/StayDetailFrame';
 import Modal from '../components/Modal';
+import StayGallery from '../components/StayGallery';
 import { useApi, money, type Page, type Groups, type Place } from '../services/api';
 import type { StaySummary, StayDetail, StayReview } from '../services/stays';
+import { getStayImages } from '../services/stayImages';
 import { readSearch } from '../services/searchState';
 import './stays.css';
 type Kind = 'hotel' | 'rental';
@@ -69,7 +71,6 @@ export default function StayWorkspace({
   const listPane = useRef<HTMLElement>(null);
   const [saved, setSaved] = useState<string[]>([]),
     [dialog, setDialog] = useState(''),
-    [photo, setPhoto] = useState(''),
     [nightly, setNightly] = useState(true);
   const listParams = new URLSearchParams(params);
   listParams.delete('view');
@@ -161,18 +162,20 @@ export default function StayWorkspace({
   const requested = params.get('tab') ?? 'Overview',
     tab = tabs.includes(requested) ? requested : 'Overview';
   const nearby = <section><h3>Nearby places</h3>{detail.locationInfo?.neighborhood && <p>{detail.locationInfo.neighborhood}</p>}{detail.locationInfo?.summary && <p>{detail.locationInfo.summary}</p>}<StayLocationMap marker={marker(item)} />{detail.locationInfo?.nearby.length ? detail.locationInfo.nearby.map(p => <p key={p.id}>{p.name} · {p.category}</p>) : <p>No nearby place data.</p>}</section>;
+  const photos = detail.photos.length ? detail.photos : getStayImages(kind, id, item.name);
   const content = <article className="stay-detail" aria-label={item.name}><header className="stay-detail-hero"><Link to={back}>Back to results</Link><h1>{item.name}</h1>
     <button aria-pressed={saved.includes(id)} onClick={() => toggleSave(id)}>Save</button><button onClick={() => setDialog('Share property')}>Share</button></header>
+    <StayGallery photos={photos} name={item.name} />
     <StayDetailTabs active={tab} tabs={tabs} onSelect={v => change('tab', v)}><section className="stay-detail-content">
     {tab === 'Overview' && <><h2>At a glance</h2><p>{item.amenityCodes.join(' · ')}</p>{kind === 'rental' && <><p>{item.sleeps ?? '—'} guests · {item.bedrooms ?? '—'} bedrooms · {item.bathrooms ?? '—'} bathrooms</p>{nearby}</>}<button onClick={() => change('tab', 'Prices')}>See rates</button></>}
     {tab === 'Prices' && <><div className="stay-search">{dates}</div><h2>Booking options</h2><p>Prices include simulated taxes for {kind === 'hotel' ? query.rooms + ' room(s)' : 'the entire rental'} and {query.adults + query.children} guest(s).</p><label>Show prices <select value={nightly ? 'night' : 'total'} onChange={e => setNightly(e.target.value === 'night')}><option value="night">Nightly price</option><option value="total">Trip total</option></select></label>
       {!detail.rates.length && <p>No rates available for these dates and guests.</p>}{detail.rates.map(r => <article key={r.id} className="stay-offer"><strong>{r.providerLabel}</strong><p>{money(nightly ? r.nightlyPrice : r.totalPrice)}</p><span data-testid="stay-total">{money(r.totalPrice)}</span> for stay <p>{[r.cancellable != null && (r.cancellable ? 'Cancellable' : 'Non-cancellable'),r.cancellationNote,r.feesNote].filter(Boolean).join(' · ')}</p> <button onClick={() => setDialog(r.providerLabel)}>Visit site</button></article>)}</>}
     {tab === 'Reviews' && <Reviews key={id} id={id} total={detail.reviewTotal} initial={detail.reviews} />}
     {tab === 'Location' && nearby}{tab === 'About' && <p>{detail.description ?? 'No description available.'}</p>}
-    {tab === 'Photos' && (!detail.photos.length ? <p>No property photos available.</p> : [...new Set(detail.photos.map(p=>p.category))].map(category=><section key={category}><h3>{category}</h3>{detail.photos.filter(p=>p.category===category).map(p => <button key={p.id} onClick={() => setPhoto(p.id)}><img src={p.url} alt={p.alt} /></button>)}</section>))}
+    {tab === 'Photos' && <StayGallery photos={photos} name={item.name} expanded />}
     </section></StayDetailTabs>
     <Modal open={!!dialog} title={dialog} onClose={() => setDialog('')}>{dialog === 'Share property' ? <input aria-label="Property link" readOnly value={window.location.href} /> : <p>Demo booking ends here.</p>}</Modal>
-    <Modal open={!!photo} title="Property photo" onClose={() => setPhoto('')}>{detail.photos.filter(p => p.id === photo).map(p => <img key={p.id} src={p.url} alt={p.alt} />)}</Modal></article>;
+    </article>;
   if (params.get('view') === 'property') return <StayPropertyPage name={item.name} price={money(item.nightlyPrice)} action="See rates" onAction={() => change('tab', 'Prices')}>{content}</StayPropertyPage>;
   return <StayDetailFrame label={label} city={city} back={back} items={rows.map(r => ({
     ...marker(r),
