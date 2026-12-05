@@ -513,3 +513,23 @@
   .atlas-browse .atlas-card { grid-template-columns: 82px minmax(0,1fr) auto; min-height: 118px; }
   .atlas-browse .atlas-art { min-height: 100px; }
 }
+
+/* The global basemap stays below the existing Leaflet fare markers. */
+.atlas-map,.geo-map{background:#88c5d4}
+.geo-map .leaflet-gl-layer{position:absolute;inset:0 auto auto 0}
+.geo-map .maplibregl-canvas{position:absolute;inset:0;outline:none}
+.geo-map .leaflet-control-attribution{font-size:11px;line-height:1.35;background:#ffffffef}
+.geo-map .leaflet-control-attribution a{color:#235862}
+.geo-map .geo-provider-mark{display:block;padding:3px 5px;background:#fffc;border-radius:6px}
+.geo-map .geo-provider-mark img{display:block;height:24px;width:auto}
+.atlas-browse .geo-shortcuts{bottom:21px;left:8px;border-radius:5px}
+.atlas .geo-toolbar{bottom:31px}
+
+.geo-marker{translate:none}
+.geo-marker::before{
+  position:absolute;inset:3px;border:1.5px solid #fff;border-radius:50%;
+  background:#424c82;box-shadow:0 1px 4px #18364557;content:'';
+}
+.geo-marker .geo-label{position:absolute;bottom:15px;left:50%;transform:translateX(-50%)}
+.atlas-browse .geo-marker .geo-label::after{display:none}
+.geo-marker-compact:not(:hover):not(:focus-visible):not(.geo-highlighted) .geo-label{visibility:hidden;pointer-events:none}

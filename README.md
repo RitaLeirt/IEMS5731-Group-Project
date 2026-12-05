@@ -29,7 +29,7 @@ npm.cmd test
 - 固定往返用例在 JSON 和 SQLite fixture 各跑一次。API 测试通过本机 IPC 发送 HTTP，浏览器测试通过 TCP 访问完整的 React → Node → 数据源链路。
 - SQLite demo 用于日期比价、Explore、酒店和短租。所有价格为课堂报价；无库存显示为空。收据、真实供应商、付款和账户不在本地演示范围。
 - 故障测试暂时移走临时数据库副本，交付数据库始终只读。浏览器断言使用角色、名称及少数稳定 test ID。
-- 未配置天地图密钥时使用内置示意地图。折叠面板、页签、地图显示和供应商提示属于界面状态。
+- 酒店和短租地图可使用天地图密钥。Explore 使用独立的免密钥全球底图。
 
 ## Explore V5.1 数据
 
@@ -38,5 +38,11 @@ npm.cmd test
 ## Explore V6 素材
 
 [V6 航司图标与酒店示意照片](data/integration/v6/README.md)包含素材目录和 V5.1 至 V6 的数据库重建命令。
+
+## Explore 全球地图
+
+在 `/explore` 默认加载 Maptoolkit 矢量瓦片、Natural Earth 地表和 Mapterhorn 高程。缩小到全球后，使用重置按钮返回亚洲初始视野。外部瓦片或 WebGL 不可用时使用 Natural Earth 全球概览。需要固定使用概览的本机演示可设置 `VITE_EXPLORE_BASEMAP=overview`。
+
+[地图来源和验收](docs/changes/archive/2026-12-05-explore-global-basemap.md)
 
 验收结果与证据见 [联调记录](docs/changes/2026-12-05-local-integration.md)。共享规则见 [契约](docs/contracts/README.md)。原始输入版本见 [联调基线](INTEGRATION-BASELINE.md)。

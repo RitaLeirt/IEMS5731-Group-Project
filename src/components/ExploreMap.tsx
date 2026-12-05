@@ -3,7 +3,7 @@ import {Focus,Maximize,Minimize,Minus,Plus} from 'lucide-react'
 import L from 'leaflet'
 import type {Destination} from '../types'
 import {useApi,type Place,money} from '../services/api'
-import coast from '../assets/explore-coast.svg'
+import {mountExploreBasemap} from './exploreBasemap'
 import Modal from './Modal'
 
 export type ViewBounds = {north:number;south:number;west:number;east:number}
@@ -20,6 +20,26 @@ interface Props {
   onToggleMapSize:()=>void
 }
 const region = L.latLngBounds([-5,90],[43,146])
+const world = L.latLngBounds([-85.0511,-180],[85.0511,180])
+function arrangePriceLabels(map:L.Map,markers:Map<string,L.Marker>,selected:string){
+  const viewport=map.getContainer().getBoundingClientRect()
+  const occupied:DOMRect[]=[]
+  const prioritized=[...markers].sort(([first],[second])=>Number(second===selected)-Number(first===selected))
+  for(const [id,marker] of prioritized){
+    const wrapper=marker.getElement()
+    const label=wrapper?.querySelector('.geo-label')
+    if(!label) continue
+    const rect=label.getBoundingClientRect()
+    const outside=rect.left<viewport.left+8||rect.right>viewport.right-8||
+      rect.top<viewport.top+8||rect.bottom>viewport.bottom-8
+    const overlaps=occupied.some(prior=>rect.left<prior.right+6&&rect.right>prior.left-6&&
+      rect.top<prior.bottom+8&&rect.bottom>prior.top-8)
+    const compact=id!==selected&&(outside||overlaps)
+    wrapper?.classList.toggle('geo-marker-compact',compact)
+    if(!compact) occupied.push(rect)
+  }
+}
+
 export default function ExploreMap({browse,originId,items,selected,highlighted,onHighlight,onSelect,onBounds,mapCompact,onToggleMapSize}:Props){
   const places=useApi<{items:Place[]}>(originId?'/places?q='+encodeURIComponent(originId):null)
   const originPlace=places.data?.items.find(p=>p.id===originId)
@@ -32,12 +52,11 @@ export default function ExploreMap({browse,originId,items,selected,highlighted,o
   actions.current={onSelect,onBounds,onHighlight}
   useEffect(()=>{
     const el=box.current!
-    const key=import.meta.env.VITE_TIANDITU_TK
-    const tiles=key && key!=='your_tianditu_key_here'
-    const m=L.map(el,{crs:tiles?L.CRS.EPSG3857:L.CRS.EPSG4326,minZoom:2,maxZoom:tiles?16:8,zoomSnap:0.25,zoomControl:false})
+    const m=L.map(el,{
+      minZoom:0,maxZoom:16,zoomSnap:0.25,zoomControl:false,maxBounds:world,maxBoundsViscosity:1
+    })
     map.current=m
-    if(tiles) L.tileLayer('https://t{s}.tianditu.gov.cn/DataServer?T=vec_w&x={x}&y={y}&l={z}&tk='+key,{subdomains:'01234567',attribution:'Tianditu'}).addTo(m)
-    else L.imageOverlay(coast,region,{attribution:'Natural Earth · regional overview'}).addTo(m)
+    let disposeBasemap:(()=>void)|undefined
     const report=()=>{
       if(!el.clientWidth||!el.clientHeight)return
       const b=m.getBounds()
@@ -52,15 +71,19 @@ export default function ExploreMap({browse,originId,items,selected,highlighted,o
     let fitted=false
     const resize=()=>{
       if(!el.clientWidth||!el.clientHeight)return
-      if(fitted){m.invalidateSize();return}
+      // At the minimum zoom one Mercator world fits inside the shorter edge.
+      const worldZoom=Math.max(0,Math.floor(Math.log2(Math.min(el.clientWidth,el.clientHeight)/256)*4)/4)
+      m.setMinZoom(worldZoom)
+      if(fitted){m.invalidateSize();reportZoom();return}
       fitted=true
       m.fitBounds(region)
+      disposeBasemap=mountExploreBasemap(m)
       reportZoom()
     }
     const ro=new ResizeObserver(resize)
     ro.observe(el)
     resize()
-    return ()=>{ro.disconnect();m.remove();map.current=null}
+    return ()=>{ro.disconnect();disposeBasemap?.();m.remove();map.current=null}
   },[])
   useEffect(()=>{
     if(!map.current)return
@@ -87,7 +110,7 @@ export default function ExploreMap({browse,originId,items,selected,highlighted,o
       label.append(city,separator,fare)
       const marker=L.marker([d.lat,d.lng],{
         title:name,
-        icon:L.divIcon({className:'geo-marker',html:label,iconSize:undefined,iconAnchor:[0,0]})
+        icon:L.divIcon({className:'geo-marker',html:label,iconSize:[16,16],iconAnchor:[8,8]})
       }).on('click',()=>actions.current.onSelect(d.id))
         .on('mouseover',()=>actions.current.onHighlight(d.id))
         .on('mouseout',()=>actions.current.onHighlight(''))
@@ -97,7 +120,20 @@ export default function ExploreMap({browse,originId,items,selected,highlighted,o
       }).addTo(group)
       markers.current.set(d.id,marker)
     }
-    return ()=>{markers.current.clear();group.remove()}
+    const m=map.current
+    let frame=0
+    const layout=()=>{
+      cancelAnimationFrame(frame)
+      frame=requestAnimationFrame(()=>arrangePriceLabels(m,markers.current,selected))
+    }
+    m.on('moveend resize',layout)
+    layout()
+    return ()=>{
+      cancelAnimationFrame(frame)
+      m.off('moveend resize',layout)
+      markers.current.clear()
+      group.remove()
+    }
   },[items,selected,originPlace,originId])
   useEffect(()=>{
     for(const [id,marker] of markers.current){
