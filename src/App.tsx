@@ -100,7 +100,7 @@ function Shell() {
           <Route path="/flights" element={<FlightsHome search={search} onSearch={updateSearch} />} />
           <Route path="/flights/results" element={<FlightJourney onSearch={updateSearch} search={search} />} />
           <Route path="/calendar" element={<CalendarPage search={search} setSearch={updateSearch} />} />
-          <Route path="/explore" element={<Explore />} />
+          <Route path="/explore" element={<Explore currency={currency} onCurrency={() => setCurrencyModal(true)} onLanguage={() => setLanguageModal(true)} />} />
           <Route path="/hotels/:id" element={<HotelDetail />} />
           <Route path="/hotels" element={<Hotels />} />
           <Route path="/vacation-rentals" element={<VacationRentals />} />
@@ -108,15 +108,19 @@ function Shell() {
           <Route path="/settings" element={<Settings />} />
         </Routes>
       </main>
-      <Modal open={currencyModal} title="Select currency" onClose={() => setCurrencyModal(false)}>
-        <p className="section-label">POPULAR</p>
-        <div className="currency-grid">
+      <Modal open={currencyModal} title="Select your currency" onClose={() => setCurrencyModal(false)} footer={<>
+        <button className="link-btn" onClick={() => setCurrencyModal(false)}>Cancel</button>
+        <button className="primary-btn" onClick={() => setCurrencyModal(false)}>OK</button>
+      </>}>
+        <div className="currency-list" role="radiogroup" aria-label="Currencies">
+          <p className="section-label">Suggested currencies</p>
           {[
-            ['Chinese Yuan','CNY'], ['Taiwan Dollar','TWD'], ['US Dollar','USD'],
+            ['British Pound','GBP'], ['Euro','EUR'], ['Japanese Yen','JPY'], ['New Taiwan Dollar','TWD'], ['US Dollar','USD'], ['Chinese Yuan','CNY'],
           ].map(([name, code]) => (
-            <button key={code} className={currency === code ? 'selected' : ''} onClick={() => setCurrency(code)}>
-              <span>{name}</span><b>{code}</b>
-            </button>
+            <label key={code} className={currency === code ? 'selected' : ''}>
+              <input type="radio" name="currency" defaultChecked={currency === code} onClick={() => setCurrency(code)} />
+              <span className="currency-name">{name}</span><b>{code}</b>
+            </label>
           ))}
         </div>
       </Modal>
