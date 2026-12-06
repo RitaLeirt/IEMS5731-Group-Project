@@ -8,7 +8,7 @@ type Section = typeof labels[number]
 const sections = labels.slice(1)
 const keys: Record<Exclude<Section, 'All filters'>, (keyof Filters)[]> = {
   Stops: ['maxStops'], Airlines: ['airlineCodes', 'allianceCodes'], Bags: ['minCarryOn','minCheckedBags'],
-  Price: ['minPrice', 'maxPrice'], Times: ['timeWindows'], Emissions: [],
+  Price: ['minPrice', 'maxPrice'], Times: ['timeWindows'], Emissions: ['lowerEmissionsOnly'],
   'Connecting airports': ['connectingAirportIds','minLayoverMinutes','maxLayoverMinutes'], Duration: ['maxDurationMinutes'], 'Ticket transfers': [],
 }
 const hours = (minutes: number) => Math.floor(minutes / 60) + 'h ' + minutes % 60 + 'm'
@@ -160,11 +160,11 @@ export default function FlightFilterBar({ query, groups, offers, facets, apply }
         {timeControls('departure')}{timeControls('arrival')}
       </>
       case 'Emissions': return <>
-        <fieldset disabled><legend className="flight-sr-only">Emissions</legend>
-          <label className="flight-filter-choice"><input type="radio" checked readOnly />Any emissions</label>
-          <label className="flight-filter-choice"><input type="radio" />Lower emissions only</label>
+        <fieldset><legend className="flight-sr-only">Emissions</legend>
+          <label className="flight-filter-choice"><input type="radio" checked={!draft.lowerEmissionsOnly} onChange={() => change('lowerEmissionsOnly', undefined)}/>Any emissions</label>
+          <label className="flight-filter-choice"><input type="radio" disabled={!facets?.hasEmissionsComparison} checked={!!draft.lowerEmissionsOnly} onChange={() => change('lowerEmissionsOnly', true)}/>Lower emissions only</label>
         </fieldset>
-        <p className="flight-filter-note">Emissions comparisons are unavailable for these fares.</p>
+        {!facets?.hasEmissionsComparison && <p className="flight-filter-note">Emissions comparisons are unavailable for these fares.</p>}
       </>
       case 'Connecting airports': return <>
         <button className="flight-filter-reset-options" type="button" disabled={!draft.connectingAirportIds?.length} onClick={()=>change('connectingAirportIds',undefined)}>All connecting airports</button>

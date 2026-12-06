@@ -24,3 +24,17 @@
 ## 遗留项
 
 - 补测额外选项展开、收起、数量与 URL；复跑模拟供应商交接和 Esc；对照展开态。
+
+## Booking summary update, 2026-12-06
+
+Compare nonstop and connecting round trips, expand a selected leg, compare fare rules by provider, and inspect more sellers. Preserve the selected itinerary on refresh, currency changes and return reselection. Show historical totals only when available, with explicit simulated provenance. Continue opens the chosen provider and fare in the local demonstration.
+
+Playwright with the SQLite demo completed outbound selection, return selection, leg expansion, fare selection, provider disclosure, sharing, tracking, reload and return reselection on PVG–HKG (USD 156), PVG–TPE (USD 112.18) and PVG–NRT (USD 219.87). At 390 px the document fits without horizontal overflow. [Desktop capture](../qa/flight-booking-summary-desktop.jpg) and [mobile capture](../qa/flight-booking-summary-mobile.jpg).
+
+The USD 360 fixture deep link retains its selection on reload and rejects a different passenger count. The older A03 Explore test expects the quoted card itself to open the summary. The shared search entry currently opens the outbound list, so that separate entrance expectation did not pass. Browser verification on the already running 5204 instance loaded the new front end but its existing Node process could not serve the new booking-options endpoint.
+
+## Booking layout review, 2026-12-06
+
+Chromium with the SQLite demo was used to compare the same Shanghai to Hong Kong itinerary at 1606, 768 and 390 CSS pixels. At 390 px, the provider fare section decreased from 900 to 423 px, and the first alternate seller moved from y=1616 to y=1006. At 768 px, all three fares share a horizontally scrollable comparison row. At 1606 px, the three Continue buttons share a baseline. The layout also fits at 320 px without document overflow.
+
+The mobile review selected Economy Light, Economy Standard and Economy Flex individually, checked the provider dialog for each selection, and dismissed each with Escape. Checked flight expansion, provider collapse and reopen, and chart point focus at both ends. Currency ticks and the selected date and price are visible in both full-page captures. The second visual review identified a split city name on mobile. The final capture keeps Hong Kong together, verified using the rendered text bounds. The 5204 preview still lacks the newer booking-options endpoint. The 5202 service started, but the separate desktop Chrome session timed out reaching it. Full-data verification used the repository's browser transport.

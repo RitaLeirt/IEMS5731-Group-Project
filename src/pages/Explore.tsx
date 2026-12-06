@@ -1,3 +1,4 @@
+import {googleTravelLinks} from '../services/travelLinks';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react'
 import { ArrowLeft, ArrowRightLeft, BedDouble, CalendarDays, ChartNoAxesColumn, Check, ChevronDown, ChevronRight, ChevronUp, Circle, House, Info, MapPin, Minus, Plus, SlidersHorizontal, Star, UsersRound, X } from 'lucide-react'
 import type { Cabin, Destination } from '../types'
@@ -12,6 +13,8 @@ import PlaceInput from '../components/PlaceInput'
 import './explore.css'
 
 const emptyFilters = {stops:'',budget:'',airline:'',maxHours:'',carryOn:0,alliance:''}
+const featuredDestinations=new Set(['hong-kong','tokyo','seoul','osaka','taipei'])
+const initialDestinationCount=12
 const filterNames = ['Stops','Price','Airlines','Duration','Bags'] as const
 type FilterName = typeof filterNames[number]
 type ExploreDates = {month:string; depart:string; returnDate:string; durationNights:7|14}
@@ -32,14 +35,7 @@ type Detail={item:Card;flightOffers:Offer[];carriers?:ExploreCarrier[];stays:Exp
 const googleFlightHelp='https://support.google.com/travel/answer/7664728?ref_topic=2475360&hl=en-US'
 const googleStaysHelp='https://support.google.com/travel/answer/6276008?hl=en'
 const googleCurrencyHelp='https://www.google.com/googlefinance/disclaimer?hl=en-US&gl=US'
-const googleTravelLinks=[
-  ['About','https://about.google/?hl=en-US'],
-  ['Privacy','https://policies.google.com/privacy?hl=en-US'],
-  ['Terms','https://policies.google.com/terms?hl=en-US'],
-  ['Join user studies','https://google.qualtrics.com/jfe/form/SV_3NMIMtX0F2zkakR?reserved%3D1%26utm_source%3DFooter%2520link%26utm_medium%3Down_web%26%20utm_campaign%3DQ2%26productTag%3D0%26campaignDate%3DApril2020%26referral_code%3DUXbJ377133&Q_Language=en-US'],
-  ['Feedback','https://support.google.com/travel/answer/2475306?hl=en'],
-  ['Help Center','https://support.google.com/travel/?hl=en-US#topic=2475360'],
-] as const
+
 function display(c:Card):Destination{return {id:c.destinationId,city:c.place.name,country:c.place.countryCode,...c.place.location,dateRange:c.departDate+' – '+c.returnDate,price:c.minPrice.amountMinor/100,currency:c.minPrice.currency,stops:c.stops,duration:c.durationMinutes+' min',image:c.imageUrl??'',flights:[],hotels:[]}}
 
 const destinationDate = new Intl.DateTimeFormat('en-US', {
@@ -501,7 +497,9 @@ export default function Explore() {
     }
   },[filterPanel])
   const [mobileMap,setMobileMap]=useState(false)
-  const [bounds,setBounds]=useState<ViewBounds|null>(null),[follow,setFollow]=useState(true),[info,setInfo]=useState(false)
+  const [bounds,setBounds]=useState<ViewBounds|null>(null)
+  const [info,setInfo]=useState(false)
+  const [showAllDestinations,setShowAllDestinations]=useState(false)
   const monthValid=/^\d{4}-(0[1-9]|1[012])$/.test(dates.month)
   const dateLabel=dates.depart ? dates.depart+' to '+dates.returnDate :
     (dates.durationNights===14?'2 weeks':'1 week')+' · '+(monthValid?monthLabel(dates.month):'Next 6 months')
@@ -511,17 +509,23 @@ export default function Explore() {
     dates:fixed?{mode:'fixed',departDate:dates.depart,returnDate:dates.returnDate}:{mode:'flexible',startDate:start,endDate:end,durationNights:dates.durationNights},pageSize:50}
   const mapReady=bounds || window.matchMedia('(max-width: 760px)').matches
   const results=useApi<ExploreResults>(search.origin&&mapReady?'/explore/search':null,
-    {...query,includeMap:true,...((!selected||follow)&&bounds?{bounds}:{})},JSON.stringify(query))
+    {...query,includeMap:true,...(bounds?{bounds}:{})},JSON.stringify(query))
   const detail=useApi<Detail>(selected?'/explore/destinations/'+encodeURIComponent(selected)+'/detail':null,query)
   const rows=useMemo(()=>(results.data?.items??[]).map(display),[results.data])
+  const condensed=!showAllDestinations&&!city&&!fixed&&!monthValid&&!activeFilters&&rows.length>initialDestinationCount
+  const displayedRows=useMemo(()=>{
+    if(!condensed)return rows
+    return [...rows.filter(d=>featuredDestinations.has(d.id)),...rows.filter(d=>!featuredDestinations.has(d.id))].slice(0,initialDestinationCount)
+  },[condensed,rows])
   const mapItems=useMemo(()=>{
-    const items=results.data?.mapItems?.length ? results.data.mapItems :
+    const allItems=results.data?.mapItems?.length ? results.data.mapItems :
       (results.data?.items??[]).map(({destinationId,place,minPrice})=>({destinationId,place,minPrice,priority:0}))
+    const items=condensed?allItems.filter(item=>displayedRows.some(row=>row.id===item.destinationId)):allItems
     const item=detail.data?.item
     return item && !items.some(p=>p.destinationId===item.destinationId)
       ? [...items,{destinationId:item.destinationId,place:item.place,minPrice:item.minPrice,priority:0}]
       : items
-  },[results.data,detail.data])
+  },[condensed,displayedRows,results.data,detail.data])
   const active=detail.data?display(detail.data.item):undefined
   const previewCard=results.data?.items.find(item=>item.destinationId===selected)
   const previewPlace=previewCard?.place ?? mapItems.find(item=>item.destinationId===selected)?.place
@@ -693,7 +697,7 @@ export default function Explore() {
                 return <Link className="atlas-row atlas-offer-link" key={f.id} target="_blank" rel="noopener"
                   to={'/flights/results?'+flightQuery}>
                   <span className="atlas-offer-carrier" aria-hidden="true">
-                    {carrier?.logoUrl && <img key={carrier.logoUrl} src={carrier.logoUrl} alt="" width={24} height={24}
+                    {carrier?.logoUrl && <img key={carrier.logoUrl} src={carrier.logoUrl} alt="" width={28} height={28}
                       onError={event=>{event.currentTarget.hidden=true}}/>}
                     <span className="atlas-offer-code">{airlineCode}</span>
                   </span>
@@ -743,17 +747,17 @@ export default function Explore() {
             <DestinationFooter/>
           </div>
         </article>:
-        <><div className="atlas-count"><h2>Destinations</h2><button className="atlas-back" onClick={()=>setInfo(true)}><Info size={15}/> About these results</button><small>{rows.length} found</small></div>
+        <><div className="atlas-count"><h2>Destinations</h2><button className="atlas-back" onClick={()=>setInfo(true)}><Info size={15}/> About these results</button><small>{condensed?`${displayedRows.length} of ${rows.length} shown`:`${rows.length} found`}</small></div>
           {results.error && <p role="status">Could not refresh these results. <button onClick={results.retry}>Retry</button></p>}
           {!rows.length && !results.error && <p>No matching destinations. <button onClick={clearAllFilters}>Clear filters</button></p>}
           <div className="atlas-cards">
-            {rows.map(d=><button key={d.id} className="atlas-card" data-highlighted={highlighted===d.id}
+            {displayedRows.map(d=><button key={d.id} className="atlas-card" data-highlighted={highlighted===d.id}
               onMouseEnter={()=>setHighlighted(d.id)} onMouseLeave={()=>setHighlighted('')}
               onFocus={()=>setHighlighted(d.id)} onBlur={()=>setHighlighted('')}
               onClick={()=>choose(d.id)}>
               <span className="atlas-art" aria-hidden="true">
-                <MapPin size={24}/>
-                {d.image && <img key={d.image} src={d.image} alt="" onError={event=>{event.currentTarget.hidden=true}}/>}
+                {d.image && <img key={d.image} src={d.image} alt="" loading="lazy" decoding="async" onError={event=>{event.currentTarget.hidden=true}}/>}
+                <span className="atlas-photo-fallback"><MapPin size={20}/>Photo unavailable</span>
               </span>
               <span className="atlas-card-summary">
                 <span className="atlas-city"><b>{d.city}</b><small>{d.dateRange}</small></span>
@@ -764,13 +768,13 @@ export default function Explore() {
               </span>
               <ChevronRight className="atlas-chevron" size={16} aria-hidden="true"/>
             </button>)}
+            {condensed&&<button type="button" className="atlas-show-all" onClick={()=>setShowAllDestinations(true)}>Show all {rows.length} destinations</button>}
           </div></>}
       </section>
     </aside>
     <section className="atlas-map" aria-label="Destination map">
       <ExploreMap browse={browse} mapCompact={mapCompact} onToggleMapSize={()=>setMapCompact(value=>!value)} items={mapItems}
         selected={selected} highlighted={highlighted} onHighlight={setHighlighted} onSelect={choose} originId={search.origin} onBounds={setBounds}/>
-      {active && <label className="geo-follow"><input type="checkbox" checked={follow} onChange={e=>setFollow(e.target.checked)}/> Update list when map moves</label>}
     </section>
     <Modal open={datePanel} title="Travel dates" onClose={()=>setDatePanel(false)} footer={<button className="primary-btn"
       disabled={dateMode==='specific' && (!dateDraft.depart || !dateDraft.returnDate || dateDraft.returnDate<dateDraft.depart)}
@@ -787,6 +791,8 @@ export default function Explore() {
         </label>
       </>:<div className="atlas-specific-dates"><label>Departure <input type="date" value={dateDraft.depart} onChange={e=>setDateDraft({...dateDraft,depart:e.target.value})}/></label><label>Return <input type="date" min={dateDraft.depart} value={dateDraft.returnDate} onChange={e=>setDateDraft({...dateDraft,returnDate:e.target.value})}/></label></div>}
     </Modal>
-    <Modal open={info} title="About these results" onClose={()=>setInfo(false)}><p>These sample fares are for round trips from {search.origin}. Price and stop filters apply to both the list and the map. With map updates enabled, moving or zooming the map changes which destinations appear.</p></Modal>
+    <Modal open={info} title="About these results" onClose={()=>setInfo(false)}>
+      <p>These sample fares are for round trips from {search.origin}. Price and stop filters apply to both the list and the map. With map updates enabled, moving or zooming the map changes which destinations appear.</p>
+    </Modal>
     <button className="atlas-mobile" onClick={()=>setMobileMap(!mobileMap)}>{mobileMap?'Show destinations':'Show map'}</button></div>
 }

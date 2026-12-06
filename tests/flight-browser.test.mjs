@@ -37,14 +37,13 @@ export async function verifyRoundTrip(t, web, browser) {
     name: 'Flight segments'
   }).count(), 1);
   await outbound.getByRole('button', {
-    name: 'Select flight'
+    name: 'Select flight', exact: true
   }).click();
-  const candidates = page.getByRole('button', {
-    name: 'Select flight'
-  });
+  const candidates = page.getByRole('button', { name: 'Flight details' });
   await candidates.nth(1).waitFor();
   assert.equal(await candidates.count(), 2);
   await candidates.nth(1).click();
+  await button('Select flight').click();
   const price = page.getByTestId('itinerary-total');
   await visible(page.getByText('US$360', {
     exact: true

@@ -165,9 +165,9 @@ export default function SearchForm({ search, onSearch, onDraft, compact = false,
         })}
         <button disabled={extraLegs.length>=4} onClick={()=>setExtraLegs(rows=>[...rows,{origin:rows[rows.length-1]?.destination ?? '',destination:'',departDate:rows[rows.length-1]?.departDate ?? depart}])}>Add flight</button>
       </section>}
-      {calendar && <Modal open title="Travel dates" panelClassName="flight-date-modal" onClose={() => setCalendar(null)}>
+      {calendar && <Modal open title="Travel dates" hideHeader panelClassName="flight-date-modal" onClose={() => setCalendar(null)}>
         <CalendarPage embedded initialField={calendar} search={{...search, origin, destination, depart, returnDate, tripType, cabin, travellers:pax}}
-          onCancel={() => setCalendar(null)} setSearch={next=>{setDepart(next.depart);setReturnDate(next.returnDate);setCalendar(null)}} />
+          setSearch={next=>{setTripType(next.tripType);setDepart(next.depart);setReturnDate(next.returnDate);setCalendar(null)}} />
       </Modal>}
       {sameAirport && <p role="status">Choose different departure and arrival airports.</p>}
       {(!results || criteriaChanged) && <button className="primary-btn search-btn" disabled={!canSearch} onClick={() => onSearch({ ...search, extraLegs, travellers:pax, origin: origin.trim(), destination: destination.trim(), depart, returnDate: roundTrip ? returnDate : '', cabin, tripType })}><Search size={18} /> {results ? "Update results" : "Search"}</button>}

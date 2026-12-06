@@ -1,18 +1,64 @@
-import { useId, useState } from 'react';
+import FlightPreferences from '../components/FlightPreferences';
+import OtherDepartures, {departurePreviewSize, topDepartures} from '../components/OtherDepartures';
+import BookingSummary from '../components/BookingSummary';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronDown, Info } from 'lucide-react';
-import { money, useApi, type Offer, type Leg, type FlightResults, type Groups, type Filters } from '../services/api';
+import { ArrowDownUp, Check, ChevronDown, ChevronRight, Info } from 'lucide-react';
+import { money, useApi, type Offer, type Leg, type FlightResults, type Groups, type Filters, type Place } from '../services/api';
 import { flightQuery, paramsFor, type SearchState } from '../services/searchState';
 import AdvancedFlightFilters from '../components/AdvancedFlightFilters';
 import DateComparison from '../components/DateComparison';
+import FlightPriceTools, {PriceToolButtons} from '../components/FlightPriceTools';
 import SearchForm from '../components/SearchForm';
 import FlightFilterBar from '../components/FlightFilterBar';
+import FlightResultCard from '../components/FlightResultCard';
 import FilterPopover from '../components/FilterPopover';
 import Modal from '../components/Modal';
 import './flights.css';
-function duration(minutes:number) {
-  return [Math.floor(minutes/60)?Math.floor(minutes/60)+' hr':'',minutes%60?minutes%60+' min':''].filter(Boolean).join(' ');
+
+const resultSorts = [
+  ['best', 'Top flights'],
+  ['cheapest', 'Price'],
+  ['departure_time', 'Departure time'],
+  ['arrival_time', 'Arrival time'],
+  ['duration', 'Duration'],
+  ['emissions', 'Emissions'],
+] as const;
+
+function ResultSort({sort, onSelect}: {sort:string; onSelect:(value:string)=>void}) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const label = resultSorts.find(([value]) => value === sort)?.[1] ?? resultSorts[0][1];
+  useEffect(() => {
+    const closeOutside = (event:PointerEvent) => {
+      if (menu.current && event.target instanceof Node && !menu.current.contains(event.target)) menu.current.open = false;
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, []);
+  const close = () => {
+    if (!menu.current) return;
+    menu.current.open = false;
+    menu.current.querySelector('summary')?.focus();
+  };
+  return <details ref={menu} className="flight-result-order" onKeyDown={event => {
+    if (event.key === 'Escape' && menu.current?.open) {
+      event.stopPropagation();
+      close();
+    }
+  }}>
+    <summary><span>Sorted by {label.toLowerCase()}</span><ArrowDownUp size={16} aria-hidden="true"/></summary>
+    <div className="flight-result-order-options" role="group" aria-label="Flight sort order">
+      {resultSorts.map(([value, option]) => <button type="button" key={value}
+        aria-pressed={value === sort} onClick={() => {
+          close();
+          if (value !== sort) onSelect(value);
+        }}>
+        <Check size={16} aria-hidden="true"/><span>{option}</span>
+      </button>)}
+    </div>
+  </details>;
 }
+
 function LegView({
   leg,
   expand = false
@@ -28,15 +74,16 @@ function LegView({
 }
 export default function FlightJourney({
   search,
-  onSearch
+  onSearch, onCurrency
 }: {
   search: SearchState;
+  onCurrency: (currency:string) => void;
   onSearch: (s: SearchState) => void;
 }) {
   const [params, setParams] = useSearchParams(),
     [expanded, setExpanded] = useState(''),
-    [more, setMore] = useState(false),
-    [provider, setProvider] = useState('');
+    [more, setMore] = useState(false);
+  const [fareHelp, setFareHelp] = useState<'bags' | 'assistance' | null>(null);
   const [sortInfo, setSortInfo] = useState<'best' | 'cheapest' | null>(null);
   const sortInfoId = useId();
   const source=params.get('source');
@@ -47,12 +94,15 @@ export default function FlightJourney({
     quote = params.get('quote'),
     id = params.get('offer') ?? quote,
     page = Number(params.get('page') ?? 1);
+  const choosingReturn = !!out && !id;
   const q = flightQuery(search),
     round = q.tripType === 'round_trip';
+  const ranked = !id && !out && round && q.sort === 'best' && page === 1;
   const results = useApi<FlightResults>(quote ? null : '/flights/search', {
     ...q,
-    ...(sharedEntry ? {includeFacets:true} : {}),
+    ...(sharedEntry || choosingReturn ? {includeFacets:true} : {}),
     page,
+    ...(ranked ? {pageSize:departurePreviewSize} : {}),
     ...(out ? {
       stage: 'return',
       selectedOutboundId: out
@@ -88,6 +138,7 @@ export default function FlightJourney({
     if (source) p.set('source',source);
     if (keepOutbound && out) p.set('out',out);
     setExpanded('');
+    setMore(false);
     setParams(p);
   };
   const applyFilters = (filters: Filters) => navigateSearch({...search,filters},!!out);
@@ -95,29 +146,36 @@ export default function FlightJourney({
   const error = pinned.error ?? results.error ?? detail.error;
   const stale = !!(!quote && id && results.data && !selected);
   const offers = results.data?.results.items ?? [];
-  const fares = [...(row?.fareOptions ?? [])].sort((a, b) => a.totalPrice.amountMinor - b.totalPrice.amountMinor || a.id.localeCompare(b.id));
   const changeDeparture=()=>update({offer:null,quote:null,out:null,page:null});
   const edit = '/flights?' + paramsFor(search);
   const heading=id?'Review your itinerary':out?'Choose a return flight':search.tripType==='multi_city'?'Choose an itinerary':'Choose a departing flight';
   const travellerCount=Object.values(q.travellers).reduce((a,b)=>a+b,0);
-  const compactResults = !id && !out && search.tripType !== 'multi_city';
+  const compactResults = !id && search.tripType !== 'multi_city';
+  const outbound = choosingReturn ? offers[0]?.legs[0] : undefined;
+  const outboundCarrier = carriers.find(c => c.code === outbound?.segments[0].marketingAirlineCode);
+  const originInfo = useApi<{items: Place[]}>(choosingReturn ? '/places?q=' + encodeURIComponent(search.origin) : null);
+  const originPlace = originInfo.data?.items.find(p => p.id === search.origin);
+  const originCity = useApi<{items: Place[]}>(originPlace?.cityId ? '/places?q=' + encodeURIComponent(originPlace.cityId) : null);
+  const returnDestination = originCity.data?.items.find(p => p.id === originPlace?.cityId)?.name ?? originPlace?.name ?? search.origin;
+  const topReturns = choosingReturn && q.sort === 'best' && page === 1;
+  const otherReturns = topReturns ? offers.slice(1) : offers;
   const showDates=!id&&!out&&search.tripType!=='multi_city';
-  const comparisonTools=showDates&&<><Link to={'/calendar?'+paramsFor(search)}>Change dates</Link>{(['Date grid','Price graph'] as const).map(v=><button key={v} onClick={()=>setTool(v)}>{v}</button>)}</>;
-  const listHeader = sharedEntry && compactResults && offers.length > 0;
+  const comparisonTools=showDates&&<PriceToolButtons onOpen={setTool}/>;
+  const listHeader = (ranked || sharedEntry || choosingReturn) && compactResults && offers.length > 0;
   const lowestLabel = results.data?.minPrice ? 'Lowest ' + money(results.data.minPrice) : 'No flights match this search.';
-  const ranked=sharedEntry&&!out&&round&&q.sort==='best'&&page===1;
   const sortControls=(className?:string)=><div className={className} role="group" aria-label="Sort flights">
     {(['best','cheapest'] as const).map(sort => {
       const label = sort === 'best' ? 'Best' : 'Cheapest';
       const infoTitle = 'About ' + label;
       const panelId = sortInfoId + '-' + sort;
       const infoOpen = sortInfo === sort;
-      const sortButton = <button type="button" className={className ? 'flight-sort-select' : undefined} aria-pressed={q.sort===sort}
+      const selectedTab = sort === 'cheapest' ? q.sort === sort : q.sort !== 'cheapest';
+      const sortButton = <button type="button" className={className ? 'flight-sort-select' : undefined} aria-pressed={selectedTab}
         onClick={() => navigateSearch({...search,sort},!!out)}>
         {label}{className&&sort==='cheapest'&&results.data?.minPrice&&<small>from <strong>{money(results.data.minPrice)}</strong></small>}
       </button>;
       if (!className) return <span key={sort}>{sortButton}</span>;
-      return <div className="flight-sort-option" key={sort} data-selected={q.sort===sort}>
+      return <div className="flight-sort-option" key={sort} data-selected={selectedTab}>
         {sortButton}
         <button type="button" className="flight-sort-info" aria-label={infoTitle} aria-expanded={infoOpen}
           aria-controls={infoOpen ? panelId : undefined} onMouseDown={event => event.stopPropagation()}
@@ -131,51 +189,27 @@ export default function FlightJourney({
     })}
   </div>;
   const renderOffer=(o:Offer)=>{
-    const leg=o.legs[out?1:0], first=leg.segments[0], last=leg.segments[leg.segments.length-1];
-    const carrier=carriers.find(c=>c.code===first.marketingAirlineCode);
+    const leg=o.legs[out?1:0], first=leg.segments[0];
     const pick=()=>update(out||!round?{offer:o.id,quote:null}:{out:leg.id,page:null,quote:null});
     const toggle=()=>setExpanded(expanded===o.id?'':o.id);
     const legs=search.tripType==='multi_city'?o.legs:[leg];
-    if(sharedEntry&&q.tripType!=='multi_city')return <article key={o.id} className="flight-offer flight-result-row" aria-label={first.flightNumber}>
-      <div className="flight-result-main">
-        <span className="flight-carrier-code" aria-hidden="true">
-          {carrier?.logoUrl && <img key={carrier.logoUrl} src={carrier.logoUrl} alt="" width={24} height={24}
-            onError={event=>{event.currentTarget.hidden=true}}/>}
-          <span>{first.marketingAirlineCode}</span>
-        </span>
-        <span className="flight-result-schedule"><strong>{first.departAt.slice(11,16)} – {last.arriveAt.slice(11,16)}</strong>
-          <small>{carrier?.label??first.marketingAirlineCode}</small>
-        </span>
-        <span className="flight-result-route">{duration(leg.durationMinutes)}<small>{first.origin.id} → {last.destination.id}</small></span>
-        <span className="flight-result-stops">{leg.stops===0?'Nonstop':leg.stops===1?'1 stop':leg.stops+' stops'}
-          {leg.stops>0&&<small>{leg.segments.slice(0,-1).map(segment=>segment.destination.id).join(', ')}</small>}
-        </span>
-        <span className="flight-result-price"><strong>{money(o.totalPrice)}</strong><small>{round?'Round trip':'Total fare'}</small></span>
-        <button type="button" className="flight-primary" onClick={pick}>Select flight</button>
-        <button type="button" className="flight-result-disclosure" aria-label="Flight details" title="Flight details" aria-expanded={expanded===o.id} onClick={toggle}><ChevronDown size={19} aria-hidden="true"/></button>
-      </div>
-      {expanded===o.id&&<div className="flight-result-expanded"><LegView leg={leg} expand/></div>}
-    </article>;
+    if(q.tripType!=='multi_city') return <FlightResultCard key={o.id}
+      leg={leg} carriers={carriers} price={o.totalPrice} roundTrip={round} returning={!!out}
+      fare={o} lowest={choosingReturn && o.totalPrice.amountMinor === results.data?.minPrice?.amountMinor}
+      expanded={expanded===o.id} onToggle={toggle} onPick={pick}/>;
     return <article key={o.id} className="flight-offer" aria-label={first.flightNumber}>
       <header>{first.marketingAirlineCode} · {first.flightNumber}</header>
       <div className="flight-offer-body">{legs.map(l=><div key={l.id}><LegView leg={l} expand={expanded===o.id}/></div>)}<strong>{round&&!out?'From ':''}{money(o.totalPrice)}</strong></div>
       <div className="flight-offer-actions"><button aria-expanded={expanded===o.id} onClick={toggle}>Flight details</button><button className="flight-primary" onClick={pick}>Select flight</button></div>
     </article>;
   };
-  return <div className={`flight-journey${sharedEntry?' flight-explore-entry':''}${compactResults?' flight-results-page':''}`}>
-    {compactResults?<header className="flight-result-query" aria-label="Flight search">
+  return <div className={`flight-journey${sharedEntry || choosingReturn?' flight-explore-entry':''}${compactResults?' flight-results-page':''}`}>
+    {id ? null : compactResults?<header className="flight-result-query" aria-label="Flight search">
       <SearchForm compact results key={paramsFor(search).toString()} search={search} onSearch={navigateSearch}/>
       {!sharedEntry&&<Link className="flight-edit-link" to={edit}>Edit search</Link>}
     </header>:<header className="flight-journey-header"><strong>{search.tripType === 'multi_city' ? q.legs.map(l=>l.origin.id+' → '+l.destination.id+' ('+l.departDate+')').join(' · ') : search.origin+' → '+search.destination}</strong><p>{search.depart} {round ? 'to ' + search.returnDate : ''} · {q.cabin} · {travellerCount} travellers</p><Link to={edit}>Edit search</Link></header>}
-    {!compactResults&&<h1>{heading}</h1>}
-    {(out || id) && <button className="flight-secondary" onClick={() => update({
-      offer: null,
-      quote: null,
-      out: id && round ? row?.legs[0].id ?? out : null,
-      page: null
-    })}>{id && round ? 'Change return' : 'Change departure'}</button>}
-    {id && round && exploreEntry && <button className="flight-secondary" onClick={changeDeparture}>Change departure</button>}
-    {!id && (sharedEntry && compactResults ? <FlightFilterBar query={q} groups={options.data} offers={offers} facets={results.data?.facets} apply={applyFilters}/> : <div className="flight-toolbar">
+    {!id&&!compactResults&&<h1>{heading}</h1>}
+    {!id && ((sharedEntry || choosingReturn) && compactResults ? <FlightFilterBar query={q} groups={options.data} offers={offers} facets={results.data?.facets} apply={applyFilters}/> : <div className="flight-toolbar">
       {!compactResults&&sortControls()}
       <AdvancedFlightFilters key={JSON.stringify(q)} query={q} groups={options.data} apply={applyFilters}/>
       {<button aria-pressed={q.filters.maxStops === 0} onClick={() => applyFilters({
@@ -187,9 +221,17 @@ export default function FlightJourney({
           airlineCodes: e.target.value ? [e.target.value] : []
         })}><option value="">All airlines</option>{(q.filters.airlineCodes?.length ?? 0) > 1 && <option value={q.filters.airlineCodes!.join(',')}>{q.filters.airlineCodes!.join(', ')}</option>}{carriers.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}</select></label>
       {!!Object.keys(q.filters).length && <button onClick={() => applyFilters({})}>Clear filters</button>}
-      {!sharedEntry&&comparisonTools}
+      {!sharedEntry&&!ranked&&comparisonTools}
     </div>)}
-    {compactResults&&<>{sortControls('flight-result-sort')}<h1 className={listHeader?'flight-sr-only':undefined}>{heading}</h1></>}
+    {compactResults&&<>{!choosingReturn && sortControls('flight-result-sort')}<h1 className={listHeader?'flight-sr-only':undefined}>{heading}</h1></>}
+    {choosingReturn && <nav className="flight-return-crumb" aria-label="Selected departure">
+      <button type="button" onClick={changeDeparture} aria-label="Change departure">
+        {outboundCarrier?.logoUrl && <img src={outboundCarrier.logoUrl} alt="" width={24} height={24} onError={event => {event.currentTarget.hidden = true;}}/>}
+        {outbound ? outbound.segments[0].origin.id + '–' + outbound.segments[outbound.segments.length - 1].destination.id : search.origin + '–' + search.destination}
+      </button>
+      <ChevronRight size={17} aria-hidden="true"/>
+      <span>Choose return to {returnDestination}</span>
+    </nav>}
     {error || stale ? <div role="alert">{error?.message ?? 'Selected offer is no longer available for this search.'} <button onClick={() => {
         pinned.retry();
         results.retry();
@@ -198,54 +240,56 @@ export default function FlightJourney({
         out: null,
         offer: null,
         page: null
-      }, true)}>Reset selection</button></div> : results.loading || detail.loading || pinned.loading ? <p role="status">Loading flights…</p> : row ? <div className="flight-summary-layout">
-      <section aria-label="Selected flights">
-        {quote && <p className="flight-quote-source">Selected in Explore</p>}
-        <div className="flight-total"><h2>Selected flights</h2><strong data-testid="itinerary-total">{money(row.totalPrice)}</strong></div>
-        <p>Total for all travellers, including simulated taxes.</p>
-        <div className="flight-summary-rows">
-          {row.legs.map((leg, i) => <details className="flight-summary-row" key={leg.id}><summary>
-            <b>{search.tripType==='multi_city'?'Flight '+(i+1):i?'Return':'Departure'} · {leg.segments[0].flightNumber}</b>
-            <small>{leg.segments[0].departAt.slice(0,10)} · {leg.segments[0].origin.id} → {leg.segments[leg.segments.length-1].destination.id}</small>
-          </summary><LegView leg={leg} expand /></details>)}
-        </div>
-      </section>
-      <section className="flight-summary-side" aria-label="Booking options">
-        <h2>Booking options</h2>{!fares.length && <p>No fare options available.</p>}
-        {fares.slice(0,more?undefined:2).map(f=><article className="flight-fare-card" key={f.id}>
-          <div><h3>{f.label}</h3><span>{f.providerLabel}</span></div><strong>{money(f.totalPrice)}</strong>
-          <p>{[f.carryOnIncluded != null && f.carryOnIncluded + ' carry-on', f.checkedBagsIncluded != null && f.checkedBagsIncluded + ' checked bags', f.baggageNote, f.refundable !== undefined && (f.refundable ? 'Refundable' : 'Non-refundable'), f.changeFee && 'Change fee ' + money(f.changeFee), f.termsNote].filter(Boolean).join(' · ')}</p>
-          {!exploreEntry&&<button onClick={()=>setProvider(f.providerLabel)}>Continue</button>}
-        </article>)}
-        {fares.length>2&&<button className="flight-booking-more" aria-expanded={more} onClick={()=>setMore(!more)}>{more?'Hide additional booking options':fares.length-2+' more booking options'}</button>}
-        {exploreEntry&&!!fares.length&&<p className="flight-booking-note">Provider booking links are unavailable in the demo.</p>}
-      </section>
-    </div> : <><p data-testid="minimum" className={listHeader?'flight-sr-only':undefined}>{lowestLabel}</p><div className="flight-list">
+      }, true)}>Reset selection</button></div> : results.loading || detail.loading || pinned.loading ? <p role="status">Loading flights…</p> : row ? <BookingSummary key={row.id} offer={row} search={search} changeDeparture={changeDeparture}
+      changeReturn={()=>update({offer:null,quote:null,out:row.legs[0].id,page:null})}/> : <><p data-testid="minimum" className={listHeader?'flight-sr-only':undefined}>{lowestLabel}</p><div className="flight-list">
       {listHeader&&<header className="flight-results-heading">
-        <h2>{ranked?'Top departing flights':'Departing flights'}</h2>
-        <div><p>Fares include simulated taxes for all travellers.</p>
-          <span>{q.sort==='cheapest'?'Sorted by price':'Sorted by best match'}</span>
+        <div className="flight-results-intro">
+          <h2>{choosingReturn ? topReturns ? 'Top returning flights' : 'Returning flights' : ranked ? 'Top departing flights' : 'Departing flights'}</h2>
+          <p>
+            {(ranked || topReturns) && <span className="flight-results-ranking">
+              Ranked based on price and convenience
+              <Info size={14} role="img" aria-label="Ranking considers airfare and travel convenience" />
+            </span>}
+            Prices include simulated taxes and fees for {travellerCount} {travellerCount===1?'traveller':'travellers'}.
+            {' '}Optional charges and <button type="button" className="flight-results-help-link" onClick={() => setFareHelp('bags')}>bag fees</button> may apply.
+          </p>
+          <p><button type="button" className="flight-results-help-link" onClick={() => setFareHelp('assistance')}>Passenger assistance</button> info.</p>
+          {q.sort==='emissions' && <p>Flights with an emissions estimate appear first. Flights without an estimate are ordered by price.</p>}
         </div>
+        <ResultSort sort={q.sort} onSelect={sort=> { setMore(false); navigateSearch({...search,sort}, choosingReturn); }}/>
       </header>}
       {!listHeader && offers.length > 0 && <p>Prices are totals for all travellers and flights, including simulated taxes.</p>}
-      {ranked&&offers.length>0?<><section className="flight-result-group" aria-label="Top departing flights"><div>{offers.slice(0,3).map(renderOffer)}</div></section>
-        {comparisonTools&&<nav className="flight-result-date-tools" aria-label="Compare travel dates"><span>Compare dates and fares</span><div>{comparisonTools}</div></nav>}
-        {offers.length>3&&<section className="flight-result-group" aria-label="Other departing flights"><h2>Other departing flights</h2><div>{offers.slice(3).map(renderOffer)}</div></section>}
+      {choosingReturn ? <>
+        {topReturns && offers.length > 0 && <section className="flight-result-group" aria-label="Top returning flights"><div>{renderOffer(offers[0])}</div></section>}
+        {otherReturns.length > 0 && <section className="flight-result-group" aria-label={topReturns ? 'Other returning flights' : 'Returning flights'}>
+          {topReturns && <h2>Other returning flights</h2>}
+          <div>{(more ? otherReturns : otherReturns.slice(0, 4)).map(renderOffer)}
+            {otherReturns.length > 4 && <button type="button" className="flight-return-more" aria-expanded={more} onClick={()=>setMore(!more)}>
+              <ChevronDown size={18} aria-hidden="true"/>{more ? 'Show fewer flights' : 'View more flights'}
+            </button>}
+          </div>
+        </section>}
+      </> : ranked&&offers.length>0?<><section className="flight-result-group" aria-label="Top departing flights"><div>{offers.slice(0,topDepartures).map(renderOffer)}</div></section>
+        {comparisonTools&&<FlightPriceTools search={search} onOpen={setTool} />}
+        {results.data && <OtherDepartures key={JSON.stringify(q)} query={q} first={results.data.results} renderOffer={renderOffer}/>}
       </>:<>
         {listHeader
           ? <section className="flight-result-group" aria-label="Departing flights"><div>{offers.map(renderOffer)}</div></section>
           : offers.map(renderOffer)}
-        {sharedEntry&&comparisonTools&&<nav className="flight-result-date-tools" aria-label="Compare travel dates"><span>Compare dates and fares</span><div>{comparisonTools}</div></nav>}
+        {sharedEntry&&comparisonTools&&<FlightPriceTools search={search} onOpen={setTool} />}
       </>}</div>
-      {results.data && results.data.results.total > 20 && <nav aria-label="Flight pages"><button disabled={page <= 1} onClick={() => update({
+      {!ranked && results.data && results.data.results.total > 20 && <nav aria-label="Flight pages"><button disabled={page <= 1} onClick={() => update({
           page: String(page - 1)
         })}>Previous</button><button disabled={page * 20 >= results.data.results.total} onClick={() => update({
           page: String(page + 1)
         })}>Next</button></nav>}</>}
+    {(compactResults || !!row) && <FlightPreferences currency={search.currency} onCurrency={onCurrency}/>}
     {tool && <DateComparison initial={tool} search={search} onClose={() => setTool(null)} onApply={s => {
       setTool(null);
       navigateSearch(s);
     }} />}
-    <Modal open={!!provider} title="Booking provider" onClose={() => setProvider('')}>{provider}. Demo booking ends here.</Modal>
+    <Modal open={fareHelp !== null} title={fareHelp === 'bags' ? 'Bag fees' : 'Passenger assistance'} onClose={() => setFareHelp(null)}>
+      <p>{fareHelp === 'bags' ? 'Open a fare to see its baggage allowance.' : 'Contact the operating airline to arrange passenger assistance.'}</p>
+    </Modal>
   </div>;
 }

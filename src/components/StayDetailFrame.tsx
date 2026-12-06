@@ -1,23 +1,24 @@
-import {useId,type ReactNode} from 'react'
+import {useId,useState,type ReactNode} from 'react'
 import {Link,useNavigate} from 'react-router-dom'
 import {MapPin} from 'lucide-react'
 import MapPanel,{type MapMarker} from './MapPanel'
+import type {StayLocation} from '../services/stays'
 
 type Listing = MapMarker & {image:string;href:string}
-type Props = {label:string;city:string;back:string;items:Listing[];id:string;children:ReactNode}
-export function StayDetailFrame({label,city,back,items,id,children}:Props){
+type Props = {label:string;city:string;back:string;items:Listing[];id:string;children:ReactNode;exploreEntry:boolean}
+export function StayDetailFrame({label,city,back,items,id,children,exploreEntry}:Props){
   const navigate=useNavigate()
-  return <div className="stay-split">
+  return <div className={exploreEntry?'stay-split stay-explore-split':'stay-split'}>
     <aside className="stay-split-list" aria-label={label+' in '+city}>
       <Link className="stay-split-search" to={back}><MapPin size={16}/> {city} <span>Change search</span></Link>
       <h2>{label} in {city}</h2>
-      {items.map(item=><Link key={item.id} to={item.href} aria-current={item.id===id?'page':undefined} className="stay-split-item">
+      {items.map(item=><Link key={item.id} to={item.href} state={{stayBack:back}} aria-current={item.id===id?'page':undefined} className="stay-split-item">
         {item.image&&<img src={item.image} alt=""/>}<span><strong>{item.label}</strong><small>{item.price} / night</small></span>
       </Link>)}
     </aside>
     {children}
     <aside className="stay-split-map" aria-label="Map of nearby listings">
-      <MapPanel markers={items.map(item=>({...item,active:item.id===id}))} onSelect={key=>{const item=items.find(value=>value.id===key);if(item&&key!==id)navigate(item.href)}} />
+      <MapPanel markers={items.map(item=>({...item,active:item.id===id}))} onSelect={key=>{const item=items.find(value=>value.id===key);if(item&&key!==id)navigate(item.href,{state:{stayBack:back}})}} />
     </aside>
   </div>
 }
@@ -44,12 +45,45 @@ export function StayPropertyPage({name,price,action,onAction,children}:{name:str
   return <div className="stay-property-page">
     {children}
     <footer className="stay-property-bar">
-      <strong>{name}</strong><span>{price} / night</span>
+      <strong>{name}</strong>{price&&<span>{price} / night</span>}
       <button className="primary-btn" onClick={onAction}>{action}</button>
     </footer>
   </div>
 }
 
-export function StayLocationMap({marker}:{marker:MapMarker}){
-  return <div className="stay-location-map"><MapPanel markers={[{...marker,active:true}]} variant="rental" /></div>
+const categoryLabels:Record<string,string> = {sight:'Sights',restaurant:'Restaurants',airport:'Airports',transit:'Transit'}
+const categoryLabel=(category:string)=>categoryLabels[category]??category.charAt(0).toUpperCase()+category.slice(1).replace(/_/g,' ')
+const distanceLabel=(value:number)=>value<1000?value+' m':(value/1000).toLocaleString('en',{maximumFractionDigits:1})+' km'
+
+export function StayNearby({marker,location,exploreEntry}:{marker:MapMarker;location:StayLocation|null;exploreEntry:boolean}){
+  const id=useId()
+  const [category,setCategory]=useState('')
+  const nearby=location?.nearby??[]
+  const categories=[...new Set(nearby.map(place=>place.category))]
+  const active=categories.includes(category)?category:categories[0]
+  const places=exploreEntry?nearby.filter(place=>place.category===active):nearby
+  const markers=[{...marker,active:true},...places.flatMap(place=>place.location?[{
+    id:place.id,label:place.name,...place.location,price:place.distanceMeters==null?undefined:distanceLabel(place.distanceMeters)
+  }]:[])]
+  return <section className="stay-nearby">
+    <h3>Nearby places</h3>
+    {location?.neighborhood&&<p>{location.neighborhood}</p>}
+    {location?.summary&&<p>{location.summary}</p>}
+    {location?.score!=null&&<p>{location.score} / 5 location score</p>}
+    <div className="stay-location-map"><MapPanel key={active??'property'} markers={markers} variant="rental" /></div>
+    {!!categories.length&&exploreEntry&&<div className="stay-nearby-tabs" role="tablist" aria-label="Nearby places">
+      {categories.map((option,index)=><button type="button" key={option} role="tab" id={id+'-'+option}
+        aria-controls={id+'-places'} aria-selected={active===option} tabIndex={active===option?0:-1}
+        onClick={()=>setCategory(option)} onKeyDown={event=>{
+          if(event.key!=='ArrowRight'&&event.key!=='ArrowLeft')return
+          event.preventDefault()
+          const next=categories[(index+(event.key==='ArrowRight'?1:categories.length-1))%categories.length]
+          setCategory(next)
+          document.getElementById(id+'-'+next)?.focus()
+        }}>{categoryLabel(option)}</button>)}
+    </div>}
+    {places.length?<ul className="stay-nearby-list" id={id+'-places'} role={exploreEntry?'tabpanel':undefined} aria-labelledby={exploreEntry?id+'-'+active:undefined}>{places.map(place=><li key={place.id}>
+      <span>{place.name}</span>{place.distanceMeters!=null&&<small>{distanceLabel(place.distanceMeters)}</small>}
+    </li>)}</ul>:<p>No nearby place data.</p>}
+  </section>
 }

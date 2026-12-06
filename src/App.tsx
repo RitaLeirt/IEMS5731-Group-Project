@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useNavigate, useLocation } from 'react-router-dom'
+import { FlightLocaleProvider } from './components/FlightPreferences'
 import Header from './components/Header'
 import SideMenu from './components/SideMenu'
 import Modal from './components/Modal'
@@ -48,7 +49,7 @@ function Shell() {
           <Route path="/" element={<Navigate to="/flights" replace />} />
           <Route path="/travel" element={<Navigate to="/flights" replace />} />
           <Route path="/flights" element={<FlightsHome search={search} onSearch={updateSearch} />} />
-          <Route path="/flights/results" element={<FlightJourney onSearch={updateSearch} search={search} />} />
+          <Route path="/flights/results" element={<FlightLocaleProvider><FlightJourney onSearch={updateSearch} search={search} onCurrency={setCurrency}/></FlightLocaleProvider>} />
           <Route path="/calendar" element={<CalendarPage search={search} setSearch={updateSearch} />} />
           <Route path="/explore" element={<Explore />} />
           <Route path="/hotels/:id" element={<HotelDetail />} />

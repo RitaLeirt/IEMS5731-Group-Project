@@ -58,6 +58,7 @@ export function readSearch(params: URLSearchParams): SearchState {
     amountMinor: Number(params.get(k)),
     currency: result.currency
   };
+  if (params.get('lowerEmissionsOnly') === 'true') result.filters.lowerEmissionsOnly = true;
   if (params.has('timeWindows')) {
     try {const windows = JSON.parse(params.get('timeWindows')!); if (Array.isArray(windows)) result.filters.timeWindows = windows.filter(w => w && typeof w === 'object');} catch { /* An unparseable optional window has no usable value. */ }
   }

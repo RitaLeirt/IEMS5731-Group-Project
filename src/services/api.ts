@@ -25,6 +25,7 @@ export type Travellers = {
 export type TimeWindow = {legIndex:number;event:'arrival'|'departure';startMinute:number;endMinute:number};
 export type Filters = {
   connectingAirportIds?:string[];
+  lowerEmissionsOnly?: boolean;
   timeWindows?:TimeWindow[];
   maxStops?: number;
   airlineCodes?: string[];
@@ -46,18 +47,29 @@ export type Segment = {
   departAt: string;
   arriveAt: string;
   aircraft: string | null;
+  operatingAirlineCode?: string | null;
+  cabin?: string;
+  emissionsKg?: number | null;
+  legroomCm?: number;
+  amenityCodes?: string[];
 };
 export type Leg = {
   id: string;
   segments: Segment[];
   durationMinutes: number;
   stops: number;
+  typicalEmissionsKg?: number;
+  emissionsBaseline?: {referenceYear: number; sampleSize: number; source: 'simulated_route_history'};
+  contrailWarmingPotential?: 'low' | 'medium' | 'high';
 };
 export type Offer = {
   id: string;
   legs: Leg[];
   totalPrice: Money;
   bestScore: number;
+  carryOnIncluded?: number | null;
+  checkedBagsIncluded?: number | null;
+  separateTickets?: boolean;
   fareOptions: {
     id: string;
     label: string;
@@ -92,6 +104,7 @@ export type FlightFacets = {
   maxPrice: Money | null;
   maxDurationMinutes: number;
   maxLayoverMinutes: number;
+  hasEmissionsComparison?: boolean;
 };
 export type FlightResults = {
   results: Page<Offer>;
