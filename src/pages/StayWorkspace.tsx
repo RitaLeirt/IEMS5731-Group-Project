@@ -188,7 +188,8 @@ export default function StayWorkspace({
   const nearbyPlaces=detail.locationInfo?.nearby ?? [];
   const nearbyMarkers=kind === 'rental' ? nearbyPlaces.flatMap(p => p.location ? [{id:p.id,lat:p.location.lat,lng:p.location.lng,label:p.name,role:'nearby' as const,category:p.category,distanceMeters:p.distanceMeters ?? undefined}] : []) : [];
   const nearby = <section className="stay-rental-nearby"><h3>Nearby places</h3>{detail.locationInfo?.neighborhood && <p>{detail.locationInfo.neighborhood}</p>}{detail.locationInfo?.summary && <p>{detail.locationInfo.summary}</p>}{nearbyPlaces.length ? <StayLocationMap kind={kind} marker={marker(item)} nearby={nearbyMarkers} /> : null}{nearbyPlaces.length ? <ul className="stay-nearby-list">{nearbyPlaces.map(p => <li key={p.id}>{p.name} · {p.category}{p.distanceMeters != null ? ` · ${p.distanceMeters} m` : ''}</li>)}</ul> : <p>No nearby place data.</p>}</section>;
-  const photos = detail.photos.length ? detail.photos : getStayImages(kind, id, item.name);
+  const trustedPhotos = detail.photos.filter(photo => !photo.url.startsWith('data:image/svg+xml'));
+  const photos = trustedPhotos.length ? trustedPhotos : getStayImages(kind, id, item.name);
   const amenityCodes = item.amenityCodes.filter(code => amenityLabels[code] || code),
     locationLabel = detail.locationInfo?.neighborhood ?? cityLabel,
     propertyType = kind === 'hotel' ? 'Hotel' : (item.propertyType ? item.propertyType.replace(/_/g, ' ') : 'Vacation rental');
