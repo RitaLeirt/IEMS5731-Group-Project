@@ -55,6 +55,8 @@ export type StayDetail = {
       id: string;
       name: string;
       category: string;
+      location?: {lat:number;lng:number} | null;
+      distanceMeters?: number | null;
     }[];
   } | null;
 };

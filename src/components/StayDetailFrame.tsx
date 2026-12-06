@@ -54,7 +54,8 @@ export function StayPropertyPage({name,price,action,onAction,children}:{name:str
   </div>
 }
 
-export function StayLocationMap({marker,kind}:{marker:TravelMapMarker;kind:'hotel'|'rental'}){
+export function StayLocationMap({marker,kind,nearby=[]}:{marker:TravelMapMarker;kind:'hotel'|'rental';nearby?:TravelMapMarker[]}){
+  const property={...marker,price:nearby.length ? undefined : marker.price,role:'property' as const}
   return <div className="stay-location-map"><StayMap key={marker.id} kind={kind} label="Property location map"
-    markers={[marker]} selected={marker.id} location/></div>
+    markers={[property,...nearby]} selected={marker.id} location/></div>
 }

@@ -122,6 +122,8 @@
 .stay-location .map-controls button {width:30px;height:30px}
 .stay-nearby {margin-top:20px;border-top:1px solid #dfe1e8;padding-top:14px}
 .stay-nearby ul {display:grid;gap:6px;padding-left:21px}
+.stay-nearby-list{display:grid;gap:6px;margin:0;padding-left:20px;color:#4d5360}
+.stay-nearby-list li::marker{color:#6b7280}
 @media(max-width:940px){
   .stays-layout.results-layout {grid-template-columns:minmax(0,1fr)}
   .stays-layout .stays-map .map-panel {position:relative;top:0;height:360px}

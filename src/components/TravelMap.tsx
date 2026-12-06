@@ -7,7 +7,16 @@ import Modal from './Modal'
 import './travel-map.css'
 
 export type ViewBounds = {north:number;south:number;west:number;east:number}
-export type TravelMapMarker = {id:string;lat:number;lng:number;label:string;price:string}
+export type TravelMapMarker = {
+  id:string
+  lat:number
+  lng:number
+  label:string
+  price?:string
+  role?:'property'|'nearby'
+  category?:string
+  distanceMeters?:number
+}
 type Props = {
   markers:TravelMapMarker[]
   variant?:'flight'|'hotel'|'rental'
@@ -113,18 +122,21 @@ export default function TravelMap({markers:items,variant='flight',selected='',hi
     if(destination&&origin) L.polyline([[origin.lat,origin.lng],[destination.lat,destination.lng]],{color:'#424c82',weight:2,opacity:.8,dashArray:'6 5',interactive:false}).addTo(group)
     for(const item of items){
       const active=item.id===selected
-      const name=item.label+', '+item.price
+      const isNearby=item.role==='nearby'
+      const name=[item.label,item.category,item.distanceMeters != null ? `${item.distanceMeters} m` : item.price].filter(Boolean).join(', ')
       const label=document.createElement('span')
       label.className='geo-label'+(active?' chosen':'')
       const title=document.createElement('span')
       title.className='geo-city'
       title.textContent=item.label
-      const price=document.createElement('span')
-      price.className='geo-price'
-      price.textContent=item.price
-      label.append(title,price)
+      if(item.price){
+        const price=document.createElement('span')
+        price.className='geo-price'
+        price.textContent=item.price
+        label.append(title,price)
+      }else label.append(title)
       const pin=document.createElement('span')
-      pin.className='geo-pin geo-'+variant+'-pin'+(active?' chosen':'')
+      pin.className='geo-pin geo-'+variant+'-pin'+(isNearby?' geo-nearby-pin':'')+(active?' chosen':'')
       pin.setAttribute('aria-hidden','true')
       const icon=document.createElement('div')
       icon.append(pin,label)

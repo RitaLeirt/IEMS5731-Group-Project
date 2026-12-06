@@ -185,7 +185,9 @@ export default function StayWorkspace({
   const tabs = kind === 'hotel' ? ['Overview', 'Prices', 'Reviews', 'Location', 'About', 'Photos'] : ['Overview', 'Prices', 'Reviews', 'Photos', 'About'];
   const requested = params.get('tab') ?? 'Overview',
     tab = tabs.includes(requested) ? requested : 'Overview';
-  const nearby = <section><h3>Nearby places</h3>{detail.locationInfo?.neighborhood && <p>{detail.locationInfo.neighborhood}</p>}{detail.locationInfo?.summary && <p>{detail.locationInfo.summary}</p>}<StayLocationMap kind={kind} marker={marker(item)} />{detail.locationInfo?.nearby.length ? detail.locationInfo.nearby.map(p => <p key={p.id}>{p.name} · {p.category}</p>) : <p>No nearby place data.</p>}</section>;
+  const nearbyPlaces=detail.locationInfo?.nearby ?? [];
+  const nearbyMarkers=kind === 'rental' ? nearbyPlaces.flatMap(p => p.location ? [{id:p.id,lat:p.location.lat,lng:p.location.lng,label:p.name,role:'nearby' as const,category:p.category,distanceMeters:p.distanceMeters ?? undefined}] : []) : [];
+  const nearby = <section className="stay-rental-nearby"><h3>Nearby places</h3>{detail.locationInfo?.neighborhood && <p>{detail.locationInfo.neighborhood}</p>}{detail.locationInfo?.summary && <p>{detail.locationInfo.summary}</p>}{nearbyPlaces.length ? <StayLocationMap kind={kind} marker={marker(item)} nearby={nearbyMarkers} /> : null}{nearbyPlaces.length ? <ul className="stay-nearby-list">{nearbyPlaces.map(p => <li key={p.id}>{p.name} · {p.category}{p.distanceMeters != null ? ` · ${p.distanceMeters} m` : ''}</li>)}</ul> : <p>No nearby place data.</p>}</section>;
   const photos = detail.photos.length ? detail.photos : getStayImages(kind, id, item.name);
   const amenityCodes = item.amenityCodes.filter(code => amenityLabels[code] || code),
     locationLabel = detail.locationInfo?.neighborhood ?? cityLabel,
