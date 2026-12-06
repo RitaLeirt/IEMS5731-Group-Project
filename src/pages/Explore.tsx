@@ -6,7 +6,7 @@ import ExploreMap, {type MapDestination,type ViewBounds} from '../components/Exp
 import {Link,useSearchParams} from 'react-router-dom'
 import {cabinLabels} from '../services/journey'
 import {money as formatMoney,useApi,dayOffset,type Groups,type Offer,type Page,type Place,type Money} from '../services/api'
-import {paramsFor,readSearch,ref} from '../services/searchState'
+import {defaults,paramsFor,readSearch,ref} from '../services/searchState'
 import type {StaySummary} from '../services/stays'
 import PlaceInput from '../components/PlaceInput'
 import './explore.css'
@@ -488,17 +488,19 @@ export default function Explore({ currency = 'USD', onCurrency, onLanguage, lang
   languageLabel?: string
 }) {
   const [params,setParams]=useSearchParams()
-  const search=readSearch(params),cabin=search.cabin
+  const search=readSearch(params,'explore'),cabin=search.cabin
   function change(values:Record<string,string|null>,keep=false){
     const p=new URLSearchParams(params)
     if(!keep)p.delete('selected')
-    for(const [k,v] of Object.entries(values)){if(v===null||v==='')p.delete(k);else p.set(k,v)}
+    for(const [k,v] of Object.entries(values)){if(v===null||(v===''&&k!=='exploreDestination'))p.delete(k);else p.set(k,v)}
     setParams(p,{replace:!keep})
   }
   const setCabin=(v:Cabin)=>change({cabin:v})
-  const selected=params.get('selected')??'',select=(id:string)=>change({selected:id},true)
+  const selected=params.get('selected')??''
   const browse=!selected
-  const city=params.get('exploreDestination')??'',setCity=(v:string)=>change({exploreDestination:v})
+  const city=params.get('exploreDestination')??(!params.has('origin')&&!params.has('destination')&&browse?defaults.destination:'')
+  const setCity=(v:string)=>change({exploreDestination:v})
+  const select=(id:string)=>change({selected:id,...(id&&city?{exploreDestination:city}:{})},true)
   const f=search.filters
   const filters={stops:f.maxStops?.toString()??'',budget:f.maxPrice?String(f.maxPrice.amountMinor/100):'',maxHours:f.maxDurationMinutes?String(f.maxDurationMinutes/60):'',carryOn:f.minCarryOn??0,airline:f.airlineCodes?.join(',')??'',alliance:f.allianceCodes?.join(',')??''}
   const setFilters=(action:typeof emptyFilters|((p:typeof emptyFilters)=>typeof emptyFilters))=>{
@@ -721,7 +723,7 @@ export default function Explore({ currency = 'USD', onCurrency, onLanguage, lang
   const lowestPreviewFare=Math.min(...previewAmounts)
   const hasDifferentPreviewFares=previewAmounts.some(amount=>amount>lowestPreviewFare)
   const card=detail.data?.item
-  const flightQuery=card?paramsFor({...search,destination:card.place.id,depart:card.departDate,returnDate:card.returnDate,tripType:'round_trip'}):undefined
+  const flightQuery=card?paramsFor({...search,destination:city||card.place.id,depart:card.departDate,returnDate:card.returnDate,tripType:'round_trip'}):undefined
   flightQuery?.set('source','explore')
   const stayParams=new URLSearchParams(flightQuery);if(card){stayParams.set('cityId',card.place.id);stayParams.set('city',card.place.name)}
   const stayQuery='?'+stayParams

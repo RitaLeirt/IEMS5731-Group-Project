@@ -8,7 +8,7 @@ const fields=['children','infantsInSeat','infantsOnLap'];
 const usd=amountMinor=>({currency:'USD',amountMinor});
 const familyDeparture='2027-06-05';
 const familyReturn='2027-06-12';
-const familyDates='depart='+familyDeparture+'&returnDate='+familyReturn;
+const familyDates='origin=PVG&destination=HKG&depart='+familyDeparture+'&returnDate='+familyReturn;
 function samples(t) {
   const path=isolatedDatabase(t),db=new DatabaseSync(path);
   try {

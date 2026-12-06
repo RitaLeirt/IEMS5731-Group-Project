@@ -14,7 +14,7 @@ export async function verifyRoundTrip(t, web, browser) {
     state: 'visible',
     timeout: 10000
   });
-  await page.goto(web.url + '/flights');
+  await page.goto(web.url + '/flights?origin=PVG&destination=HKG');
   await page.getByRole('textbox', {
     name: 'From',
     exact: true

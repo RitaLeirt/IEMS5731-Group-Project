@@ -26,7 +26,7 @@ test('SQLite demo: two adults, empty dates, unavailable database, and retry', as
     name,
     exact: true
   });
-  await page.goto(web.url);
+  await page.goto(web.url + '/flights?origin=PVG&destination=HKG');
   await btn('Travellers').click();
   await btn('Add Adults').click();
   await btn('Done').click();

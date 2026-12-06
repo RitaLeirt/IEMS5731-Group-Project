@@ -75,7 +75,7 @@ export default function StayWorkspace({
     base = kind === 'hotel' ? '/hotels' : '/vacation-rentals';
   const exploreEntry=params.get('source')==='explore';
   const standalone=params.get('view')==='property';
-  const travel = readSearch(params),
+  const travel = readSearch(params, 'stays'),
     explicitCity = params.get('cityId');
   const location = useApi<{
     items: Place[];

@@ -43,7 +43,7 @@ test('Filtered list, date grid and graph use the same server minimum; applying a
     btn,
     log
   } = await setup(t);
-  await page.goto(web.url + '/flights');
+  await page.goto(web.url + '/flights?origin=PVG&destination=HKG');
   await btn('Search').click();
   await btn('Nonstop only').click();
   const waitList = page.waitForResponse(r => r.url().endsWith('/flights/search') && r.request().postDataJSON()?.filters.airlineCodes?.includes('MU'));
@@ -106,7 +106,7 @@ test('Explore list and map share price; new flight and lodging tabs preserve the
     btn,
     log
   } = await setup(t);
-  await page.goto(web.url + '/flights');
+  await page.goto(web.url + '/flights?origin=PVG&destination=HKG');
   await btn('Travellers').click();
   await btn('Add Adults').click();
   await btn('Done').click();

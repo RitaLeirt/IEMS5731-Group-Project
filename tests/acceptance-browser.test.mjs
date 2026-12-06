@@ -1,8 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { visit,api,byButton,displayFare } from './acceptance-support.mjs';
+
+test('The demo defaults to Hong Kong–Pudong and keeps Hong Kong stays',async t=>{
+  const {page,web}=await visit(t,'demo','/');
+  const flights=api(page,'/flights/search');
+  await byButton(page,'Search').click();
+  const flightReply=await flights;
+  const flightData=await flightReply.json();
+  assert.deepEqual(flightReply.request().postDataJSON().legs.map(leg=>[leg.origin.id,leg.destination.id,leg.departDate]),[
+    ['HKG','PVG','2027-01-08'],['PVG','HKG','2027-01-15']
+  ]);
+  assert.ok(flightData.results.total>0);
+  await page.getByText('Lowest '+displayFare(flightData.minPrice),{exact:true}).waitFor();
+
+  const explore=api(page,'/explore/search');
+  await page.goto(web.url+'/explore');
+  const exploreReply=await explore;
+  const request=exploreReply.request().postDataJSON();
+  assert.deepEqual([request.origin.id,request.destination.id,request.dates.mode],['HKG','PVG','flexible']);
+  assert.equal((await exploreReply.json()).items[0].destinationId,'shanghai');
+  await page.getByRole('region',{name:'Destination results'}).getByRole('button',{name:/Shanghai/}).click();
+  const link=page.getByRole('link',{name:'View flights',exact:true});
+  const deepLink=new URL(await link.getAttribute('href'),web.url);
+  assert.deepEqual([deepLink.searchParams.get('origin'),deepLink.searchParams.get('destination')],['HKG','PVG']);
+  await page.goBack();
+  const expanded=api(page,'/explore/search');
+  await page.getByRole('textbox',{name:'Destination',exact:true}).fill('');
+  const expandedReply=await expanded;
+  assert.equal(expandedReply.request().postDataJSON().destination,undefined);
+  assert.ok((await expandedReply.json()).items.length>1);
+
+  for(const [path,kind] of [['/hotels','hotel'],['/vacation-rentals','rental']]){
+    const stays=api(page,'/stays/search');
+    await page.goto(web.url+path);
+    const reply=await stays;
+    const {cityId,checkIn,checkOut,kind:actualKind}=reply.request().postDataJSON();
+    assert.deepEqual([cityId,checkIn,checkOut,actualKind],['hong-kong','2027-01-07','2027-01-14',kind]);
+    assert.ok((await reply.json()).total>0);
+  }
+});
+
 test('A07 graph fixes duration, rejects empty selection, applies the priced pair only',async t=>{
-  const {page}=await visit(t,'demo','/flights/results?adults=2&maxStops=0&airlineCodes=JL&returnDate=2027-01-13');
+  const {page}=await visit(t,'demo','/flights/results?origin=PVG&destination=HKG&adults=2&maxStops=0&airlineCodes=JL&returnDate=2027-01-13');
   await page.getByText('No flights match this search.').waitFor();
   const six=api(page,'/date-prices');
   await byButton(page,'Price graph').click();
@@ -36,7 +76,7 @@ test('A07 graph fixes duration, rejects empty selection, applies the priced pair
   await page.getByText('Lowest '+formatted).waitFor();
 });
 async function explore(t,specific) {
-  const {page,ctx}=await visit(t,'fixture','/explore');
+  const {page,ctx}=await visit(t,'fixture','/explore?origin=PVG');
   const response=api(page,'/detail');
   await page.getByRole('region',{name:'Destination results'}).getByRole('button',{name:/Hong Kong/i}).click();
   const detail=await (await response).json();
@@ -91,7 +131,7 @@ test('A15 multi-city search exposes editable subsequent legs',async t=>{
   assert.ok(await byButton(page,'Add flight').isEnabled());
 });
 test('A01 A05 city and airport resolve differently, and a single flight selects the one-way total',async t=>{
-  const {page,web}=await visit(t,'demo','/flights');
+  const {page,web}=await visit(t,'demo','/flights?origin=PVG&destination=HKG');
   const origin=page.getByRole('textbox',{name:'From',exact:true});
   await origin.fill('Shanghai');
   await page.getByRole('option',{name:/\(shanghai\)/i}).click();

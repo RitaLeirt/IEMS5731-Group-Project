@@ -4,7 +4,7 @@ import { visit, api, byButton, displayFare } from './acceptance-support.mjs';
 import { compareEmissions, legEmissions } from '../shared/flight-emissions.mjs';
 
 test('Returning flights keep the outbound, reveal more fare combinations, and show the final total', async t => {
-  const {page} = await visit(t, 'demo', '/flights/results?source=explore');
+  const {page} = await visit(t, 'demo', '/flights/results?origin=PVG&destination=HKG&source=explore');
   const outbound = page.getByRole('article', {name:'SIM CX 820', exact:true});
   const header = outbound.locator('.flight-result-main');
   const arrow = byButton(outbound, 'Flight details');
@@ -92,7 +92,7 @@ test('Returning flights keep the outbound, reveal more fare combinations, and sh
 });
 
 test('Returning flight search and cards fit a 390px viewport', async t => {
-  const {page} = await visit(t, 'demo', '/flights/results?source=explore&out=sim-leg-HKG-2027-01-07-out');
+  const {page} = await visit(t, 'demo', '/flights/results?origin=PVG&destination=HKG&source=explore&out=sim-leg-HKG-2027-01-07-out');
   await page.setViewportSize({width:390,height:844});
   const recommendation = page.getByRole('region', {name:'Top returning flights'});
   const card = recommendation.getByRole('article');
@@ -116,7 +116,7 @@ test('Returning flight search and cards fit a 390px viewport', async t => {
 });
 
 test('A supplemental departure has diverse returns and only supported emissions comparisons', async t => {
-  const path = '/flights/results?source=explore&out=sim-PVG-HKG-20270107-0';
+  const path = '/flights/results?origin=PVG&destination=HKG&source=explore&out=sim-PVG-HKG-20270107-0';
   const {page} = await visit(t, 'demo', path);
   const recommended = page.getByRole('region', {name:'Top returning flights'});
   const others = page.getByRole('region', {name:'Other returning flights'});
@@ -136,7 +136,7 @@ test('A supplemental departure has diverse returns and only supported emissions 
 });
 
 test('Climate details show computed comparisons, stored history and contrail levels', async t => {
-  const {page} = await visit(t, 'demo', '/flights/results?source=explore&out=sim-leg-HKG-2027-01-07-out');
+  const {page} = await visit(t, 'demo', '/flights/results?origin=PVG&destination=HKG&source=explore&out=sim-leg-HKG-2027-01-07-out');
   const initialSearch = api(page, '/flights/search');
   await page.reload();
   const {results} = await (await initialSearch).json();

@@ -15,12 +15,12 @@ export interface SearchState {
   sort: string;
 }
 export const defaults: SearchState = {
-  origin: 'PVG',
-  destination: 'HKG',
+  origin: 'HKG',
+  destination: 'PVG',
   tripType: 'round_trip',
   cabin: 'economy',
-  depart: '2027-01-07',
-  returnDate: '2027-01-14',
+  depart: '2027-01-08',
+  returnDate: '2027-01-15',
   travellers: single,
   currency: 'USD',
   filters: {},
@@ -31,17 +31,26 @@ export const ref = (id: string): PlaceRef => ({
   id
 });
 const legacyId = (s: string) => s.match(/\(([A-Z0-9]{3})\)$/)?.[1] ?? s;
-export function readSearch(params: URLSearchParams): SearchState {
+const originalDemoRoute = {origin:'PVG', destination:'HKG', depart:'2027-01-07', returnDate:'2027-01-14'};
+export function readSearch(params: URLSearchParams, scope: 'flights' | 'explore' | 'stays' = 'flights'): SearchState {
+  const originParam = params.get('origin');
+  const destinationParam = params.get('destination');
+  const origin = originParam === null ? null : legacyId(originParam);
+  const destination = destinationParam === null ? null : legacyId(destinationParam);
+  const route = scope === 'stays' || origin === originalDemoRoute.origin ||
+      (scope === 'flights' && destination === originalDemoRoute.destination)
+    ? originalDemoRoute : defaults;
   const result: SearchState = {
     ...defaults,
+    ...route,
+    origin: origin ?? route.origin,
+    destination: destination ?? route.destination,
     travellers: {
       ...single
     },
     filters: {} as Filters
   };
-  for (const k of ['origin', 'destination', 'depart', 'returnDate', 'currency', 'sort'] as const) result[k] = params.get(k) ?? defaults[k];
-  result.origin = legacyId(result.origin);
-  result.destination = legacyId(result.destination);
+  for (const k of ['depart', 'returnDate', 'currency', 'sort'] as const) result[k] = params.get(k) ?? result[k];
   result.tripType = params.get('tripType') === 'one_way' ? 'one_way' : 'round_trip';
   if (params.get('tripType') === 'multi_city') {
     result.tripType = 'multi_city';

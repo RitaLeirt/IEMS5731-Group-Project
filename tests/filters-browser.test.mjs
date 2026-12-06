@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {visit,byButton,api,displayFare} from './acceptance-support.mjs';
 test('A16 results apply combined fare, time and carrier filters then clear after refresh',async t=>{
-  const {page}=await visit(t,'demo','/flights/results?adults=2&airlineCodes=MU&maxStops=0');
+  const {page}=await visit(t,'demo','/flights/results?origin=PVG&destination=HKG&adults=2&airlineCodes=MU&maxStops=0');
   const initial=api(page,'/flights/search');
   await page.reload();
   const before=await (await initial).json();

@@ -27,7 +27,7 @@ test('An earlier real search cannot replace a later empty result', async t => {
       await route.fulfill(response).catch(() => {});
     } else await route.fallback();
   });
-  await page.goto(web.url + '/flights');
+  await page.goto(web.url + '/flights?origin=PVG&destination=HKG');
   const btn = n => page.getByRole('button', {
     name: n,
     exact: true
@@ -59,7 +59,7 @@ test('Keyboard places, recommendations, and calendar keep party and currency in 
   });
   const page = await newPage(browser);
   const log = collect(page);
-  await page.goto(web.url + '/flights?currency=CNY');
+  await page.goto(web.url + '/flights?origin=PVG&destination=HKG&currency=CNY');
   const from = page.getByRole('textbox', {
     name: 'From',
     exact: true
