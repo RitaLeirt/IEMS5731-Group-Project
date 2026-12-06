@@ -1,20 +1,18 @@
+import {displayFare} from './acceptance-support.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { start, newContext, newPage } from './web.mjs';
-import { launchBrowser, collect } from './browser-support.mjs';
+import { startBrowser, newContext, newPage } from './web.mjs';
+import { collect } from './browser-support.mjs';
 const ready = async loc => loc.waitFor({
   state: 'visible',
   timeout: 15000
 });
 async function setup(t) {
-  const web = await start({
+  const {web,browser} = await startBrowser(t,{
     port: 0,
     source: 'sqlite',
     profile: 'demo'
   });
-  t.after(() => web.close());
-  const browser = await launchBrowser();
-  t.after(() => browser.close());
   const ctx = await newContext(browser, {
     viewport: {
       width: 1440,
@@ -54,7 +52,7 @@ test('Filtered list, date grid and graph use the same server minimum; applying a
   }).selectOption('MU');
   const listReply = await waitList;
   await ready(page.getByRole('button', {
-    name: 'Select flight'
+    name: 'Flight details'
   }).first());
   const label = await page.getByTestId('minimum').innerText(),
     price = label.replace('Lowest ', '');
@@ -73,21 +71,32 @@ test('Filtered list, date grid and graph use the same server minimum; applying a
     maxStops: 0,
     airlineCodes: ['MU']
   });
-  await page.getByRole('tab', {
-    name: 'Price graph'
-  }).click();
-  await ready(page.getByRole('meter').first());
-  assert.ok((await page.getByRole('meter').count()) > 0);
-  await page.getByRole('tab', {
-    name: 'Date grid'
-  }).click();
-  await btn('2027-01-08 to 2027-01-14, Unavailable').click();
-  await btn('OK').click();
+  const graphReply=page.waitForResponse(r=>r.url().endsWith('/flights/date-prices'));
+  await page.getByRole('tab',{name:'Price graph'}).click();
+  const graphData=await (await graphReply).json();
+  const quoted=graphData.points.filter(p=>p.minPrice);
+  const bars=page.getByRole('group',{name:'Fares by departure date'}).getByRole('button');
+  await bars.first().waitFor();
+  assert.equal(await bars.count(),quoted.length);
+  const sameDay=quoted.find(p=>p.departDate==='2027-01-07');
+  assert.deepEqual(sameDay.minPrice,expected.minPrice);
+  await btn(sameDay.departDate+' '+displayFare(sameDay.minPrice)).click();
+  await page.getByRole('tab',{name:'Dates',exact:true}).click();
+  await cell.waitFor();
+  assert.equal(await page.locator('.flight-fare-missing button').count(),0);
+  await btn('Cancel').click();
+  // A manual date search may be outside inventory even though the comparison only enables quoted dates.
+  await page.getByRole('link',{name:'Edit search'}).click();
+  await page.getByLabel('Return',{exact:true}).fill('2030-01-14');
+  const empty=page.waitForResponse(r=>r.url().endsWith('/flights/search'));
+  await btn('Search').click();
+  const noFare=await empty;
+  assert.equal(noFare.request().postDataJSON().legs[1].departDate,'2030-01-14');
+  assert.deepEqual(noFare.request().postDataJSON().filters,listReply.request().postDataJSON().filters);
+  assert.equal((await noFare.json()).minPrice,null);
   await ready(page.getByText('No flights match this search.'));
-  assert.equal(await page.getByRole('button', {
-    name: 'Select flight'
-  }).count(), 0);
-  assert.ok(log.some(r => r.path === '/flights/search' && r.body.legs[0].departDate === '2027-01-08' && r.body.filters.airlineCodes?.[0] === 'MU'));
+  assert.equal(await page.getByRole('button',{name:'Flight details'}).count(),0);
+  assert.equal(await page.getByText(label,{exact:true}).count(),0);
 });
 test('Explore list and map share price; new flight and lodging tabs preserve the search', async t => {
   const {
@@ -114,6 +123,7 @@ test('Explore list and map share price; new flight and lodging tabs preserve the
   }).check();
   await btn('Close filters').click();
   await btn('Airlines').click();
+  const exploreReply=page.waitForResponse(r=>r.url().endsWith('/explore/search') && r.request().postDataJSON()?.filters?.airlineCodes?.includes('MU'));
   await page.getByRole('checkbox', {
     name: 'China Eastern',
     exact: false
@@ -125,13 +135,24 @@ test('Explore list and map share price; new flight and lodging tabs preserve the
     name: /Hong Kong/i
   });
   await ready(card);
-  assert.match(await card.innerText(), /CN¥2,566.22/);
-  const pin = page.getByRole('button', {
-    name: 'Hong Kong · CN¥2,566.22',
-    exact: true
-  });
+  const payload=await (await exploreReply).json();
+  const choice=payload.items.find(item=>item.place.name==='Hong Kong');
+  const price=displayFare(choice.minPrice);
+  assert.equal(await card.locator('.atlas-fare strong').innerText(),price);
+  // Overview zoom suppresses overlapping labels. Check a visible marker against its own API row.
+  const pin=page.locator('.geo-marker').first();
   await ready(pin);
+  const city=await pin.locator('.geo-city').innerText();
+  const plotted=payload.mapItems.find(row=>row.place.name===city);
+  assert.ok(plotted);
+  assert.equal(await pin.locator('.geo-price').innerText(),displayFare(plotted.minPrice));
+  const pinDetail=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/detail'));
   await pin.click();
+  assert.equal((await (await pinDetail).json()).item.destinationId,plotted.destinationId);
+  await page.goBack();
+  const response=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/detail'));
+  await card.click();
+  const destination=await (await response).json();
   const newtab = async link => {
     const pending = ctx.waitForEvent('page');
     await link.click();
@@ -143,7 +164,7 @@ test('Explore list and map share price; new flight and lodging tabs preserve the
     name: 'View flights'
   }));
   await ready(flights.getByTestId('minimum'));
-  assert.equal(await flights.getByTestId('minimum').innerText(), 'Lowest CN¥2,566.22');
+  assert.equal(await flights.getByTestId('minimum').innerText(), 'Lowest '+price);
   const p = new URL(flights.url()).searchParams;
   for (const [k, v] of Object.entries({
     origin: 'PVG',
@@ -158,22 +179,22 @@ test('Explore list and map share price; new flight and lodging tabs preserve the
   const childLog = collect(flights);
   await flights.reload();
   await ready(flights.getByRole('button', {
-    name: 'Select flight'
+    name: 'Flight details'
   }).first());
   assert.ok(childLog.some(r => r.path === '/flights/search' && r.body.travellers.adults === 2 && r.body.filters.maxStops === 0 && r.body.filters.airlineCodes[0] === 'MU'));
-  await flights.getByRole('button', {
-    name: 'Clear filters',
-    exact: true
-  }).click();
+  await flights.getByRole('button',{name:'All filters',exact:true}).click();
+  await flights.getByRole('button',{name:'Clear all',exact:true}).click();
+  await flights.getByRole('button',{name:'Apply filters',exact:true}).click();
+  await flights.waitForURL(u=>!u.searchParams.has('airlineCodes'));
   await flights.reload();
   await ready(flights.getByRole('button', {
-    name: 'Select flight'
+    name: 'Flight details'
   }).first());
   assert.equal(new URL(flights.url()).searchParams.has('airlineCodes'), false);
-  for (const [link, kind] of [['View 3 hotels', 'hotel'], ['View 3 vacation rentals', 'rental']]) {
+  for (const [suffix,kind] of [['hotels','hotel'],['vacation rentals','rental']]) {
     await page.getByRole('radio', {name:kind === 'hotel' ? 'Hotels' : 'Vacation rentals',exact:true}).check();
     const stays = await newtab(page.getByRole('link', {
-      name: link
+      name: 'View '+destination.stayTotals[kind]+' '+suffix
     }));
     await ready(stays.getByRole('article').first());
     const seen = collect(stays);
@@ -239,7 +260,7 @@ for (const kind of ['hotel', 'rental']) test(kind + ' list and detail use one ID
   await page.getByRole('tab', {
     name: 'Photos'
   }).click();
-  await ready(page.getByRole('button', {name:data.photos[0].alt,exact:true}));
+  await ready(page.getByRole('tabpanel').getByRole('button', {name:'Open '+data.photos[0].alt,exact:true}).first());
   await page.getByRole('tab', {
     name: 'Reviews'
   }).click();
@@ -252,7 +273,7 @@ for (const kind of ['hotel', 'rental']) test(kind + ' list and detail use one ID
   await ready(lowestRate);
   await page.getByLabel('Check-out', {
     exact: true
-  }).fill('2027-01-21');
+  }).fill('2027-01-22');
   await ready(page.getByText('No rates available for these dates and guests.'));
   assert.equal(await page.getByTestId('stay-total').count(), 0);
   await page.getByRole('link', {

@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import PlaceInput from '../components/PlaceInput';
-import MapPanel from '../components/MapPanel';
+import StayMap from '../components/StayMap';
+import StayGallery from '../components/StayGallery';
+import { ArrowLeft, Baby, Bath, BedDouble, Bookmark, ChefHat, Home, MapPin, Share2, Snowflake, Star, Sun, Users, Waves, Wifi } from 'lucide-react';
 import { StayDetailFrame, StayDetailTabs, StayPropertyPage, StayNearby } from '../components/StayDetailFrame';
 import Modal from '../components/Modal';
 import { useApi, money, type Page, type Groups, type Place } from '../services/api';
@@ -9,6 +11,18 @@ import type { StaySummary, StayDetail, StayReview } from '../services/stays';
 import { readSearch } from '../services/searchState';
 import './stays.css';
 type Kind = 'hotel' | 'rental';
+function formatCityName(value: string) {
+  return value.split('-').filter(Boolean).map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+}
+function amenityIcon(code: string) {
+  if (code === 'wifi') return <Wifi size={17} aria-hidden="true" />;
+  if (code === 'air_conditioning') return <Snowflake size={17} aria-hidden="true" />;
+  if (code === 'pool') return <Waves size={17} aria-hidden="true" />;
+  if (code === 'kitchen') return <ChefHat size={17} aria-hidden="true" />;
+  if (code === 'patio_or_deck') return <Sun size={17} aria-hidden="true" />;
+  if (code === 'child_friendly') return <Baby size={17} aria-hidden="true" />;
+  return <Home size={17} aria-hidden="true" />;
+}
 function Reviews({
   id,
   total, initial
@@ -69,7 +83,9 @@ export default function StayWorkspace({
   const place = location.data?.items.find(p => p.id === travel.destination);
   const cityId = explicitCity ?? (place?.kind === 'airport' ? place.cityId : place?.id) ?? '';
   const city = params.get('city') ?? cityId;
+  const cityLabel=formatCityName(city);
   const listPane = useRef<HTMLElement>(null);
+  const [flexible,setFlexible]=useState(false);
   const [saved, setSaved] = useState<string[]>([]),
     [dialog, setDialog] = useState(''),
     [photo, setPhoto] = useState(''),
@@ -181,7 +197,7 @@ export default function StayWorkspace({
           list.retry();
           location.retry();
         }}>Retry</button></p> : list.loading || location.loading ? <p role="status">Loading properties…</p> : <><h2>{city} · {list.data?.total ?? 0} results</h2>{!rows.length && <p>No matching properties.</p>}{rows.map(r => <article key={r.id} className="stay-card" aria-label={r.name}>
-    {r.coverImageUrl?<Link className="stay-image-link" to={href(r,'Overview',kind==='hotel'&&!exploreEntry)}
+    {r.coverImageUrl?<Link className="stay-card-media stay-image-link" to={href(r,'Overview',kind==='hotel'&&!exploreEntry)}
       state={entryState} aria-label={'Photos for '+r.name}><img src={r.coverImageUrl} alt="" /></Link>:<div aria-hidden="true"/>}
     <div className="stay-card-info">
       <h3><Link to={href(r,'Overview',kind==='hotel'&&!exploreEntry)} state={entryState}>{r.name}</Link></h3>
@@ -197,49 +213,56 @@ export default function StayWorkspace({
       <Link to={href(r,kind==='hotel'?'Prices':'Overview')} state={entryState}>{kind==='hotel'?'View prices':'View details'}</Link>
     </div></article>)}
     {list.data && list.data.total > 20 && <nav aria-label="Property pages"><button disabled={query.page <= 1} onClick={() => change('stayPage', String(query.page - 1))}>Previous</button><button disabled={query.page * 20 >= list.data.total} onClick={() => change('stayPage', String(query.page + 1))}>Next</button></nav>}</>}</section>
-    <MapPanel markers={rows.map(marker)} onSelect={key => {
+    <StayMap kind={kind} label={label+' map'} markers={rows.map(marker)} onSelect={key => {
       const s = rows.find(x => x.id === key);
       if (s) navigate(href(s),{state:entryState});
     }} /></div>;
   if (!detail || !item) return <section><Link to={back}>Back to results</Link>{details.error || destinationError ? <p role="alert">{details.error?.message ?? destinationError} <button onClick={() => {location.retry(); details.retry();}}>Retry</button></p> : <p role="status">Loading property…</p>}</section>;
-  const tabs = kind==='hotel'&&!exploreEntry ? ['Overview','Prices','Reviews','Location','About','Photos'] : ['Overview','Prices','Reviews','Photos','About'];
+  const tabs = kind==='hotel' ? ['Overview','Prices','Reviews','Location','About','Photos'] : ['Overview','Prices','Reviews','Photos','About'];
   const requested = params.get('tab') ?? 'Overview',
     tab = tabs.includes(requested) ? requested : 'Overview';
-  const nearby = <StayNearby marker={marker(item)} location={detail.locationInfo} exploreEntry={exploreEntry}/>;
+  const nearby = <StayNearby kind={kind} marker={marker(item)} location={detail.locationInfo} exploreEntry={exploreEntry}/>;
   const photos=detail.photos;
   const photoIndex=photos.findIndex(p=>p.id===photo);
   const currentPhoto=photos[photoIndex];
   const amenityLabels=config.data?.groups.find(group=>group.key==='amenityCodes')?.options??[];
-  const amenities=<ul className="stay-amenities">{item.amenityCodes.map(code=><li key={code}>{amenityLabels.find(option=>option.code===code)?.label??code}</li>)}</ul>;
+  const amenities=<div className="stay-amenities">{item.amenityCodes.map(code=><span className="stay-amenity" key={code}>{amenityIcon(code)}{amenityLabels.find(option=>option.code===code)?.label??code}</span>)}</div>;
   const facts=[
     item.bedrooms!=null&&item.bedrooms+' bedrooms',
     item.bathrooms!=null&&item.bathrooms+' bathrooms',
     item.sleeps!=null&&'Sleeps '+item.sleeps,
     item.hotelClass!=null&&item.hotelClass+'-star hotel'
   ].filter(Boolean);
-  const gallery=(limit?:number)=> <div className="stay-photo-grid">{photos.slice(0,limit).map(p=><button type="button" key={p.id} onClick={()=>setPhoto(p.id)}><img src={p.url} alt={p.alt}/></button>)}</div>;
+  const gallery=(limit?:number)=> <StayGallery photos={limit?photos.slice(0,limit):photos} onOpen={setPhoto} expanded={!limit}/>;
   const booking=(preview=false)=><>
     <div className="stay-search">{dates}</div>
     <h3>Booking options</h3>
     <p>Prices include simulated taxes for {kind==='hotel'?query.rooms+' room(s)':'the entire rental'} and {query.adults+query.children} guest(s).</p>
     <label>Show prices <select value={nightly?'night':'total'} onChange={e=>setNightly(e.target.value==='night')}><option value="night">Nightly price</option><option value="total">Trip total</option></select></label>
     {!detail.rates.length&&<p>No rates available for these dates and guests.</p>}
-    {detail.rates.slice(0,preview?2:undefined).map(r=><article key={r.id} className="stay-offer">
+    {!preview&&<label><input type="checkbox" checked={flexible} onChange={e=>setFlexible(e.target.checked)}/> Flexible cancellation</label>}
+    {!preview&&flexible&&detail.rates.length>0&&!detail.rates.some(rate=>rate.cancellable)&&<p>No flexible rates available.</p>}
+    {detail.rates.filter(rate=>preview||!flexible||rate.cancellable).slice(0,preview?2:undefined).map(r=><article key={r.id} className="stay-offer">
       <div><strong>{r.providerLabel}</strong><p>{[r.cancellable!=null&&(r.cancellable?'Cancellable':'Non-cancellable'),r.cancellationNote,r.feesNote].filter(Boolean).join(' · ')}</p></div>
       <div className={nightly?'stay-offer-amount':'stay-offer-amount stay-offer-total-first'}>
         <span>{money(r.nightlyPrice)} per night</span><span><b data-testid="stay-total">{money(r.totalPrice)}</b> for stay</span>
       </div>
-      {!exploreEntry&&<button onClick={()=>setDialog(r.providerLabel)}>Visit site</button>}
+      {r.bookingUrl ? <a href={r.bookingUrl} target="_blank" rel="noopener noreferrer">Visit site</a> : <small>Booking link unavailable</small>}
     </article>)}
     {preview&&detail.rates.length>2&&<button type="button" onClick={()=>change('tab','Prices')}>View all prices</button>}
-    {exploreEntry&&!!detail.rates.length&&<p className="stay-booking-note">Provider booking links are unavailable in the demo.</p>}
   </>;
-  const content = <article className={`stay-detail${exploreEntry?' stay-explore-detail':''}`} aria-label={item.name}><header className="stay-detail-hero"><Link to={back}>Back to results</Link><h1>{item.name}</h1>
-    {exploreEntry&&!standalone&&<Link to={href(item,tab,true)} target="_blank" rel="noopener">Open in new tab</Link>}
-    <button aria-pressed={saved.includes(id)} onClick={() => toggleSave(id)}>Save</button><button onClick={() => setDialog('Share property')}>Share</button></header>
+  const content = <article className={`stay-detail stay-detail-${kind}`} aria-label={item.name}><header className="stay-detail-header">
+    <div className="stay-detail-header-top"><Link className="stay-back" to={back}><ArrowLeft size={16} aria-hidden="true" /> Back to results</Link><div className="stay-detail-actions">{exploreEntry&&!standalone&&<Link to={href(item,tab,true)} target="_blank" rel="noopener">Open in new tab</Link>}
+      <button type="button" className="stay-icon-button" aria-pressed={saved.includes(id)} onClick={() => toggleSave(id)}><Bookmark size={17} aria-hidden="true" fill={saved.includes(id) ? 'currentColor' : 'none'} /><span>Save</span></button>
+      <button type="button" className="stay-icon-button" onClick={() => setDialog('Share property')}><Share2 size={17} aria-hidden="true" /><span>Share</span></button>
+    </div></div>
+    <div className="stay-detail-title"><span className="stay-type-label">{kind==='hotel'?'Hotel':item.propertyType?.replace(/_/g,' ')??'Vacation rental'}</span><h1>{item.name}</h1>
+      <div className="stay-detail-meta"><span className="stay-rating"><Star size={16} fill="currentColor" aria-hidden="true" /> {item.rating ?? '—'}</span><span>{item.reviewCount ?? '—'} reviews</span><span><MapPin size={15} aria-hidden="true" /> {detail.locationInfo?.neighborhood??cityLabel}</span></div>
+    </div>
+  </header>
+    {tab!=='Photos'&&!!photos.length&&gallery(3)}
     <StayDetailTabs active={tab} tabs={tabs} onSelect={v => change('tab', v)}><section className={`stay-detail-content${exploreEntry&&tab==='Overview'?' stay-overview-content':''}`}>
     {tab==='Overview'&&exploreEntry&&<>
-      {!!photos.length&&<section className="stay-overview-cover" aria-label="Property cover photos">{gallery(3)}</section>}
       <section className="stay-overview-section stay-overview-summary">
         <div>
           <h2>At a glance</h2>
@@ -266,7 +289,7 @@ export default function StayWorkspace({
         <button type="button" onClick={()=>change('tab','About')}>View property details</button>
       </section>
     </>}
-    {tab === 'Overview' && !exploreEntry && <><h2>At a glance</h2><p>{item.amenityCodes.join(' · ')}</p>
+    {tab === 'Overview' && !exploreEntry && <><h2>At a glance</h2>{amenities}
       {kind === 'rental' && <p>{item.sleeps ?? '—'} guests · {item.bedrooms ?? '—'} bedrooms · {item.bathrooms ?? '—'} bathrooms</p>}
       {kind==='rental'&&nearby}<button onClick={()=>change('tab','Prices')}>See rates</button>
     </>}
@@ -281,9 +304,9 @@ export default function StayWorkspace({
       {currentPhoto&&<img key={currentPhoto.id} src={currentPhoto.url} alt={currentPhoto.alt}/>}
     </Modal></article>;
   if (standalone) return <StayPropertyPage name={item.name} price={item.nightlyPrice?money(item.nightlyPrice):''} action="See rates" onAction={() => change('tab', 'Prices')}>{content}</StayPropertyPage>;
-  return <StayDetailFrame label={label} city={city} back={back} items={rows.map(r => ({
+  return <StayDetailFrame kind={kind} label={label} city={cityLabel} back={back} items={rows.map(r => ({
     ...marker(r),
     image: r.coverImageUrl ?? '',
     href: href(r, tab)
-  }))} id={id} exploreEntry={exploreEntry}>{content}</StayDetailFrame>;
+  }))} property={marker(item)}>{content}</StayDetailFrame>;
 }

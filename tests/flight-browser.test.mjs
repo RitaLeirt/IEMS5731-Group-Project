@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { start, newContext, newPage } from './web.mjs';
-import { launchBrowser, collect } from './browser-support.mjs';
+import { startBrowser, newContext, newPage } from './web.mjs';
+import { collect } from './browser-support.mjs';
 export async function verifyRoundTrip(t, web, browser) {
   const context = await newContext(browser);
-  t.after(() => context.close());
   const page = await context.newPage();
   const log = collect(page);
   const button = name => page.getByRole('button', {
@@ -37,14 +36,13 @@ export async function verifyRoundTrip(t, web, browser) {
     name: 'Flight segments'
   }).count(), 1);
   await outbound.getByRole('button', {
-    name: 'Select flight'
+    name: 'Select flight', exact: true
   }).click();
-  const candidates = page.getByRole('button', {
-    name: 'Select flight'
-  });
+  const candidates = page.getByRole('button', { name: 'Flight details' });
   await candidates.nth(1).waitFor();
   assert.equal(await candidates.count(), 2);
   await candidates.nth(1).click();
+  await button('Select flight').click();
   const price = page.getByTestId('itinerary-total');
   await visible(page.getByText('US$360', {
     exact: true
@@ -59,7 +57,6 @@ export async function verifyRoundTrip(t, web, browser) {
     name: 'Choose a return flight'
   }));
   const fresh = await newContext(browser);
-  t.after(() => fresh.close());
   const direct = await fresh.newPage();
   await direct.goto(selected);
   await visible(direct.getByTestId('itinerary-total'));
@@ -97,13 +94,10 @@ export async function verifyRoundTrip(t, web, browser) {
   assert.ok(log.some(r => r.path === '/flights/offers/offer-direct-b' && r.query === '?currency=CNY' && r.status === 200));
 }
 for (const source of ['json', 'sqlite']) test(source + ' fixture: browser selects and restores the complete round-trip offer', async t => {
-  const web = await start({
+  const {web,browser} = await startBrowser(t,{
     port: 0,
     source,
     profile: 'fixture'
   });
-  t.after(() => web.close());
-  const browser = await launchBrowser();
-  t.after(() => browser.close());
   await verifyRoundTrip(t, web, browser);
 });

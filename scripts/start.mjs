@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
-import { createServer as createViteServer } from 'vite';
+import { createServer as createViteServer, loadEnv } from 'vite';
 import { createApi, configuredSource } from '../backend/server.mjs';
 export async function start({
   port = 5173,
@@ -47,6 +47,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   config.profile = arg('profile') ?? (config.source === 'json' ? 'fixture' : config.profile);
   const service = await start({
     ...config,
+    dbPath: config.dbPath ?? loadEnv('development',process.cwd(),'TRAVEL_').TRAVEL_DB,
     port: Number(arg('port') ?? process.env.PORT ?? 5173)
   });
   console.log('Data source: ' + config.source + ' / ' + config.profile);

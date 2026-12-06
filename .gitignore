@@ -7,3 +7,6 @@ playwright-report/
 !.env.example
 *.sqlite-wal
 *.sqlite-shm
+
+/data/integration/.runtime/
+/data/integration/.pack-integration-*/

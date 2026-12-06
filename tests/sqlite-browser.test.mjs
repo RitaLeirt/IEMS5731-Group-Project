@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { start, newPage } from './web.mjs';
+import { startBrowser, newPage } from './web.mjs';
 import { defaultDatabase,prepareDatabase } from '../backend/prepare-db.mjs';
-import { launchBrowser, collect } from './browser-support.mjs';
+import { collect } from './browser-support.mjs';
 test('SQLite demo: two adults, empty dates, unavailable database, and retry', async t => {
   const temp = await mkdtemp(join(tmpdir(), 'travel-db-'));
   t.after(() => rm(temp, {
@@ -14,15 +14,12 @@ test('SQLite demo: two adults, empty dates, unavailable database, and retry', as
   }));
   const dbPath = join(temp, 'travel.sqlite');
   prepareDatabase(defaultDatabase, dbPath);
-  const web = await start({
+  const {web,browser} = await startBrowser(t,{
     source: 'sqlite',
     profile: 'demo',
     dbPath,
     port: 0
   });
-  t.after(() => web.close());
-  const browser = await launchBrowser();
-  t.after(() => browser.close());
   const page = await newPage(browser);
   const log = collect(page);
   const btn = name => page.getByRole('button', {
@@ -34,7 +31,9 @@ test('SQLite demo: two adults, empty dates, unavailable database, and retry', as
   await btn('Add Adults').click();
   await btn('Done').click();
   await btn('Search').click();
+  await btn('Flight details').first().click();
   await btn('Select flight').first().click();
+  await btn('Flight details').first().click();
   await btn('Select flight').first().click();
   const total = page.getByTestId('itinerary-total');
   await total.waitFor();

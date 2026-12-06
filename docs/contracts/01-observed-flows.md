@@ -7,9 +7,15 @@
 | Date grid / Price graph | 两者共用日期组合价格；应用后按新日期重查，保留其他条件；取消不改搜索。价格读取失败也能选择日期。 |
 | 行程 | 展示所选两侧航段、全程总价与模拟价档；展开更多报价不改选择。供应商按钮只显示演示提示。 |
 | Explore | 卡片与地图同源，以同一目的地 ID 打开城市详情，展示 Flights、Stays、When to visit。View flights 传起终点、日期、舱等、人数、币种和兼容筛选；进入住宿传城市、日期及对应旅客。 |
+| Explore · What people ask | 有目的地问答时默认显示 All，所有问题收起。选分类后保留该类问题在 All 中的相对顺序。可以同时展开多条，切换分类后问题收起。展开后可打开来源或 Google 搜索。 |
+| Explore · 页脚与帮助 | 页脚固定链接及 Flights、Stays 的 Learn more 由前端维护。问答没有数据时仍可使用页脚入口。 |
 | Hotels | 列表名称和图片可打开独立详情，View prices 打开同资源的 Prices。页签为 Overview、Prices、Reviews、Location、About、Photos。 |
 | Vacation rentals | View details 默认 Overview，Nearby places 在 Overview；其他页签为 Prices、Reviews、Photos、About。关闭返回同一列表，保留条件、地图及滚动位置。 |
 | 住宿详情 | 直达与列表入口读取同一资源；切页签、照片灯箱或附近地点分类不改变查询。改日期、人数或币种重查并保留页签。关闭灯箱后焦点回触发点。评论支持查看更多，切换主题从第一页开始。 |
 | 设置与异常 | 币种变化重新取价；语言只影响显示。加载、空结果及失败分别呈现；错误时保留查询并可重试。 |
 
 不调用真实预订、支付、账号或价格订阅。独立页面不等于必须有新接口；只有新增跨层输入、数据或业务状态才需要新的约定。
+
+## 航班结果筛选面板
+
+Bags 的托运行李计数和 Connecting airports 的中转时长支持应用及清除。航司、机场和范围上限从全候选聚合读取。复选列表结果较长时在面板内滚动。没有演示数据支持的排放、Basic Economy 区分和独立出票筛选仍标明不可用。

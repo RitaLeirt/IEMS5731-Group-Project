@@ -1,41 +1,36 @@
+import { createHash } from 'node:crypto';
 import { convertMoney, isLocalDate, requireQuery, validateQuery } from './flight-search.mjs';
 
 const dayMs = 86400000;
 const travellerFields = ['adults', 'children', 'infantsInSeat', 'infantsOnLap'];
-const refKey = ({ ref }) => [ref.kind, ref.id];
-
-// Use the same key when writing and reading a snapshot. Presentation and observation dates are separate.
-export function priceHistorySearchKey({ tripType, searchLegs, travellers, cabin, filters }) {
-  const filterKey = {
-    maxStops: filters.maxStops ?? null,
-    maxDurationMinutes: filters.maxDurationMinutes ?? null,
-    minCarryOn: filters.minCarryOn ?? 0,
-  };
-  for (const field of ['airlineCodes', 'allianceCodes', 'connectingAirportIds']) {
-    filterKey[field] = [...new Set(filters[field])].sort();
+// The published snapshot keys observations by the hash of these canonical query criteria.
+export function historyCriteria({tripType,searchLegs,travellers,cabin,filters}) {
+  const criteria = {};
+  for (const name of ['maxStops','maxDurationMinutes','minCarryOn','minCheckedBags','minLayoverMinutes','maxLayoverMinutes','lowerEmissionsOnly']) {
+    const v=filters[name];
+    if (v!=null && (v!==0 || name==='maxStops' || name==='maxLayoverMinutes') && v!==false) criteria[name]=v;
   }
-  for (const field of ['minPrice', 'maxPrice']) {
-    const price = filters[field];
-    filterKey[field] = price ? [price.currency, price.amountMinor] : null;
+  for(const name of ['airlineCodes','allianceCodes','connectingAirportIds']) {
+    if(filters[name]?.length) criteria[name]=[...new Set(filters[name])].sort();
   }
-  filterKey.timeWindows = (filters.timeWindows ?? [])
-    .map(w => [w.legIndex, w.event, w.startMinute, w.endMinute])
-    .sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1], 'en'));
-
-  return JSON.stringify({
-    tripType,
-    legs: searchLegs.map(l => [refKey(l.origin), refKey(l.destination), l.departDate]),
-    travellers: travellerFields.map(field => travellers[field]),
-    cabin,
-    filters: filterKey,
-  });
+  for(const name of ['minPrice','maxPrice']) {
+    if(filters[name]) criteria[name]={amountMinor:filters[name].amountMinor,currency:filters[name].currency};
+  }
+  if(filters.timeWindows?.length) criteria.timeWindows=filters.timeWindows.map(w=>({legIndex:w.legIndex,event:w.event,startMinute:w.startMinute,endMinute:w.endMinute}))
+    .sort((a,b)=>a.legIndex-b.legIndex || a.event.localeCompare(b.event,'en'));
+  const ref = ({ref}) => ({kind:ref.kind,id:ref.id});
+  return JSON.stringify({tripType,legs:searchLegs.map(l=>({origin:ref(l.origin),destination:ref(l.destination),departDate:l.departDate})),
+    travellers:Object.fromEntries(travellerFields.map(k=>[k,travellers[k]])),cabin,filters:criteria});
+}
+export function priceHistorySearchKey(query) {
+  return createHash('sha256').update(historyCriteria(query)).digest('hex');
 }
 
 function hasTable(db, name) {
   return Boolean(db?.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?").get(name));
 }
 
-export function readPriceHistory({ search, observedFrom, observedTo }, { db, places, profile }) {
+export function readPriceHistory({ search, observedFrom, observedTo }, { db, places, profile, exchangeRates }) {
   const query = validateQuery(search, places);
   requireQuery(['one_way', 'round_trip'].includes(query.tripType), 'search.tripType', 'Price history requires a one-way or round-trip search.');
   requireQuery(query.stage === 'outbound', 'search.stage', 'Price history requires an outbound search.');
@@ -52,7 +47,7 @@ export function readPriceHistory({ search, observedFrom, observedTo }, { db, pla
   return {
     points: rows.map(row => ({
       observedOn: row.observed_on,
-      minPrice: convertMoney({ amountMinor: row.amount_minor, currency: row.currency }, query.currency),
+      minPrice: convertMoney({ amountMinor: row.amount_minor, currency: row.currency }, query.currency, exchangeRates),
       isSimulated: true,
     })),
   };

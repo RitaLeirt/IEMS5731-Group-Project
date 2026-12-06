@@ -52,12 +52,13 @@ export function readSearch(params: URLSearchParams): SearchState {
   }
   result.cabin = (params.get('cabin') ?? 'economy') as Cabin;
   for (const k of Object.keys(single) as (keyof Travellers)[]) result.travellers[k] = Number(params.get(k) ?? single[k]);
-  for (const k of ['maxStops', 'minCarryOn', 'maxDurationMinutes'] as const) if (params.has(k)) result.filters[k] = Number(params.get(k));
+  for (const k of ['maxStops', 'minCarryOn', 'minCheckedBags', 'minLayoverMinutes', 'maxLayoverMinutes', 'maxDurationMinutes'] as const) if (params.has(k)) result.filters[k] = Number(params.get(k));
   for (const k of ['airlineCodes', 'allianceCodes','connectingAirportIds'] as const) if (params.get(k)) result.filters[k] = params.get(k)!.split(',');
   for (const k of ['minPrice', 'maxPrice'] as const) if (params.has(k)) result.filters[k] = {
     amountMinor: Number(params.get(k)),
     currency: result.currency
   };
+  if (params.get('lowerEmissionsOnly') === 'true') result.filters.lowerEmissionsOnly = true;
   if (params.has('timeWindows')) {
     try {const windows = JSON.parse(params.get('timeWindows')!); if (Array.isArray(windows)) result.filters.timeWindows = windows.filter(w => w && typeof w === 'object');} catch { /* An unparseable optional window has no usable value. */ }
   }

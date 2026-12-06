@@ -2,6 +2,9 @@
 WITH topics(position, category_code, suffix) AS (
   VALUES (1, 'getting_around', 'airport'), (2, 'getting_around', 'transport'),
          (3, 'trip_planning', 'visit')
+), destination_airports AS (
+  SELECT destination_id, group_concat(iata_code, ', ' ORDER BY iata_code) AS codes
+  FROM airports GROUP BY destination_id
 )
 INSERT OR IGNORE INTO destination_faqs (id, destination_id, position, category_code, question, answer)
 SELECT 'demo-faq:' || d.destination_id || ':' || t.suffix, d.destination_id, t.position, t.category_code,
@@ -11,11 +14,12 @@ SELECT 'demo-faq:' || d.destination_id || ':' || t.suffix, d.destination_id, t.p
     ELSE 'What should I check before choosing dates for ' || d.name_en || '?'
   END,
   CASE t.suffix
-    WHEN 'airport' THEN 'Check the airport code on your booking, then compare the route to your accommodation in ' || d.name_en || ' for your arrival time. Check late-night service if you land after regular transit hours.'
+    WHEN 'airport' THEN COALESCE('This demo lists ' || a.codes || ' for ' || d.name_en || '. ', '') ||
+      'Check the airport code on your booking, then compare the route to your stay for your arrival time. Check late-night service if you land after regular transit hours.'
     WHEN 'transport' THEN 'Look up two or three places you want to see in ' || d.name_en || ' and compare travel times from your accommodation before booking. Check local transit fares and last departures for the evening.'
     ELSE 'Use When to visit for the demo’s month-by-month overview of ' || d.name_en || '. Check current events, public holidays and opening hours before you book.'
   END
-FROM destinations d CROSS JOIN topics t
+FROM destinations d CROSS JOIN topics t LEFT JOIN destination_airports a ON a.destination_id=d.destination_id
 WHERE d.continent_code='AS';
 
 CREATE TEMP TABLE explore_faq_copy (

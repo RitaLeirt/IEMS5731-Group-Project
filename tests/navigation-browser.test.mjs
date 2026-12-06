@@ -1,16 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { start, newPage, upstream } from './web.mjs';
-import { launchBrowser, collect } from './browser-support.mjs';
+import { startBrowser, newPage, upstream } from './web.mjs';
+import { collect } from './browser-support.mjs';
 test('An earlier real search cannot replace a later empty result', async t => {
-  const web = await start({
+  const {web,browser} = await startBrowser(t,{
     port: 0,
     source: 'sqlite',
     profile: 'fixture'
   });
-  t.after(() => web.close());
-  const browser = await launchBrowser();
-  t.after(() => browser.close());
   const page = await newPage(browser);
   const log = collect(page);
   let held = false,
@@ -49,20 +46,17 @@ test('An earlier real search cannot replace a later empty result', async t => {
   release();
   await page.waitForLoadState('networkidle');
   assert.equal(await page.getByRole('button', {
-    name: 'Select flight'
+    name: 'Flight details'
   }).count(), 0);
   assert.equal(await page.getByTestId('minimum').innerText(), 'No flights match this search.');
   assert.ok(log.some(r => r.path === '/flights/search' && r.body.legs[0].departDate === '2027-01-08' && r.status === 200));
 });
 test('Keyboard places, recommendations, and calendar keep party and currency in the submitted query', async t => {
-  const web = await start({
+  const {web,browser} = await startBrowser(t,{
     port: 0,
     source: 'sqlite',
     profile: 'demo'
   });
-  t.after(() => web.close());
-  const browser = await launchBrowser();
-  t.after(() => browser.close());
   const page = await newPage(browser);
   const log = collect(page);
   await page.goto(web.url + '/flights?currency=CNY');
@@ -86,21 +80,22 @@ test('Keyboard places, recommendations, and calendar keep party and currency in 
     return u.pathname.endsWith('/flight-recommendations') && JSON.parse(u.searchParams.get('travellers') ?? '{}').adults === 2;
   });
   await btn('Add Adults').click();
+  await btn('Done').click();
   const recommendations = (await (await response).json()).items;
   assert.ok(recommendations.length);
-  await btn('Done').click();
   const first = recommendations[0];
   await page.getByRole('region', {
     name: /Popular routes/
   }).getByRole('button').first().click();
   await page.getByRole('button', {
-    name: 'Select flight'
+    name: 'Flight details'
   }).first().waitFor();
   const actual = log.filter(r => r.path === '/flights/search').at(-1).body;
   assert.deepEqual([actual.legs[0].destination.id, actual.legs[0].departDate, actual.travellers.adults, actual.currency], [first.destination.id, first.departDate, 2, 'CNY']);
-  await page.getByRole('link', {
-    name: 'Change dates'
-  }).click();
+  assert.equal(await page.getByRole('link',{name:'Change dates'}).count(),0);
+  const calendar = new URL(page.url());
+  calendar.pathname = '/calendar';
+  await page.goto(calendar.href);
   await page.getByRole('heading', {
     name: 'Choose travel dates'
   }).waitFor();
@@ -109,7 +104,7 @@ test('Keyboard places, recommendations, and calendar keep party and currency in 
   await btn('Reset').click();
   await btn('Apply dates').click();
   await page.getByRole('button', {
-    name: 'Select flight'
+    name: 'Flight details'
   }).first().waitFor();
   assert.equal(new URL(page.url()).searchParams.get('adults'), '2');
 });

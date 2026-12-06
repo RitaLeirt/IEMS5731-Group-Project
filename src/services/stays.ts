@@ -54,6 +54,7 @@ export type StayDetail = {
   rates: {
     id: string;
     providerLabel: string;
+    bookingUrl?: string;
     cancellable:boolean|null;
     cancellationNote?:string;
     feesNote?:string;

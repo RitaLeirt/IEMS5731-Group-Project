@@ -1,5 +1,0 @@
-passenger_type,fare_factor,occupies_seat,is_simulated
-adult,1.0,1,1
-child,0.75,1,1
-infant_seat,0.75,1,1
-infant_lap,0.1,0,1

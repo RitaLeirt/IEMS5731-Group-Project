@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 export type Money = {
   amountMinor: number;
   currency: string;
@@ -25,11 +25,15 @@ export type Travellers = {
 export type TimeWindow = {legIndex:number;event:'arrival'|'departure';startMinute:number;endMinute:number};
 export type Filters = {
   connectingAirportIds?:string[];
+  lowerEmissionsOnly?: boolean;
   timeWindows?:TimeWindow[];
   maxStops?: number;
   airlineCodes?: string[];
   allianceCodes?: string[];
   minCarryOn?: number;
+  minCheckedBags?: number;
+  minLayoverMinutes?: number;
+  maxLayoverMinutes?: number;
   maxPrice?: Money;
   minPrice?: Money;
   maxDurationMinutes?: number;
@@ -43,18 +47,29 @@ export type Segment = {
   departAt: string;
   arriveAt: string;
   aircraft: string | null;
+  operatingAirlineCode?: string | null;
+  cabin?: string;
+  emissionsKg?: number | null;
+  legroomCm?: number;
+  amenityCodes?: string[];
 };
 export type Leg = {
   id: string;
   segments: Segment[];
   durationMinutes: number;
   stops: number;
+  typicalEmissionsKg?: number;
+  emissionsBaseline?: {referenceYear: number; sampleSize: number; source: 'simulated_route_history'};
+  contrailWarmingPotential?: 'low' | 'medium' | 'high';
 };
 export type Offer = {
   id: string;
   legs: Leg[];
   totalPrice: Money;
   bestScore: number;
+  carryOnIncluded?: number | null;
+  checkedBagsIncluded?: number | null;
+  separateTickets?: boolean;
   fareOptions: {
     id: string;
     label: string;
@@ -83,9 +98,18 @@ export type FlightQuery = {
   filters: Filters;
   sort: string;
 };
+export type FlightFacets = {
+  airlines: { code: string; label: string; logoUrl?: string }[];
+  connectingAirports: { code: string; label: string }[];
+  maxPrice: Money | null;
+  maxDurationMinutes: number;
+  maxLayoverMinutes: number;
+  hasEmissionsComparison?: boolean;
+};
 export type FlightResults = {
   results: Page<Offer>;
   minPrice: Money | null;
+  facets?: FlightFacets;
 };
 export const single: Travellers = {
   adults: 1,
@@ -119,37 +143,64 @@ export async function request<T>(path: string, body?: unknown, signal?: AbortSig
   if (!res.ok) throw new ApiError(res.status, data.error?.code ?? 'HTTP_ERROR', data.error?.message ?? 'HTTP ' + res.status);
   return data;
 }
-export function useApi<T>(path: string | null, body?: unknown) {
+const exploreSessionCache = 'explore-search-cache-v1';
+type ExploreSessionEntry = { key: string; expires: number; data: unknown };
+function readExploreSession(): ExploreSessionEntry[] {
+  try {
+    const entries = JSON.parse(sessionStorage.getItem(exploreSessionCache) ?? '[]');
+    return Array.isArray(entries) ? entries.filter(entry=>entry && entry.expires>Date.now()) : [];
+  } catch {
+    return [];
+  }
+}
+function rememberExploreSearch(key:string,data:unknown) {
+  try {
+    const recent=readExploreSession().filter(row=>row.key!==key).slice(0,5);
+    const encoded=JSON.stringify([{key,data,expires:Date.now()+120000},...recent]);
+    if (encoded.length<=512000) sessionStorage.setItem(exploreSessionCache,encoded);
+  } catch {
+    // Storage is optional. Display the network response even if storage is full or disabled.
+  }
+}
+export function useApi<T>(path: string | null, body?: unknown, retainKey?: string) {
   const encoded = JSON.stringify(body);
   const key = JSON.stringify([path, encoded]);
+  const canRestore = path==='/explore/search';
+  const restored = useMemo(()=>canRestore
+    ? readExploreSession().find(row=>row.key===key)?.data as T | undefined
+    : undefined,[canRestore,key]);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{
     key: string;
     attempt: number;
+    retainKey?: string;
     data?: T;
     error?: Error;
   }>();
   useEffect(() => {
     if (!path) return;
     const controller = new AbortController();
-    request<T>(path, encoded === undefined ? undefined : JSON.parse(encoded), controller.signal).then(data => {
-      if (!controller.signal.aborted) setState({
-        key,
-        attempt,
-        data
-      });
-    }).catch(error => {
-      if (!controller.signal.aborted) setState({
-        key,
-        attempt,
-        error
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      request<T>(path, encoded === undefined ? undefined : JSON.parse(encoded), controller.signal).then(data => {
+        if (controller.signal.aborted) return;
+        if (canRestore) rememberExploreSearch(key,data);
+        setState({key,attempt,retainKey,data});
+      }).catch(error => {
+        if (!controller.signal.aborted) setState(previous=>({
+          key,
+          attempt,
+          retainKey,
+          data: retainKey!==undefined && previous?.retainKey===retainKey ? previous.data : undefined,
+          error
+        }));
       });
     });
     return () => controller.abort();
-  }, [key, path, encoded, attempt]);
+  }, [key, path, encoded, attempt, retainKey, canRestore]);
   const current = state?.key === key && state.attempt === attempt ? state : undefined;
   return {
-    data: current?.data,
+    data: current?.data ?? (path && retainKey!==undefined && state?.retainKey===retainKey ? state.data : undefined) ?? restored,
     error: current?.error,
     loading: !!path && !current,
     retry: () => setAttempt(n => n + 1)
@@ -162,6 +213,7 @@ export type Groups = {
     options: {
       code: string;
       label: string;
+      logoUrl?: string;
     }[];
   }[];
 };

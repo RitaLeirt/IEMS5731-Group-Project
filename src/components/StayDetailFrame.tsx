@@ -1,14 +1,17 @@
+import type {StayLocation} from '../services/stays'
 import {useId,useState,type ReactNode} from 'react'
 import {Link,useNavigate} from 'react-router-dom'
 import {MapPin} from 'lucide-react'
-import MapPanel,{type MapMarker} from './MapPanel'
-import type {StayLocation} from '../services/stays'
+import StayMap from './StayMap'
+import type {TravelMapMarker} from './TravelMap'
 
-type Listing = MapMarker & {image:string;href:string}
-type Props = {label:string;city:string;back:string;items:Listing[];id:string;children:ReactNode;exploreEntry:boolean}
-export function StayDetailFrame({label,city,back,items,id,children,exploreEntry}:Props){
+type Listing = TravelMapMarker & {image:string;href:string}
+type Props = {kind:'hotel'|'rental';label:string;city:string;back:string;items:Listing[];property:TravelMapMarker;children:ReactNode}
+export function StayDetailFrame({kind,label,city,back,items,property,children}:Props){
   const navigate=useNavigate()
-  return <div className={exploreEntry?'stay-split stay-explore-split':'stay-split'}>
+  const id=property.id
+  const markers=items.some(item=>item.id===id)?items:[...items,property]
+  return <div className="stay-split">
     <aside className="stay-split-list" aria-label={label+' in '+city}>
       <Link className="stay-split-search" to={back}><MapPin size={16}/> {city} <span>Change search</span></Link>
       <h2>{label} in {city}</h2>
@@ -18,7 +21,8 @@ export function StayDetailFrame({label,city,back,items,id,children,exploreEntry}
     </aside>
     {children}
     <aside className="stay-split-map" aria-label="Map of nearby listings">
-      <MapPanel markers={items.map(item=>({...item,active:item.id===id}))} onSelect={key=>{const item=items.find(value=>value.id===key);if(item&&key!==id)navigate(item.href,{state:{stayBack:back}})}} />
+      <StayMap key={city} kind={kind} label={label+' map'} markers={markers} selected={id}
+        onSelect={key=>{const item=items.find(value=>value.id===key);if(item&&key!==id)navigate(item.href,{state:{stayBack:back}})}} />
     </aside>
   </div>
 }
@@ -51,26 +55,32 @@ export function StayPropertyPage({name,price,action,onAction,children}:{name:str
   </div>
 }
 
+export function StayLocationMap({marker,kind,nearby=[]}:{marker:TravelMapMarker;kind:'hotel'|'rental';nearby?:TravelMapMarker[]}){
+  const property={...marker,price:nearby.length ? undefined : marker.price,role:'property' as const}
+  return <div className="stay-location-map"><StayMap key={marker.id} kind={kind} label="Property location map"
+    markers={[property,...nearby]} selected={marker.id} location/></div>
+}
+
 const categoryLabels:Record<string,string> = {sight:'Sights',restaurant:'Restaurants',airport:'Airports',transit:'Transit'}
 const categoryLabel=(category:string)=>categoryLabels[category]??category.charAt(0).toUpperCase()+category.slice(1).replace(/_/g,' ')
 const distanceLabel=(value:number)=>value<1000?value+' m':(value/1000).toLocaleString('en',{maximumFractionDigits:1})+' km'
 
-export function StayNearby({marker,location,exploreEntry}:{marker:MapMarker;location:StayLocation|null;exploreEntry:boolean}){
+export function StayNearby({marker,kind,location,exploreEntry}:{kind:'hotel'|'rental';marker:TravelMapMarker;location:StayLocation|null;exploreEntry:boolean}){
   const id=useId()
   const [category,setCategory]=useState('')
   const nearby=location?.nearby??[]
   const categories=[...new Set(nearby.map(place=>place.category))]
   const active=categories.includes(category)?category:categories[0]
   const places=exploreEntry?nearby.filter(place=>place.category===active):nearby
-  const markers=[{...marker,active:true},...places.flatMap(place=>place.location?[{
-    id:place.id,label:place.name,...place.location,price:place.distanceMeters==null?undefined:distanceLabel(place.distanceMeters)
-  }]:[])]
+  const markers=places.flatMap(place=>place.location?[{
+    id:place.id,label:place.name,...place.location,role:'nearby' as const,category:place.category,distanceMeters:place.distanceMeters??undefined,price:place.distanceMeters==null?undefined:distanceLabel(place.distanceMeters)
+  }]:[])
   return <section className="stay-nearby">
     <h3>Nearby places</h3>
     {location?.neighborhood&&<p>{location.neighborhood}</p>}
     {location?.summary&&<p>{location.summary}</p>}
     {location?.score!=null&&<p>{location.score} / 5 location score</p>}
-    <div className="stay-location-map"><MapPanel key={active??'property'} markers={markers} variant="rental" /></div>
+    <StayLocationMap kind={kind} marker={marker} nearby={markers}/>
     {!!categories.length&&exploreEntry&&<div className="stay-nearby-tabs" role="tablist" aria-label="Nearby places">
       {categories.map((option,index)=><button type="button" key={option} role="tab" id={id+'-'+option}
         aria-controls={id+'-places'} aria-selected={active===option} tabIndex={active===option?0:-1}

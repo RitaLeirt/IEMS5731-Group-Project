@@ -1,0 +1,62 @@
+.flight-emissions-amount { display: block; color: var(--travel-text); white-space: nowrap; }
+.flight-climate-inline { display: flex; align-items: center; gap: 4px; }
+.flight-climate-inline .flight-emissions-comparison { margin: 0; }
+.flight-emissions-comparison[data-level=lower] { padding: 2px 5px; border-radius: 4px; background: #eaf5ee; color: #176443; }
+.flight-climate-trigger, .flight-climate-panel header button {
+  display: inline-grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  flex: 0 0 auto;
+  background: transparent;
+  color: #626d7c;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  cursor: pointer;
+}
+.flight-climate-trigger { position: relative; z-index: 1; }
+.flight-climate-trigger:hover, .flight-climate-panel header button:hover { background: #edf0f3; }
+.flight-climate-trigger:focus-visible, .flight-climate-panel header button:focus-visible {
+  outline: 2px solid var(--travel-accent);
+  outline-offset: 2px;
+}
+
+.flight-climate-panel {
+  position: fixed;
+  inset: 12px auto auto 12px;
+  z-index: 1100;
+  width: min(410px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid #dbe2eb;
+  border-radius: 14px;
+  background: #fff;
+  color: #1f2a3b;
+  box-shadow: 0 8px 26px #182a442e;
+}
+.flight-climate-panel header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
+.flight-climate-panel h2 { font-size: 19px; margin: 0; }
+.flight-climate-panel dl { margin: 0; }
+.flight-climate-metric {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 9px;
+  background: #f0f4f8;
+}
+.flight-climate-metric dd { margin: 0; text-align: end; }
+.flight-climate-metric dd > span { display: block; margin-top: 2px; font-size: 12px; }
+.flight-climate-metric dd[data-level=lower], .flight-climate-metric dd[data-level=low] { color: #176443; }
+.flight-climate-metric dd[data-level=higher], .flight-climate-metric dd[data-level=high] { color: #a52429; }
+.flight-climate-metric dd .flight-climate-dots { display: flex; justify-content: flex-end; gap: 4px; margin: 5px 0 0; }
+.flight-climate-dots i { width: 8px; height: 8px; border-radius: 50%; background: #cbd4df; }
+.flight-climate-dots i[data-active=true] { background: currentColor; }
+.flight-climate-explanation { margin: 9px 0 14px; color: #4d5a69; font-size: 13px; }
+.flight-climate-panel footer { border-top: 1px solid #e1e7ef; padding-top: 10px; display: grid; gap: 6px; }
+.flight-climate-panel footer small { color: #4d5a69; }
+.flight-climate-panel footer a { display: inline-flex; align-items: center; gap: 5px; color: var(--travel-accent, #185d99); font-size: 13px; }

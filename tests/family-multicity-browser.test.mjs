@@ -46,9 +46,11 @@ test('A14 extra dates, three family combinations, whole-party fare terms and cur
   const {page,web}=await visit(t,'demo','/explore?'+familyDates,path);
   for(const [i,k] of fields.entries()) {
     await page.goto(web.url+'/explore?'+familyDates);
-    await byButton(page,'1 traveller').click();
+    await page.getByRole('button',{name:'1',exact:true}).click();
     const response=page.waitForResponse(r=>r.url().endsWith('/explore/search')&&r.request().postDataJSON().travellers[k]===1);
-    await page.getByLabel(['Children','Infants in seat','Infants on lap'][i],{exact:true}).fill('1');
+    const party=page.getByRole('group',{name:'Travellers'});
+    await byButton(party,['Add children','Add infants in seat','Add infants on lap'][i]).click();
+    await byButton(party,'Done').click();
     const reply=await response;
     assert.equal((await reply.json()).items.find(c=>c.destinationId==='hong-kong').minPrice.amountMinor,42600+i*1000);
     await page.getByRole('region',{name:'Destination results'}).getByRole('button',{name:/Hong Kong/}).waitFor();
@@ -57,10 +59,18 @@ test('A14 extra dates, three family combinations, whole-party fare terms and cur
   await byButton(page,'Travellers').click();await byButton(page,'Add Children (Aged 2–11)').click();await byButton(page,'Done').click();
   const results=api(page,'/flights/search');await byButton(page,'Search').click();
   assert.equal((await (await results).json()).minPrice.amountMinor,42600);
-  await byButton(page,'Select flight').click();await byButton(page,'Select flight').click();
+  await byButton(page,'Flight details').click();await byButton(page,'Select flight').click();
+  await byButton(page,'Flight details').click();await byButton(page,'Select flight').click();
   await page.getByText('Test condition 1',{exact:false}).waitFor();
-  assert.equal(await page.getByText(/Test condition 3/).count(),0);
-  await byButton(page,'1 more booking options').click();await page.getByText(/Refundable · Change fee US\$12 · Test condition 3/).waitFor();
+  const provider=page.locator('.booking-provider').filter({has:page.getByText('Air desk 3',{exact:true})});
+  const terms=provider.getByText('Test condition 3',{exact:true});
+  await terms.waitFor();
+  await provider.locator('summary').click();
+  assert.equal(await terms.isVisible(),false);
+  await provider.locator('summary').click();
+  await terms.waitFor();
+  await provider.getByText('Refundable',{exact:true}).waitFor();
+  await provider.getByText('Change fee US$12',{exact:true}).waitFor();
   await byButton(page,'US$').click();await byButton(page,'Chinese Yuan CNY').click();
   await page.getByText(/Change fee CN¥86.40/).first().waitFor();
   assert.equal(await page.getByTestId('itinerary-total').innerText(),'CN¥3,067.20');
