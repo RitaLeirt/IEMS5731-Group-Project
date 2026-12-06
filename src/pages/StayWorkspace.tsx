@@ -219,7 +219,7 @@ export default function StayWorkspace({
   if (params.get('view') === 'property') return <StayPropertyPage name={item.name} price={money(item.nightlyPrice)} action="See rates" onAction={() => change('tab', 'Prices')}>{content}</StayPropertyPage>;
   return <StayDetailFrame kind={kind} label={label} city={cityLabel} back={back} items={rows.map(r => ({
     ...marker(r),
-    image: r.coverImageUrl ?? '',
+    image: getStayCoverImage(kind, r.id, r.name, r.coverImageUrl),
     href: href(r, tab)
   }))} property={marker(item)}>{content}</StayDetailFrame>;
 }
