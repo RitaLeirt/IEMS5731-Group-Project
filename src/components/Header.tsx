@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { Grid3X3, Menu, Moon, User } from 'lucide-react'
 
+
 import {navigationQuery} from '../services/searchState'
 
 interface Props {
@@ -36,28 +37,43 @@ export default function Header({ currency, onCurrency }: Props) {
   const bookingParams = new URLSearchParams(search)
   const booking = pathname === '/flights/results' && (bookingParams.has('offer') || bookingParams.has('quote'))
   const exploreBrowse = pathname === '/explore' && !new URLSearchParams(search).get('selected')
+  const hotelResults = pathname === '/hotels'
 
   return (
-    <header className={exploreBrowse ? 'app-header explore-browse-header' : 'app-header'}>
+    <header className={exploreBrowse ? 'app-header explore-browse-header' : hotelResults ? 'app-header google-hotels-header' : 'app-header'}>
       <button type="button" className="icon-btn" aria-label="Main menu" aria-disabled="true"><Menu size={20} aria-hidden="true" /></button>
-      <Link to="/explore" className="brand" aria-label="FlightDemo home">Flight<b>Demo</b></Link>
+      {hotelResults ? (
+        <Link to="/explore" className="google-wordmark" aria-label="Google home"><span>G</span><span>o</span><span>o</span><span>g</span><span>l</span><span>e</span></Link>
+      ) : (
+        <Link to="/explore" className="brand" aria-label="FlightDemo home">Flight<b>Demo</b></Link>
+      )}
       {booking ? <nav className="booking-breadcrumb" aria-label="Flight navigation"><Link to={'/flights?'+navigationQuery(search,'/flights')}>Flights</Link><span aria-hidden="true"> / </span>Itinerary</nav> : <nav className="main-nav">
         {nav.map((item) => {
           const active = pathname.startsWith(item.to)
           const query = navigationQuery(search,item.to)
           const target = item.to === '/flights' ? '/flights/results?' + (query ? query + '&' : '') + 'source=flights' : item.to + '?' + query
+          const label = hotelResults && item.to === '/vacation-rentals' ? 'Holiday rentals' : item.label
           return (
             <Link key={item.to} to={target} className={`nav-pill ${active ? 'active' : ''}`} aria-current={active ? 'page' : undefined}>
-              <svg viewBox="0 -960 960 960" width="20" height="20" fill="currentColor" aria-hidden="true"><path d={item.d} /></svg> <span>{item.label}</span>
+              <svg viewBox="0 -960 960 960" width="20" height="20" fill="currentColor" aria-hidden="true"><path d={item.d} /></svg> <span>{label}</span>
             </Link>
           )
         })}
       </nav>}
       <div className="header-actions">
-        <button className="icon-btn" disabled title="Appearance unavailable in the course demo" aria-label="Change appearance"><Moon size={20} /></button>
-        <button className="text-btn" onClick={onCurrency}>{currency}</button>
-        <button className="icon-btn" disabled aria-label="Google apps"><Grid3X3 size={20} /></button>
-        <button className="avatar" disabled aria-label="Account"><User size={18} /></button>
+        {hotelResults ? (
+          <>
+            <button className="icon-btn" disabled aria-label="Google apps"><Grid3X3 size={20} /></button>
+            <button className="hotel-google-avatar" disabled aria-label="Account"><User size={18} /></button>
+          </>
+        ) : (
+          <>
+            <button className="icon-btn" disabled title="Appearance unavailable in the course demo" aria-label="Change appearance"><Moon size={20} /></button>
+            <button className="text-btn" onClick={onCurrency}>{currency}</button>
+            <button className="icon-btn" disabled aria-label="Google apps"><Grid3X3 size={20} /></button>
+            <button className="avatar" disabled aria-label="Account"><User size={18} /></button>
+          </>
+        )}
       </div>
     </header>
   )

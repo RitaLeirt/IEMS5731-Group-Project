@@ -1,2 +1,5 @@
-import StayWorkspace from './StayWorkspace'
-export default function Hotels(){return <StayWorkspace kind="hotel"/>}
+import HotelResults from './HotelResults'
+
+export default function Hotels() {
+  return <HotelResults />
+}
