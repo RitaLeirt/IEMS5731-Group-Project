@@ -1,14 +1,21 @@
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync, linkSync, mkdirSync, rmSync, existsSync, statSync } from 'node:fs';
+import { constants, copyFileSync, readFileSync, linkSync, mkdirSync, rmSync, existsSync, statSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join,dirname,resolve } from 'node:path';
-import { fileURLToPath,pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
-export const archive = fileURLToPath(new URL('../data/explore/v3/data/explore.sqlite',import.meta.url));
+import { restoreRelease } from '../scripts/database-release.mjs';
+
+export const defaultDatabase = await restoreRelease();
 const schema = readFileSync(new URL('../data/integration/stay-inventory.sql',import.meta.url),'utf8');
 export function prepareDatabase(source,destination) {
   mkdirSync(dirname(destination),{recursive:true});
+  if (source === defaultDatabase) {
+    // The verified release cache is immutable; test copies can use native file copying.
+    copyFileSync(source,destination,constants.COPYFILE_EXCL);
+    return;
+  }
   const staging = join(dirname(destination),'prep-'+randomUUID()+'.tmp');
   try {
     const original = new DatabaseSync(source,{readOnly:true});
@@ -23,7 +30,7 @@ export function prepareDatabase(source,destination) {
   } finally {rmSync(staging,{force:true});}
 }
 const snapshots = new Map();
-export function defaultSnapshot(source=archive) {
+export function defaultSnapshot(source=defaultDatabase) {
   const stat = statSync(source,{bigint:true});
   const wal=statSync(source+'-wal',{bigint:true,throwIfNoEntry:false});
   const stamp = [stat.ino,stat.size,stat.ctimeNs,stat.mtimeNs,wal?.size,wal?.mtimeNs].join(':');
@@ -41,6 +48,6 @@ export function defaultSnapshot(source=archive) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (!process.argv[2]) throw new Error('Usage: node backend/prepare-db.mjs NEW_DATABASE [SOURCE_DATABASE]');
-  prepareDatabase(process.argv[3] ?? archive,resolve(process.argv[2]));
+  prepareDatabase(process.argv[3] ?? defaultDatabase,resolve(process.argv[2]));
   console.log('Prepared '+resolve(process.argv[2]));
 }

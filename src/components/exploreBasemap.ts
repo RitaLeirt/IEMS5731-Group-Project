@@ -1,5 +1,5 @@
 import L from 'leaflet'
-import {exploreTerrainStyle,landColor,worldOverviewUrl} from './exploreTerrainStyle'
+import {exploreTerrainStyle,landColor,worldOverview} from './exploreTerrainStyle'
 
 const naturalEarth='<a href="https://www.naturalearthdata.com/about/terms-of-use/">Natural Earth</a>'
 const onlineCredits='© <a href="https://www.maptoolkit.com/copyright/">Maptoolkit</a> © <a href="https://www.openstreetmap.org/copyright">Openstreetmap</a> · <a href="https://mapterhorn.com/attribution/">Elevation sources</a>'
@@ -27,30 +27,19 @@ export function mountExploreBasemap(map:L.Map){
   const overviewPane=map.createPane('exploreOverview')
   overviewPane.style.zIndex='190'
   overviewPane.style.pointerEvents='none'
-  const fallback=L.geoJSON(undefined,{
+  const fallback=L.geoJSON(worldOverview,{
     pane:'exploreOverview',interactive:false,attribution:naturalEarth,
     style:{color:'#65776e',weight:0.65,opacity:0.74,fillColor:landColor,fillOpacity:1}
   }).addTo(map)
   map.attributionControl.setPrefix(false)
-  void fetch(worldOverviewUrl,{signal:abort.signal})
-    .then(response=>{
-      if(!response.ok) throw Error('World overview unavailable')
-      return response.json()
-    })
-    .then(geojson=>{
-      if(!abort.signal.aborted) fallback.addData(geojson)
-    })
-    .catch(()=>{
-      if(!abort.signal.aborted && container.dataset.basemap!=='terrain') container.dataset.basemap='unavailable'
-    })
 
   // Keep the overview visible until the first real vector features arrive.
-  let vector:L.MaplibreGL|undefined
+  let vector:ReturnType<NonNullable<typeof import('virtual:explore-terrain-renderer').maplibreGL>>|undefined
   let logo:L.Control|undefined
   let contextLoss:(event:Event)=>void
-  if(import.meta.env.VITE_EXPLORE_BASEMAP!=='overview' && document.createElement('canvas').getContext('webgl2')){
-    void import('@maplibre/maplibre-gl-leaflet').then(({maplibreGL})=>{
-      if(abort.signal.aborted) return
+  if(import.meta.env.VITE_EXPLORE_BASEMAP!=='overview'){
+    void import('virtual:explore-terrain-renderer').then(({maplibreGL})=>{
+      if(abort.signal.aborted || !maplibreGL || !document.createElement('canvas').getContext('webgl2')) return
       vector=maplibreGL({
         style:exploreTerrainStyle,
         interactive:false,

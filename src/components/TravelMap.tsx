@@ -7,11 +7,21 @@ import Modal from './Modal'
 import './travel-map.css'
 
 export type ViewBounds = {north:number;south:number;west:number;east:number}
-export type TravelMapMarker = {id:string;lat:number;lng:number;label:string;price:string}
+export type TravelMapMarker = {
+  id:string
+  lat:number
+  lng:number
+  label:string
+  price?:string
+  role?:'property'|'nearby'
+  category?:string
+  distanceMeters?:number
+}
 type Props = {
   markers:TravelMapMarker[]
   variant?:'flight'|'hotel'|'rental'
   selected?:string
+  focusSelected?:boolean
   highlighted?:string
   origin?:{lat:number;lng:number;label:string}
   onSelect?:(id:string)=>void
@@ -30,26 +40,47 @@ function fitHome(map:L.Map,properties:TravelMapMarker[]){
   }else map.fitBounds(region)
 }
 
-function arrangePriceLabels(map:L.Map,markers:Map<string,L.Marker>,selected:string){
+function arrangePriceLabels(map:L.Map,markers:Map<string,L.Marker>,selected:string,focusSelected:boolean){
   const viewport=map.getContainer().getBoundingClientRect()
   const occupied:DOMRect[]=[]
   const prioritized=[...markers].sort(([first],[second])=>Number(second===selected)-Number(first===selected))
+  const pins=new Map<string,DOMRect>()
+  // Keep each pointer target reachable, even when coordinates project to the same pixel.
+  for(const [id,marker] of prioritized){
+    const el=marker.getElement()
+    if(!el) continue
+    const anchor=map.latLngToContainerPoint(marker.getLatLng())
+    let dx=0,dy=0,index=0
+    while([...pins.values()].some(pin=>Math.abs(pin.x-(anchor.x+dx))<22 && Math.abs(pin.y-(anchor.y+dy))<22)){
+      index++
+      const radius=16*Math.sqrt(index)
+      dx=Math.round(radius*Math.cos(index*2.4))
+      dy=Math.round(radius*Math.sin(index*2.4))
+    }
+    el.style.marginLeft=(dx-10)+'px'
+    el.style.marginTop=(dy-10)+'px'
+    pins.set(id,new DOMRect(anchor.x+dx,anchor.y+dy,20,20))
+  }
   for(const [id,marker] of prioritized){
     const wrapper=marker.getElement()
     const label=wrapper?.querySelector('.geo-label')
-    if(!label) continue
+    if(!label || !wrapper) continue
     const rect=label.getBoundingClientRect()
     const outside=rect.left<viewport.left+8||rect.right>viewport.right-8||
       rect.top<viewport.top+8||rect.bottom>viewport.bottom-8
+    const coversPin=[...pins].some(([other,p])=>other!==id &&
+      rect.left<viewport.left+p.x+11 && rect.right>viewport.left+p.x-11 &&
+      rect.top<viewport.top+p.y+11 && rect.bottom>viewport.top+p.y-11)
     const overlaps=occupied.some(prior=>rect.left<prior.right+6&&rect.right>prior.left-6&&
       rect.top<prior.bottom+8&&rect.bottom>prior.top-8)
-    const compact=id!==selected&&(outside||overlaps)
-    wrapper?.classList.toggle('geo-marker-compact',compact)
-    if(!compact) occupied.push(rect)
+    const keepSelected=focusSelected&&id===selected
+    const compact=outside||(!keepSelected&&(coversPin||overlaps))
+    wrapper.classList.toggle('geo-marker-compact',compact)
+    if(!compact)occupied.push(rect)
   }
 }
 
-export default function TravelMap({markers:items,variant='flight',selected='',highlighted='',origin,
+export default function TravelMap({markers:items,variant='flight',selected='',focusSelected=false,highlighted='',origin,
   onSelect,onHighlight,onBounds,showShortcuts,sizeControl}:Props){
   const box=useRef<HTMLDivElement>(null)
   const map=useRef<L.Map|null>(null)
@@ -57,8 +88,9 @@ export default function TravelMap({markers:items,variant='flight',selected='',hi
   const fittedProperties=useRef(false)
   const [zoomLimits,setZoomLimits]=useState({canZoomIn:false,canZoomOut:false})
   const [shortcutsOpen,setShortcutsOpen]=useState(false)
-  const actions=useRef({onSelect,onBounds,onHighlight,items})
-  actions.current={onSelect,onBounds,onHighlight,items}
+  const focusedProperty=focusSelected?items.find(item=>item.id===selected):undefined
+  const actions=useRef({onSelect,onBounds,onHighlight,items,focusedProperty})
+  actions.current={onSelect,onBounds,onHighlight,items,focusedProperty}
   const fitProperties=variant!=='flight'
   const hasProperties=fitProperties&&items.length>0
   useEffect(()=>{
@@ -88,6 +120,8 @@ export default function TravelMap({markers:items,variant='flight',selected='',hi
       const properties=fitProperties?actions.current.items:[]
       fittedProperties.current=properties.length>0
       fitHome(m,properties)
+      const property=actions.current.focusedProperty
+      if(property)m.panTo([property.lat,property.lng],{animate:false})
       disposeBasemap=mountExploreBasemap(m)
       reportZoom()
     }
@@ -102,6 +136,14 @@ export default function TravelMap({markers:items,variant='flight',selected='',hi
     fittedProperties.current=true
     fitHome(m,actions.current.items)
   },[hasProperties])
+  const focusLat=focusedProperty?.lat
+  const focusLng=focusedProperty?.lng
+  useEffect(()=>{
+    const m=map.current
+    if(m&&focusLat!==undefined&&focusLng!==undefined&&box.current?.clientWidth){
+      m.panTo([focusLat,focusLng],{animate:false})
+    }
+  },[focusLat,focusLng])
   const interactive=!!onSelect
   useEffect(()=>{
     const m=map.current
@@ -113,18 +155,21 @@ export default function TravelMap({markers:items,variant='flight',selected='',hi
     if(destination&&origin) L.polyline([[origin.lat,origin.lng],[destination.lat,destination.lng]],{color:'#424c82',weight:2,opacity:.8,dashArray:'6 5',interactive:false}).addTo(group)
     for(const item of items){
       const active=item.id===selected
-      const name=item.label+', '+item.price
+      const isNearby=item.role==='nearby'
+      const name=[item.label,item.category,item.distanceMeters != null ? `${item.distanceMeters} m` : item.price].filter(Boolean).join(', ')
       const label=document.createElement('span')
       label.className='geo-label'+(active?' chosen':'')
       const title=document.createElement('span')
       title.className='geo-city'
       title.textContent=item.label
-      const price=document.createElement('span')
-      price.className='geo-price'
-      price.textContent=item.price
-      label.append(title,price)
+      if(item.price){
+        const price=document.createElement('span')
+        price.className='geo-price'
+        price.textContent=item.price
+        label.append(title,price)
+      }else label.append(title)
       const pin=document.createElement('span')
-      pin.className='geo-pin geo-'+variant+'-pin'+(active?' chosen':'')
+      pin.className='geo-pin geo-'+variant+'-pin'+(isNearby?' geo-nearby-pin':'')+(active?' chosen':'')
       pin.setAttribute('aria-hidden','true')
       const icon=document.createElement('div')
       icon.append(pin,label)
@@ -144,7 +189,7 @@ export default function TravelMap({markers:items,variant='flight',selected='',hi
     let frame=0
     const layout=()=>{
       cancelAnimationFrame(frame)
-      frame=requestAnimationFrame(()=>arrangePriceLabels(m,markers.current,selected))
+      frame=requestAnimationFrame(()=>arrangePriceLabels(m,markers.current,selected,focusSelected))
     }
     m.on('moveend resize',layout)
     layout()
@@ -154,7 +199,7 @@ export default function TravelMap({markers:items,variant='flight',selected='',hi
       markers.current.clear()
       group.remove()
     }
-  },[items,selected,origin,variant,interactive])
+  },[items,selected,focusSelected,origin,variant,interactive])
   useEffect(()=>{
     for(const [id,marker] of markers.current){
       marker.getElement()?.classList.toggle('geo-highlighted',id===highlighted)
@@ -163,7 +208,7 @@ export default function TravelMap({markers:items,variant='flight',selected='',hi
   },[highlighted,selected,items,origin,variant,interactive])
   const sizeLabel=sizeControl?.expanded?'View smaller map':'View larger map'
   return <>
-    <div className="geo-map" aria-label="Interactive map" ref={box}/>
+    <div className={focusSelected?'geo-map geo-property-focus':'geo-map'} aria-label="Interactive map" ref={box}/>
     {showShortcuts && <>
       <button type="button" className="geo-shortcuts" onClick={()=>setShortcutsOpen(true)}>Keyboard shortcuts</button>
       <Modal open={shortcutsOpen} title="Map keyboard shortcuts" onClose={()=>setShortcutsOpen(false)}>
@@ -179,8 +224,11 @@ export default function TravelMap({markers:items,variant='flight',selected='',hi
       {sizeControl.expanded?<Minimize size={18} aria-hidden/>:<Maximize size={18} aria-hidden/>}
     </button>}
     <div className="geo-toolbar" role="group" aria-label="Map navigation">
-      <button type="button" className="geo-reset" aria-label="Reset map view" title="Reset map view" onClick={()=>{
-        if(map.current)fitHome(map.current,fitProperties?items:[])
+      <button type="button" className="geo-reset" aria-label="Recenter" title="Recenter" onClick={()=>{
+        if(map.current){
+          fitHome(map.current,fitProperties?items:[])
+          if(focusedProperty)map.current.panTo([focusedProperty.lat,focusedProperty.lng],{animate:false})
+        }
       }}>
         <Focus size={19} aria-hidden />
       </button>

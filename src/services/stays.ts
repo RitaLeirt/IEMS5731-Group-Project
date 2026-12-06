@@ -9,15 +9,6 @@ export type StaySummary = {
     lng: number;
   };
   coverImageUrl: string | null;
-  previewPhoto?: {
-    url: string;
-    sourceUrl: string;
-    author: string;
-    licenseUrl: string;
-    licenseName: string;
-    alt: string;
-    isIllustrative: boolean;
-  } | null;
   rating: number | null;
   reviewCount: number | null;
   nightlyPrice: Money | null;
@@ -36,9 +27,23 @@ export type StayReview = {
   sourceLabel: string;
   topics: string[];
 };
+export type StayLocation = {
+  neighborhood: string | null;
+  summary: string | null;
+  score: number | null;
+  nearby: {
+    id: string;
+    name: string;
+    category: string;
+    location: StaySummary['location'] | null;
+    distanceMeters: number | null;
+  }[];
+};
 export type StayDetail = {
   item: StaySummary;
   description: string | null;
+  contact?: { address: string; phone?: string; sourceUrl: string };
+  directionsUrl?: string;
   photos: {
     id: string;
     url: string;
@@ -52,19 +57,13 @@ export type StayDetail = {
   rates: {
     id: string;
     providerLabel: string;
+    providerLogoUrl?: string;
+    bookingUrl?: string;
     cancellable:boolean|null;
     cancellationNote?:string;
     feesNote?:string;
     nightlyPrice: Money;
     totalPrice: Money;
   }[];
-  locationInfo: {
-    neighborhood: string | null;
-    summary: string | null;
-    nearby: {
-      id: string;
-      name: string;
-      category: string;
-    }[];
-  } | null;
+  locationInfo: StayLocation | null;
 };

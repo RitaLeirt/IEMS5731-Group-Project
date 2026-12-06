@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { FlightSearchError, requireQuery, isLocalDate, validateCurrency, convertMoney } from './flight-search.mjs';
-import { hasTable, httpsUrl } from './explore-supplement.mjs';
+import { withBookingLinks } from './explore-detail-data.mjs';
+const hotelContacts = JSON.parse(readFileSync(new URL('../data/integration/hotel-contacts.json', import.meta.url), 'utf8'));
+
 export function paginate(items, q, defaultSize = 20) {
   const page = q.page ?? 1,
     pageSize = q.pageSize ?? defaultSize;
@@ -34,24 +37,18 @@ export function stayReviews(db,id,q,topicCode) {
     ORDER BY position,id`).all(id,topicCode,topicCode);
   return paginate(rows.map(({topics,visitedOn,languageCode,...review})=>({...review,topics:JSON.parse(topics),...(visitedOn && {visitedOn}),...(languageCode && {languageCode})})),q,5);
 }
-function stayRates(db,cityId,checkIn,checkOut,rooms,guests,nights,currency,stayId) {
+function stayRates(db,cityId,checkIn,checkOut,rooms,guests,nights,currency,exchangeRates) {
   const rates = new Map();
   if (!db) return rates;
-  const includeLinks=stayId !== undefined && hasTable(db,'stay_rate_booking_links');
-  const join=includeLinks ? `LEFT JOIN stay_rate_booking_links b ON b.rate_id=r.id
-    AND b.stay_id=r.stay_id AND b.provider_label=r.provider_label
-    AND b.check_in=r.check_in AND b.check_out=r.check_out` : '';
-  const rows = db.prepare(`SELECT r.* ${includeLinks ? ',b.booking_url' : ''} FROM integration_stay_rates r
-    JOIN stays s ON s.stay_id=r.stay_id ${join}
-    WHERE s.destination_id=? AND r.check_in=? AND r.check_out=? AND r.max_rooms>=? AND r.max_guests*?>=?
-    AND (? IS NULL OR r.stay_id=?)`).all(cityId,checkIn,checkOut,rooms,rooms,guests,stayId ?? null,stayId ?? null);
+  const rows = db.prepare(`SELECT r.* FROM integration_stay_rates r
+    WHERE r.stay_id IN (SELECT stay_id FROM stays WHERE destination_id=?)
+      AND check_in=? AND check_out=? AND max_rooms>=? AND max_guests*?>=?`).all(cityId,checkIn,checkOut,rooms,rooms,guests);
   for (const r of rows) {
-    const totalPrice=convertMoney({amountMinor:r.nightly_amount_minor*nights*rooms,currency:r.currency},currency);
-    const bookingUrl=httpsUrl(r.booking_url);
+    const totalPrice=convertMoney({amountMinor:r.nightly_amount_minor*nights*rooms,currency:r.currency},currency,exchangeRates);
     const rate={id:r.id,providerLabel:r.provider_label,totalPrice,nightlyPrice:{currency,amountMinor:Math.round(totalPrice.amountMinor/nights)},
       cancellable:r.cancellable==null ? null : Boolean(r.cancellable),
       ...(r.fees_note && {feesNote:r.fees_note}), ...(r.provider_logo_url && {providerLogoUrl:r.provider_logo_url}),
-      ...(r.cancellation_note && {cancellationNote:r.cancellation_note}), ...(bookingUrl && {bookingUrl})};
+      ...(r.cancellation_note && {cancellationNote:r.cancellation_note})};
     if (!rates.has(r.stay_id)) rates.set(r.stay_id,[]);
     rates.get(r.stay_id).push(rate);
   }
@@ -82,31 +79,28 @@ export function staySearch(q, store, id) {
   const within = boundsCheck(q.bounds),
     nights = (Date.parse(checkOut) - Date.parse(checkIn)) / 86400000;
   const db = store.profile === 'demo' ? store.db : null;
-  const hasRules = Boolean(db?.prepare("SELECT 1 FROM sqlite_master WHERE name='integration_stay_rules'").get());
   const city = store.places.find(p => p.id === cityId && p.kind === 'city');
   requireQuery(city,'cityId','Unknown destination. Select a city from the suggestions.');
-  const rates = stayRates(db,cityId,checkIn,checkOut,rooms,adults+children,nights,currency,id);
-  const hasPreviews=hasTable(db,'explore_stay_photos') && hasTable(db,'hotel_photo_assets');
-  const assetColumns=hasPreviews ? `,h.asset_path AS demo_cover,h.source_url,h.author,h.license_url,
-    h.license_name,h.alt AS demo_alt,h.is_illustrative` : '';
-  const assetJoin=hasPreviews ? `LEFT JOIN explore_stay_photos x USING(stay_id)
-    LEFT JOIN hotel_photo_assets h USING(photo_id)` : '';
+  const rates = stayRates(db,cityId,checkIn,checkOut,rooms,adults+children,nights,currency,store.exchangeRates);
+  const hasPhotoAssets = db?.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('explore_stay_photos','hotel_photo_assets')").get().n === 2;
+  const photoColumns = hasPhotoAssets ? ',h.asset_path AS preview_url,h.source_url,h.author,h.license_url,h.license_name,h.alt AS preview_alt,h.is_illustrative' : '';
+  const photoJoin = hasPhotoAssets ? 'LEFT JOIN explore_stay_photos x USING(stay_id) LEFT JOIN hotel_photo_assets h USING(photo_id)' : '';
   const rows = db ? db.prepare(`SELECT s.*,p.name AS property_name,a.hotel_class,a.property_type,a.bedrooms,a.bathrooms,a.description,
     (SELECT url FROM stay_photos WHERE stay_id=s.stay_id ORDER BY position,id LIMIT 1) AS cover,
-    (SELECT json_group_array(code) FROM (SELECT code FROM stay_amenities WHERE stay_id=s.stay_id ORDER BY code)) AS amenities
-    ${assetColumns}
-    FROM stays s LEFT JOIN open_stay_properties p USING(property_id) LEFT JOIN stay_profiles a USING(stay_id) ${assetJoin}
+    (SELECT json_group_array(code) FROM (SELECT code FROM stay_amenities WHERE stay_id=s.stay_id ORDER BY code)) AS amenities${photoColumns}
+    FROM stays s LEFT JOIN open_stay_properties p USING(property_id) LEFT JOIN stay_profiles a USING(stay_id)
+    ${photoJoin}
     WHERE s.destination_id=? AND s.stay_type=? ORDER BY s.stay_id`).all(cityId,kind === 'hotel' ? 'hotel' : 'vacation_rental') : [];
   const items = rows.map(r => {
     const cheapest = rates.get(r.stay_id)?.[0];
-    const previewPhoto=r.demo_cover ? {
-      url:r.demo_cover,sourceUrl:r.source_url,author:r.author,licenseUrl:r.license_url,licenseName:r.license_name,
-      alt:r.demo_alt,isIllustrative:Boolean(r.is_illustrative)
+    const previewPhoto = r.preview_url ? {
+      url:r.preview_url, sourceUrl:r.source_url, author:r.author, licenseUrl:r.license_url,
+      licenseName:r.license_name, alt:r.preview_alt, isIllustrative:Boolean(r.is_illustrative)
     } : null;
     return {
       id:r.stay_id, kind, cityId, name:r.property_name ?? r.demo_name_en ?? r.stay_id,
-      location:{lat:r.latitude,lng:r.longitude},coverImageUrl:previewPhoto?.url ?? r.cover,
-      ...(hasPreviews && {previewPhoto}),
+      location:{lat:r.latitude,lng:r.longitude},coverImageUrl:previewPhoto?.isIllustrative ? r.cover ?? previewPhoto.url : previewPhoto?.url ?? r.cover,
+      ...(hasPhotoAssets && {previewPhoto}),
       rating:r.review_score,reviewCount:r.review_count,
       totalPrice:cheapest?.totalPrice ?? null, nightlyPrice:cheapest?.nightlyPrice ?? null,
       amenityCodes:JSON.parse(r.amenities),hotelClass:r.hotel_class,propertyType:r.property_type,bedrooms:r.bedrooms,bathrooms:r.bathrooms,
@@ -120,31 +114,32 @@ export function staySearch(q, store, id) {
       throw new FlightSearchError(exists ? 'cityId' : null, exists ? 'Property does not match the query.' : 'Property not found.', exists ? 409 : 404);
     }
     const reviews = stayReviews(db,id,{page:1,pageSize:5},'');
-    const existingPhotos=db.prepare('SELECT id,url,alt,category,position FROM stay_photos WHERE stay_id=? ORDER BY position,id').all(id);
-    const preview=item.previewPhoto;
-    const photos=preview ? [
-      {id:'v6-course-photo:'+id,url:preview.url,alt:preview.alt,category:'exterior',position:0,
-        isIllustrative:preview.isIllustrative},
-      ...existingPhotos.map(photo=>({...photo,position:photo.position+1}))
-    ] : existingPhotos;
+    const property = rows.find(r => r.stay_id === id);
+    const sharedHotelPhoto = kind === 'hotel' && property.place_is_simulated && item.previewPhoto?.isIllustrative;
+    const photos = db.prepare('SELECT id,url,alt,category,position FROM stay_photos WHERE stay_id=? ORDER BY position,id').all(id)
+      .filter(photo=>!sharedHotelPhoto || photo.url.startsWith('/travel-media/stays/'));
+    if (item.previewPhoto) {
+      const {url,alt,isIllustrative} = item.previewPhoto;
+      const gallery = photos.filter(photo=>photo.url!==url);
+      photos.splice(0,photos.length,{id:'preview:'+id,url,alt,category:'exterior',position:0,isIllustrative},
+        ...gallery.map((photo,index)=>({...photo,position:index+1})));
+    }
     const location = db.prepare('SELECT neighborhood,summary,score FROM stay_locations WHERE stay_id=?').get(id);
-    const houseRules = hasRules ? db.prepare(`SELECT check_in_after AS checkInAfter,check_out_by AS checkOutBy,
-        children_rule AS childrenRule,pet_rule AS petRule,cancellation_rule AS cancellationRule,host_label AS hostLabel
-        FROM integration_stay_rules WHERE stay_id=?`).get(id) : undefined;
     const nearby = db.prepare('SELECT id,name,category,lat,lng,distance_meters AS distanceMeters FROM stay_nearby_places WHERE stay_id=? ORDER BY category,id').all(id)
       .map(({lat,lng,...p})=>({...p,location:lat!=null && lng!=null ? {lat,lng} : null}));
-    return {item, description:rows.find(r=>r.stay_id===id).description,photos,
-      reviews:reviews.items,reviewTotal:reviews.total,rates:rates.get(id) ?? [], ...(houseRules && {houseRules}),
+    const contact = kind === 'hotel' ? hotelContacts.properties[property.property_id] : null;
+    const hasVerifiedLocation = kind === 'hotel' && property.place_is_simulated === 0 &&
+      property.coordinates_are_simulated === 0 && Number.isFinite(item.location.lat) && Number.isFinite(item.location.lng);
+    return {item, description:property.description,photos,
+      ...(contact && {contact:{...contact,sourceUrl:hotelContacts.sourceUrl}}),
+      ...(hasVerifiedLocation && {directionsUrl:'https://www.google.com/maps/dir/?'+new URLSearchParams({
+        api:'1',destination:item.location.lat+','+item.location.lng
+      })}),
+      reviews:reviews.items,reviewTotal:reviews.total,rates:withBookingLinks(db,rates.get(id) ?? []),
       locationInfo:location || nearby.length ? {neighborhood:null,summary:null,score:null,...location,nearby} : null};
   }
   const f = filters;
-  const matched = items.filter((i,index) => {
-    const property=rows[index];
-    if (q.requireAvailable===true && i.nightlyPrice===null) return false;
-    if (hasRules && (property.occupancy_max*rooms<adults+children || property.available_rooms<rooms)) return false;
-    if (hasRules && kind==='rental' && f.minRating!==undefined && i.reviewCount<2) return false;
-    return within(i.location) && (f.amenityCodes ?? []).every(c => i.amenityCodes.includes(c)) && (!f.hotelClasses?.length || f.hotelClasses.includes(i.hotelClass)) && (!f.propertyTypes?.length || f.propertyTypes.includes(i.propertyType)) && (f.minRating === undefined || i.rating !== null && i.rating >= f.minRating) && (f.minBedrooms === undefined || i.bedrooms != null && i.bedrooms >= f.minBedrooms) && (f.minBathrooms === undefined || i.bathrooms != null && i.bathrooms >= f.minBathrooms) && (!f.minNightlyPrice || i.nightlyPrice && i.nightlyPrice.amountMinor >= f.minNightlyPrice.amountMinor) && (!f.maxNightlyPrice || i.nightlyPrice && i.nightlyPrice.amountMinor <= f.maxNightlyPrice.amountMinor);
-  });
+  const matched = items.filter(i => within(i.location) && (f.amenityCodes ?? []).every(c => i.amenityCodes.includes(c)) && (!f.hotelClasses?.length || f.hotelClasses.includes(i.hotelClass)) && (!f.propertyTypes?.length || f.propertyTypes.includes(i.propertyType)) && (f.minRating === undefined || i.rating !== null && i.rating >= f.minRating) && (f.minBedrooms === undefined || i.bedrooms != null && i.bedrooms >= f.minBedrooms) && (f.minBathrooms === undefined || i.bathrooms != null && i.bathrooms >= f.minBathrooms) && (!f.minNightlyPrice || i.nightlyPrice && i.nightlyPrice.amountMinor >= f.minNightlyPrice.amountMinor) && (!f.maxNightlyPrice || i.nightlyPrice && i.nightlyPrice.amountMinor <= f.maxNightlyPrice.amountMinor));
   function order(i) {
     switch (f.sort) {
       case 'price_asc':
@@ -157,13 +152,6 @@ export function staySearch(q, store, id) {
         return 0;
     }
   }
-  const desc = (a,b,key) => (b[key]??-1)-(a[key]??-1);
-  function secondary(a,b) {
-    if (!hasRules || kind!=='rental') return 0;
-    if (f.sort==='rating_desc') return desc(a,b,'reviewCount');
-    if (f.sort==='price_asc' || f.sort==='reviews_desc') return desc(a,b,'rating');
-    return 0;
-  }
-  matched.sort((a, b) => order(a) - order(b) || secondary(a,b) || a.id.localeCompare(b.id));
+  matched.sort((a, b) => order(a) - order(b) || a.id.localeCompare(b.id));
   return paginate(matched, q);
 }

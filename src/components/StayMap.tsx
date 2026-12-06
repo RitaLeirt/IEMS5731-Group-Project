@@ -8,9 +8,10 @@ type Props = {
   selected?:string
   onSelect?:(id:string)=>void
   location?:boolean
+  focusSelected?:boolean
 }
 
-export default function StayMap({markers,kind,label,selected,onSelect,location=false}:Props){
+export default function StayMap({markers,kind,label,selected,onSelect,location=false,focusSelected=false}:Props){
   const panel=useRef<HTMLElement>(null)
   const [fullscreen,setFullscreen]=useState(false)
   useEffect(()=>{
@@ -23,7 +24,7 @@ export default function StayMap({markers,kind,label,selected,onSelect,location=f
     void result?.catch(()=>{})
   }
   return <section ref={panel} className="stay-map" aria-label={label}>
-    <TravelMap markers={markers} variant={kind} selected={selected} onSelect={onSelect} showShortcuts={!location}
+    <TravelMap markers={markers} variant={kind} selected={selected} focusSelected={focusSelected} onSelect={onSelect} showShortcuts={!location}
       sizeControl={document.fullscreenEnabled?{expanded:fullscreen,toggle}:undefined}/>
   </section>
 }

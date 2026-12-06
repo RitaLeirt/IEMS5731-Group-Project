@@ -15,12 +15,12 @@ export interface SearchState {
   sort: string;
 }
 export const defaults: SearchState = {
-  origin: 'PVG',
-  destination: 'HKG',
+  origin: 'HKG',
+  destination: 'PVG',
   tripType: 'round_trip',
   cabin: 'economy',
-  depart: '2027-01-07',
-  returnDate: '2027-01-14',
+  depart: '2027-01-08',
+  returnDate: '2027-01-15',
   travellers: single,
   currency: 'USD',
   filters: {},
@@ -31,17 +31,26 @@ export const ref = (id: string): PlaceRef => ({
   id
 });
 const legacyId = (s: string) => s.match(/\(([A-Z0-9]{3})\)$/)?.[1] ?? s;
-export function readSearch(params: URLSearchParams): SearchState {
+const originalDemoRoute = {origin:'PVG', destination:'HKG', depart:'2027-01-07', returnDate:'2027-01-14'};
+export function readSearch(params: URLSearchParams, scope: 'flights' | 'explore' | 'stays' = 'flights'): SearchState {
+  const originParam = params.get('origin');
+  const destinationParam = params.get('destination');
+  const origin = originParam === null ? null : legacyId(originParam);
+  const destination = destinationParam === null ? null : legacyId(destinationParam);
+  const route = scope === 'stays' || origin === originalDemoRoute.origin ||
+      (scope === 'flights' && destination === originalDemoRoute.destination)
+    ? originalDemoRoute : defaults;
   const result: SearchState = {
     ...defaults,
+    ...route,
+    origin: origin ?? route.origin,
+    destination: destination ?? route.destination,
     travellers: {
       ...single
     },
     filters: {} as Filters
   };
-  for (const k of ['origin', 'destination', 'depart', 'returnDate', 'currency', 'sort'] as const) result[k] = params.get(k) ?? defaults[k];
-  result.origin = legacyId(result.origin);
-  result.destination = legacyId(result.destination);
+  for (const k of ['depart', 'returnDate', 'currency', 'sort'] as const) result[k] = params.get(k) ?? result[k];
   result.tripType = params.get('tripType') === 'one_way' ? 'one_way' : 'round_trip';
   if (params.get('tripType') === 'multi_city') {
     result.tripType = 'multi_city';
@@ -52,12 +61,13 @@ export function readSearch(params: URLSearchParams): SearchState {
   }
   result.cabin = (params.get('cabin') ?? 'economy') as Cabin;
   for (const k of Object.keys(single) as (keyof Travellers)[]) result.travellers[k] = Number(params.get(k) ?? single[k]);
-  for (const k of ['maxStops', 'minCarryOn', 'maxDurationMinutes'] as const) if (params.has(k)) result.filters[k] = Number(params.get(k));
+  for (const k of ['maxStops', 'minCarryOn', 'minCheckedBags', 'minLayoverMinutes', 'maxLayoverMinutes', 'maxDurationMinutes'] as const) if (params.has(k)) result.filters[k] = Number(params.get(k));
   for (const k of ['airlineCodes', 'allianceCodes','connectingAirportIds'] as const) if (params.get(k)) result.filters[k] = params.get(k)!.split(',');
   for (const k of ['minPrice', 'maxPrice'] as const) if (params.has(k)) result.filters[k] = {
     amountMinor: Number(params.get(k)),
     currency: result.currency
   };
+  if (params.get('lowerEmissionsOnly') === 'true') result.filters.lowerEmissionsOnly = true;
   if (params.has('timeWindows')) {
     try {const windows = JSON.parse(params.get('timeWindows')!); if (Array.isArray(windows)) result.filters.timeWindows = windows.filter(w => w && typeof w === 'object');} catch { /* An unparseable optional window has no usable value. */ }
   }
@@ -105,7 +115,7 @@ export function flightQuery(s: SearchState): FlightQuery {
 }
 export function navigationQuery(search: string, destination: string) {
   const p = new URLSearchParams(search);
-  for (const k of ['out', 'offer', 'quote', 'tab', 'view', 'page', 'selected', 'stayPage']) p.delete(k);
+  for (const k of ['out', 'offer', 'quote', 'tab', 'view', 'page', 'selected', 'stayPage', 'source']) p.delete(k);
   if (destination !== '/flights' && p.get('tripType') === 'multi_city') {p.delete('legs');p.delete('timeWindows');p.set('tripType','round_trip');p.delete('returnDate');p.delete('depart');}
   const hotel = destination === '/hotels',
     rental = destination === '/vacation-rentals';

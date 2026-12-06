@@ -1,17 +1,18 @@
 # Explore 亚洲模拟演示库
 
-现用演示库为 [travel-demo-simulated.sqlite](../../data/integration/travel-demo-simulated.sqlite)。演示内容仅含亚洲目的地。原 V3 文件和 USD/CNY fixture 保留，前端、Node 和接口契约沿用原版本。报价、供应商、评论、住宿内容、示意图片和新增城市的月度气候为模拟数据。
+> 历史记录。当前可运行的数据库、启动方式和打包方法见[联合演示数据说明](2026-12-06-unified-demo-data.md)。
+
+现用演示库为 [travel-demo-simulated.sqlite](../../data/integration/travel-demo-simulated.sqlite)。演示内容仅含亚洲目的地，同一库内含 USD/CNY 固定往返样例。原始 V3 数据可通过 Git 快照复现。报价、供应商、评论、住宿内容、示意图片和新增城市的月度气候为模拟数据。
 
 ## 启动与复跑
 
-在 `IEMS5731-Integration` 目录用 PowerShell 启动，然后打开 [Explore](http://127.0.0.1:5199/explore)。前端联调继续使用原来的文件名。本次 5198 已被占用，验收实例使用 5199。
+在 `IEMS5731-Integration` 目录用 PowerShell 启动，然后打开 [Explore](http://127.0.0.1:5199/explore)。默认读取亚洲演示库。
 
 ```powershell
-$env:TRAVEL_DB = 'C:\Users\fhl20\Desktop\ISTM courses\IEMS5731\Group Project\IEMS5731-Integration\data\integration\travel-demo-simulated.sqlite'
 npm.cmd start -- --source=sqlite --profile=demo --port=5199
 ```
 
-[生成脚本](../../scripts/generate-demo-db.mjs) 从原 V3 重建亚洲版并校验完整性。复跑时传入新路径，生成器会拒绝覆盖已有输出。
+[生成脚本](../../scripts/generate-demo-db.mjs) 从 Git 固定的 V3 快照重建并校验完整性。缺少 Git 历史时，可在输出路径之后加原始 V3 SQLite 路径。生成器只写新文件。
 
 ```powershell
 node scripts/generate-demo-db.mjs data/integration/travel-demo-simulated-rebuild.sqlite

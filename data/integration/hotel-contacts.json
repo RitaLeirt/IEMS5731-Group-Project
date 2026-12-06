@@ -1,0 +1,16 @@
+{
+  "sourceUrl": "https://data.gov.hk/en-data/dataset/hk-had-json1-licensed-hotels-and-guesthouses",
+  "properties": {
+    "hk-had-csdi:72": {
+      "address": "2/F - 12/F, 92-94 Woosung Street, Jordan, Kowloon.",
+      "phone": "+852 2332 2020"
+    },
+    "hk-had-csdi:89": {
+      "address": "75 Waterloo Road, Ho Man Tin, Kowloon.",
+      "phone": "+852 2761 1711"
+    },
+    "hk-had-csdi:113": {
+      "address": "9 Cheong Tat Road, Chek Lap Kok, New Territories."
+    }
+  }
+}

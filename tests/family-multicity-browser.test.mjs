@@ -6,6 +6,9 @@ import { visit,api,byButton } from './acceptance-support.mjs';
 
 const fields=['children','infantsInSeat','infantsOnLap'];
 const usd=amountMinor=>({currency:'USD',amountMinor});
+const familyDeparture='2027-06-05';
+const familyReturn='2027-06-12';
+const familyDates='origin=PVG&destination=HKG&depart='+familyDeparture+'&returnDate='+familyReturn;
 function samples(t) {
   const path=isolatedDatabase(t),db=new DatabaseSync(path);
   try {
@@ -19,12 +22,13 @@ function samples(t) {
       db.prepare('INSERT INTO v1_offers VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('demo',id,trip,'economy',1,...party,first.origin.id,legs[0].segments.at(-1).destination.id,first.departAt.slice(0,10),legs.at(-1).segments[0].departAt.slice(0,10),amount,'USD',JSON.stringify(dto),'isolated course acceptance');
       legs.forEach((l,i)=>db.prepare('INSERT INTO v1_offer_legs VALUES (?,?,?,?)').run('demo',id,i,l.id));
     }
+    const dateOffset=Date.parse(familyDeparture)-Date.parse(original.legs[0].segments[0].departAt.slice(0,10));
+    const shiftDate=s=>new Date(Date.parse(s.slice(0,10))+dateOffset).toISOString().slice(0,10)+s.slice(10);
     const shifted=original.legs.map((l,i)=>{
       const id='accept-leg-'+i;
       db.prepare('INSERT INTO v1_legs VALUES (?,?,?,?)').run('demo',id,l.durationMinutes,l.stops);
-      const nextDay=s=>new Date(Date.parse(s.slice(0,10)) + 86400000).toISOString().slice(0,10)+s.slice(10);
       return {...l,id,segments:l.segments.map((s,j)=>{
-        const seg={...s,id:id+'-'+j,departAt:nextDay(s.departAt),arriveAt:nextDay(s.arriveAt)};
+        const seg={...s,id:id+'-'+j,departAt:shiftDate(s.departAt),arriveAt:shiftDate(s.arriveAt)};
         db.prepare('INSERT INTO v1_segments VALUES (?,?,?,?,?,?,?,?,?,?)').run('demo',seg.id,id,j,s.origin.id,s.destination.id,seg.departAt,seg.arriveAt,s.marketingAirlineCode,s.flightNumber);
         return seg;
       })};
@@ -39,24 +43,34 @@ function samples(t) {
 }
 test('A14 extra dates, three family combinations, whole-party fare terms and currency',async t=>{
   const path=samples(t);
-  const {page,web}=await visit(t,'demo','/explore?depart=2027-01-08&returnDate=2027-01-15',path);
+  const {page,web}=await visit(t,'demo','/explore?'+familyDates,path);
   for(const [i,k] of fields.entries()) {
-    await page.goto(web.url+'/explore?depart=2027-01-08&returnDate=2027-01-15');
-    await byButton(page,'1 traveller').click();
+    await page.goto(web.url+'/explore?'+familyDates);
+    await page.getByRole('button',{name:'1',exact:true}).click();
     const response=page.waitForResponse(r=>r.url().endsWith('/explore/search')&&r.request().postDataJSON().travellers[k]===1);
-    await page.getByLabel(['Children','Infants in seat','Infants on lap'][i],{exact:true}).fill('1');
+    const party=page.getByRole('group',{name:'Travellers'});
+    await byButton(party,['Add children','Add infants in seat','Add infants on lap'][i]).click();
+    await byButton(party,'Done').click();
     const reply=await response;
     assert.equal((await reply.json()).items.find(c=>c.destinationId==='hong-kong').minPrice.amountMinor,42600+i*1000);
     await page.getByRole('region',{name:'Destination results'}).getByRole('button',{name:/Hong Kong/}).waitFor();
   }
-  await page.goto(web.url+'/flights?depart=2027-01-08&returnDate=2027-01-15');
+  await page.goto(web.url+'/flights?'+familyDates);
   await byButton(page,'Travellers').click();await byButton(page,'Add Children (Aged 2–11)').click();await byButton(page,'Done').click();
   const results=api(page,'/flights/search');await byButton(page,'Search').click();
   assert.equal((await (await results).json()).minPrice.amountMinor,42600);
-  await byButton(page,'Select flight').click();await byButton(page,'Select flight').click();
+  await byButton(page,'Flight details').click();await byButton(page,'Select flight').click();
+  await byButton(page,'Flight details').click();await byButton(page,'Select flight').click();
   await page.getByText('Test condition 1',{exact:false}).waitFor();
-  assert.equal(await page.getByText(/Test condition 3/).count(),0);
-  await byButton(page,'1 more booking options').click();await page.getByText(/Refundable · Change fee US\$12 · Test condition 3/).waitFor();
+  const provider=page.locator('.booking-provider').filter({has:page.getByText('Air desk 3',{exact:true})});
+  const terms=provider.getByText('Test condition 3',{exact:true});
+  await terms.waitFor();
+  await provider.locator('summary').click();
+  assert.equal(await terms.isVisible(),false);
+  await provider.locator('summary').click();
+  await terms.waitFor();
+  await provider.getByText('Refundable',{exact:true}).waitFor();
+  await provider.getByText('Change fee US$12',{exact:true}).waitFor();
   await byButton(page,'US$').click();await byButton(page,'Chinese Yuan CNY').click();
   await page.getByText(/Change fee CN¥86.40/).first().waitFor();
   assert.equal(await page.getByTestId('itinerary-total').innerText(),'CN¥3,067.20');

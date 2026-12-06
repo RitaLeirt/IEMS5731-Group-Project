@@ -1,17 +1,17 @@
-import type {ExpressionSpecification,StyleSpecification} from 'maplibre-gl'
+import worldOverviewJson from '../assets/explore-world-overview.geojson?raw'
 
 export const oceanColor='#88c5d4'
 export const landColor='#f6f0e4'
-export const worldOverviewUrl='/travel-map/world-overview.geojson'
+export const worldOverview:import('geojson').FeatureCollection=JSON.parse(worldOverviewJson)
 const elevationAttribution='<a href="https://mapterhorn.com/attribution/">Elevation sources</a>'
-const cityNames:ExpressionSpecification=['coalesce',['get','name_en'],['get','name']]
+const cityNames=['coalesce',['get','name_en'],['get','name']]
 
-export const exploreTerrainStyle:StyleSpecification={
+export const exploreTerrainStyle={
   version:8,
   name:'Explore terrain',
   glyphs:'https://fonts.maptoolkit.org/{fontstack}/{range}.pbf',
   sources:{
-    overview:{type:'geojson',data:worldOverviewUrl},
+    overview:{type:'geojson',data:worldOverview},
     mtk:{type:'vector',url:'https://tiles.maptoolkit.org/mtk.json'},
     landcover:{type:'raster',url:'https://tiles.maptoolkit.org/naturalearth.json',tileSize:512},
     elevation:{

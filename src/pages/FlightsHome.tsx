@@ -19,10 +19,8 @@ export default function FlightsHome({ search, onSearch }: Props) {
   return (
     <div className="flight-home">
       <div className="flight-home-search">
-        <header className="flight-home-intro">
-          <h1>Find flights</h1>
-        </header>
-        <SearchForm key={paramsFor(search).toString()} search={search} onSearch={onSearch} onDraft={setDraft} />
+        <h1 className="flight-sr-only">Flights</h1>
+        <SearchForm compact key={paramsFor(search).toString()} search={search} onSearch={onSearch} onDraft={setDraft} />
       </div>
       <section className="flight-discovery" aria-labelledby="flight-discovery-title">
         <header>

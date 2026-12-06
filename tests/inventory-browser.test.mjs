@@ -8,6 +8,10 @@ function lodging(path) {
   const db=new DatabaseSync(path);
   try {
     db.exec('PRAGMA foreign_keys=ON; BEGIN');
+    db.prepare('DELETE FROM stay_review_topics WHERE review_id IN (SELECT id FROM stay_reviews WHERE stay_id=?)').run(id);
+    db.prepare('DELETE FROM stay_reviews WHERE stay_id=?').run(id);
+    db.prepare('DELETE FROM stay_photos WHERE stay_id=?').run(id);
+    db.prepare('DELETE FROM stay_provider_rates WHERE stay_id=? AND check_in=? AND check_out=?').run(id,from,to);
     db.prepare('INSERT INTO stay_amenities VALUES (?,?)').run(id,'pool');
     db.prepare('INSERT INTO stay_amenities VALUES (?,?)').run(id,'sauna');
     db.prepare('UPDATE stay_profiles SET hotel_class=2,description=? WHERE stay_id=?').run('Courtyard property',id);
@@ -45,12 +49,12 @@ test('A10 A11 stored amenities, reviews, photos, same-date providers and invento
   await page.getByLabel('Review topic').fill('transport');await page.getByText(/Guest narrative 6/).waitFor();
   assert.equal(await page.getByText(/Guest narrative 1/).count(),0);
   await page.getByRole('tab',{name:'Photos'}).click();
-  await byButton(page,'Courtyard entrance').click();
+  await byButton(page,'Open Courtyard entrance').click();
   const img=page.getByRole('dialog').getByRole('img',{name:'Courtyard entrance'});
   assert.ok(await img.evaluate(async e=>{await e.decode();return e.naturalWidth>0;}));
   await page.keyboard.press('Escape');
   await page.getByRole('tab',{name:'Prices'}).click();
-  const empty=api(page,'/'+id+'/detail');await page.getByLabel('Check-out').fill('2027-01-15');
+  const empty=api(page,'/'+id+'/detail');await page.getByLabel('Check-out',{exact:true}).fill('2027-01-22');
   assert.deepEqual((await (await empty).json()).rates,[]);
   await page.getByText('No rates available for these dates and guests.').waitFor();
   assert.equal(await page.getByText('Provider B',{exact:true}).count(),0);
@@ -62,7 +66,10 @@ test('A10 supplied detail rows reach the property page independently of amenity 
   const detail=api(page,'/'+id+'/detail');
   await page.goto(web.url+'/hotels/'+id+'?cityId=hong-kong&tab=Prices');
   const data=await (await detail).json();
-  assert.deepEqual([data.reviewTotal,data.photos.length,data.rates.length],[6,1,2]);
+  assert.deepEqual([data.reviewTotal,data.rates.length],[6,2]);
+  assert.deepEqual(data.photos.map(p=>p.id),['preview:'+id,'p1']);
+  assert.equal(data.photos[0].url,data.item.previewPhoto.url);
+  assert.equal(data.photos[1].alt,'Courtyard entrance');
   await page.getByText('Provider A',{exact:true}).waitFor();
 });
 

@@ -7,10 +7,11 @@ interface Props {
   onClose: () => void
   onClear?: () => void
   clearDisabled?: boolean
+  id?: string
   children: React.ReactNode
 }
 
-export default function FilterPopover({ title, open, onClose, onClear, clearDisabled, children }: Props) {
+export default function FilterPopover({ title, open, onClose, onClear, clearDisabled, id, children }: Props) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -29,15 +30,15 @@ export default function FilterPopover({ title, open, onClose, onClear, clearDisa
 
   if (!open) return null
   return (
-    <div className="filter-popover" ref={ref} role="dialog" aria-label={title}>
+    <div id={id} className="filter-popover" ref={ref} role="dialog" aria-label={title}>
       <div className="popover-head">
         <strong>{title}</strong>
         <button className="icon-btn small" onClick={onClose} aria-label="Close"><X size={18} /></button>
       </div>
       <div className="popover-body">{children}</div>
-      <div className="popover-footer">
+      {onClear && <div className="popover-footer">
         <button className="link-btn" disabled={clearDisabled} onClick={onClear}>Clear</button>
-      </div>
+      </div>}
     </div>
   )
 }
