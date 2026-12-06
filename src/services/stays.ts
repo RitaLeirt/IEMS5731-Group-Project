@@ -48,6 +48,7 @@ export type StayDetail = {
     alt: string;
     category: string;
     position: number;
+    isIllustrative?: boolean;
   }[];
   reviews: StayReview[];
   reviewTotal: number;

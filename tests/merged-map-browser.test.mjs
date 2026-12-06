@@ -106,3 +106,80 @@ test('Hotel cards use the assigned cover before a shared illustration and keep t
   await page.getByRole('tab',{name:'Photos'}).click();
   assert.equal(await page.getByRole('tabpanel').first().locator('img').count(),result.photos.length);
 });
+
+test('Hotel Overview shows stored prices, location, reviews and property details in both views',async t=>{
+  const {page,web}=await visit(t,'demo','/hotels');
+  const name='GOODRICH HOTEL';
+  const card=page.getByRole('article',{name,exact:true});
+  const detailPath='/stays/stay-hong-kong-hotel-1/detail';
+  const reply=page.waitForResponse(r=>r.url().endsWith(detailPath));
+  await card.getByRole('heading').getByRole('link').click();
+  const detail=await (await reply).json();
+  assert.equal(new URL(page.url()).searchParams.get('view'),'property');
+  const summary=page.getByRole('region',{name:'At a glance'});
+  const photos=page.getByRole('region',{name:'Hotel photos'});
+  const prices=page.getByRole('region',{name:'Check availability'});
+  const location=page.getByRole('region',{name:'Location',exact:true});
+  const reviews=page.getByRole('region',{name:'Guest reviews'});
+  const about=page.getByRole('region',{name:'About this property'});
+
+  await summary.getByText(displayFare(detail.item.nightlyPrice),{exact:true}).waitFor();
+  await summary.getByText('3-star hotel',{exact:true}).waitFor();
+  await byButton(summary,'Save').click();
+  assert.equal(await byButton(summary,'Save').getAttribute('aria-pressed'),'true');
+  await byButton(summary,'Share').click();
+  const share=page.getByRole('dialog',{name:'Share property'});
+  assert.equal(await share.getByRole('textbox',{name:'Property link'}).inputValue(),page.url());
+  await byButton(share,'Close').click();
+  await photos.getByRole('button',{name:'View all photos'}).waitFor();
+  assert.ok((await summary.boundingBox()).y<(await photos.boundingBox()).y);
+  assert.equal(await prices.locator('.stay-offer').count(),2);
+  for(const rate of detail.rates){
+    const row=prices.locator('.stay-offer').filter({hasText:rate.providerLabel});
+    await row.getByText(displayFare(rate.nightlyPrice)+' per night',{exact:true}).waitFor();
+    assert.equal(await row.getByRole('link',{name:'Visit site'}).getAttribute('href'),rate.bookingUrl);
+  }
+  await location.getByRole('region',{name:'Property location map'}).waitFor();
+  await location.locator('.stay-nearby-list').getByText(detail.locationInfo.nearby[0].name,{exact:true}).waitFor();
+  assert.equal(await reviews.locator('article').count(),detail.reviews.length);
+  await about.getByText(detail.description,{exact:true}).waitFor();
+  await about.getByText('Wi-Fi',{exact:true}).waitFor();
+
+  await prices.getByRole('combobox',{name:'Show prices'}).selectOption('total');
+  assert.equal(await prices.locator('.stay-offer-total-first').count(),2);
+  await prices.getByRole('checkbox',{name:'Flexible cancellation'}).check();
+  assert.equal(await prices.locator('.stay-offer').count(),1);
+  await byButton(summary,'View prices').click();
+  await page.getByRole('tab',{name:'Prices',selected:true}).waitFor();
+  assert.equal(await page.locator('.stay-offer').count(),1);
+  assert.equal(await page.locator('.stay-offer-total-first').count(),1);
+
+  const tabs=page.getByRole('tablist',{name:'Property sections'});
+  for(const [target,button,region] of [['Photos','View all photos',photos],['Reviews','View reviews',reviews],['Location','Jordan',summary],['About','View details',about]]){
+    await tabs.getByRole('tab',{name:'Overview'}).click();
+    await byButton(region,button).click();
+    await tabs.getByRole('tab',{name:target,selected:true,exact:true}).waitFor();
+  }
+
+  await tabs.getByRole('tab',{name:'Overview'}).click();
+  await page.setViewportSize({width:390,height:844});
+  assert.equal(await page.locator('.hotel-overview').evaluate(element=>element.scrollWidth<=element.clientWidth+1),true);
+  const updated=page.waitForResponse(r=>r.url().endsWith(detailPath)&&r.request().postDataJSON().checkOut==='2027-01-15');
+  await prices.getByLabel('Check-out',{exact:true}).fill('2027-01-15');
+  const updatedDetail=await (await updated).json();
+  assert.notDeepEqual(updatedDetail.item.nightlyPrice,detail.item.nightlyPrice);
+  await summary.getByText(displayFare(updatedDetail.item.nightlyPrice),{exact:true}).waitFor();
+  await prices.locator('.stay-offer').getByText(displayFare(updatedDetail.rates.find(rate=>rate.cancellable).totalPrice),{exact:true}).waitFor();
+  await prices.getByLabel('Check-out',{exact:true}).fill('2027-01-20');
+  await prices.getByText('No rates available for these dates and guests.').waitFor();
+  assert.equal(await summary.locator('.hotel-overview-rate strong').count(),0);
+
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto(web.url+'/hotels');
+  await card.getByRole('link',{name:'View prices'}).click();
+  await tabs.getByRole('tab',{name:'Overview'}).click();
+  await summary.getByText(displayFare(detail.item.nightlyPrice),{exact:true}).waitFor();
+  await page.locator('.stay-split-map').waitFor();
+  await page.getByRole('complementary',{name:/Hotels in Hong Kong/}).waitFor();
+  assert.notEqual(new URL(page.url()).searchParams.get('view'),'property');
+});

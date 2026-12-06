@@ -61,17 +61,17 @@ export function StayLocationMap({marker,kind,nearby=[]}:{marker:TravelMapMarker;
     markers={[property,...nearby]} selected={marker.id} location/></div>
 }
 
-const categoryLabels:Record<string,string> = {sight:'Sights',restaurant:'Restaurants',airport:'Airports',transit:'Transit'}
+const categoryLabels:Record<string,string> = {sight:'Sights',restaurant:'Restaurants',airport:'Airports',transit:'Transit',transport:'Transport'}
 const categoryLabel=(category:string)=>categoryLabels[category]??category.charAt(0).toUpperCase()+category.slice(1).replace(/_/g,' ')
 const distanceLabel=(value:number)=>value<1000?value+' m':(value/1000).toLocaleString('en',{maximumFractionDigits:1})+' km'
 
-export function StayNearby({marker,kind,location,exploreEntry}:{kind:'hotel'|'rental';marker:TravelMapMarker;location:StayLocation|null;exploreEntry:boolean}){
+export function StayNearby({marker,kind,location,groupCategories}:{kind:'hotel'|'rental';marker:TravelMapMarker;location:StayLocation|null;groupCategories:boolean}){
   const id=useId()
   const [category,setCategory]=useState('')
   const nearby=location?.nearby??[]
   const categories=[...new Set(nearby.map(place=>place.category))]
   const active=categories.includes(category)?category:categories[0]
-  const places=exploreEntry?nearby.filter(place=>place.category===active):nearby
+  const places=groupCategories?nearby.filter(place=>place.category===active):nearby
   const markers=places.flatMap(place=>place.location?[{
     id:place.id,label:place.name,...place.location,role:'nearby' as const,category:place.category,distanceMeters:place.distanceMeters??undefined,price:place.distanceMeters==null?undefined:distanceLabel(place.distanceMeters)
   }]:[])
@@ -81,7 +81,7 @@ export function StayNearby({marker,kind,location,exploreEntry}:{kind:'hotel'|'re
     {location?.summary&&<p>{location.summary}</p>}
     {location?.score!=null&&<p>{location.score} / 5 location score</p>}
     <StayLocationMap kind={kind} marker={marker} nearby={markers}/>
-    {!!categories.length&&exploreEntry&&<div className="stay-nearby-tabs" role="tablist" aria-label="Nearby places">
+    {!!categories.length&&groupCategories&&<div className="stay-nearby-tabs" role="tablist" aria-label="Nearby places">
       {categories.map((option,index)=><button type="button" key={option} role="tab" id={id+'-'+option}
         aria-controls={id+'-places'} aria-selected={active===option} tabIndex={active===option?0:-1}
         onClick={()=>setCategory(option)} onKeyDown={event=>{
@@ -92,7 +92,7 @@ export function StayNearby({marker,kind,location,exploreEntry}:{kind:'hotel'|'re
           document.getElementById(id+'-'+next)?.focus()
         }}>{categoryLabel(option)}</button>)}
     </div>}
-    {places.length?<ul className="stay-nearby-list" id={id+'-places'} role={exploreEntry?'tabpanel':undefined} aria-labelledby={exploreEntry?id+'-'+active:undefined}>{places.map(place=><li key={place.id}>
+    {places.length?<ul className="stay-nearby-list" id={id+'-places'} role={groupCategories?'tabpanel':undefined} aria-labelledby={groupCategories?id+'-'+active:undefined}>{places.map(place=><li key={place.id}>
       <span>{place.name}</span>{place.distanceMeters!=null&&<small>{distanceLabel(place.distanceMeters)}</small>}
     </li>)}</ul>:<p>No nearby place data.</p>}
   </section>
