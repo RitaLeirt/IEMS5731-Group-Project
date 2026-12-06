@@ -45,7 +45,7 @@ export default function Header({ onMenu, currency, onCurrency }: Props) {
           const active = pathname.startsWith(item.to)
           return (
             <Link key={item.to} to={item.to+'?'+navigationQuery(search,item.to)} className={`nav-pill ${active ? 'active' : ''}`} aria-current={active ? 'page' : undefined}>
-              <item.icon size={17} aria-hidden="true"/> <span>{item.label}</span>
+              <item.icon size={17} aria-hidden="true" fill="currentColor" strokeWidth={1.5}/> <span>{item.label}</span>
             </Link>
           )
         })}

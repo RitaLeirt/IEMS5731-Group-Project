@@ -284,7 +284,10 @@ export default function Explore({ currency = 'USD', onCurrency, onLanguage, lang
     setInfo(true)
   }
   const monthValid=/^\d{4}-(0[1-9]|1[012])$/.test(dates.month)
-  const dateLabel=dates.depart ? new Date(dates.depart+'T12:00:00').toLocaleDateString('en',{weekday:'short',day:'numeric',month:'short'})+' – '+new Date(dates.returnDate+'T12:00:00').toLocaleDateString('en',{weekday:'short',day:'numeric',month:'short'}) :
+  const fmtShort = (iso:string) => new Date(iso+'T12:00:00').toLocaleDateString('en',{weekday:'short',day:'numeric',month:'short'})
+  const departLabel = dates.depart ? fmtShort(dates.depart) : ''
+  const returnLabel = dates.returnDate ? fmtShort(dates.returnDate) : ''
+  const dateLabel=dates.depart ? fmtShort(dates.depart)+' – '+fmtShort(dates.returnDate) :
     durationLabel(dates.durationNights)+'-trip in '+(monthValid?monthLabel(dates.month):'the next 6 months')
   const start=monthValid?dates.month+'-01':'2026-12-05'
   const end=monthValid?new Date(Date.UTC(Number(dates.month.slice(0,4)),Number(dates.month.slice(5)),0)).toISOString().slice(0,10):dayOffset(start,180)
@@ -366,7 +369,9 @@ export default function Explore({ currency = 'USD', onCurrency, onLanguage, lang
             <PlaceInput label="Destination" value={city} onSelect={setCity}/>
           </div>
         </div>
-        <button className="atlas-month" ref={dateTrigger} onClick={openDates}><CalendarDays size={17}/>{dateLabel}</button>
+        <button className="atlas-month" ref={dateTrigger} onClick={openDates}><CalendarDays size={17} aria-hidden="true"/>
+          {dates.depart ? <><span className="atlas-month-seg">{departLabel}</span><span className="atlas-month-divider" aria-hidden="true"/><span className="atlas-month-seg">{returnLabel}</span></> : <span className="atlas-month-fuzzy">{dateLabel}</span>}
+        </button>
         <div className="atlas-filter-region" ref={filterRegion}>
           <div className="atlas-filters-wrap">
             <button className="atlas-filters-all" aria-expanded={filterPanel==='All filters'} aria-haspopup="dialog" onClick={e=>openFilters('All filters',e)}><SlidersHorizontal size={16}/> All filters{activeFilters>0 && <span> ({activeFilters})</span>}</button>

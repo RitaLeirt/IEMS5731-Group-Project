@@ -338,7 +338,7 @@
   min-height: 52px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  background: var(--atlas-browse-surface);
+  background: #fff;
   font-size: 14px;
 }
 .atlas-browse .atlas-place-field input { padding: 0 10px 0 35px; }
@@ -645,3 +645,9 @@
 .atlas-info-popover p { margin: 0; font-size: 13px; line-height: 1.5; color: #3c4043; }
 .atlas-info-close { position: absolute; top: 6px; right: 6px; border: 0; background: transparent; color: #5f6368; border-radius: 50%; width: 28px; height: 28px; display: grid; place-items: center; }
 .atlas-info-close:hover { background: #f1f3f4; }
+
+/* Date button modes */
+.atlas-month { display: flex; align-items: center; gap: 8px; color: #3c4043; }
+.atlas-month-seg { color: #3c4043; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.atlas-month-divider { flex: none; width: 1px; height: 24px; background: #bdc1c6; margin: 0 3px; }
+.atlas-month-fuzzy { color: #80868b; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
