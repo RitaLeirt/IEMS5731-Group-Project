@@ -172,10 +172,9 @@ export default function StayWorkspace({
           list.retry();
           location.retry();
         }}>Retry</button></p> : list.loading || location.loading ? <p role="status">Loading properties…</p> : <><h2>{city} · {list.data?.total ?? 0} results</h2>{!rows.length && <p>No matching properties.</p>}{rows.map(r => <article key={r.id} className="stay-card" aria-label={r.name}>
-    <h3><Link to={href(r, 'Overview', kind === 'hotel')}>{r.name}</Link></h3>{r.coverImageUrl && <Link to={href(r, 'Overview', kind === 'hotel')}><img src={r.coverImageUrl} alt={r.name} /></Link>}
-    <p>{r.rating ?? '—'} / 5 · {r.reviewCount ?? '—'} reviews · {r.amenityCodes.join(', ')}</p><strong data-testid="nightly-price">{money(r.nightlyPrice)}</strong> / night · <span data-testid="stay-total">{money(r.totalPrice)}</span> for stay · {kind === 'hotel' ? query.rooms + ' room(s)' : 'entire rental'}
-    <button aria-label={'Save ' + r.name} aria-pressed={saved.includes(r.id)} onClick={() => toggleSave(r.id)}>Save</button>
-    <Link to={href(r, kind === 'hotel' ? 'Prices' : 'Overview')}>{kind === 'hotel' ? 'View prices' : 'View details'}</Link></article>)}
+    <div className="stay-card-media">{r.coverImageUrl && <Link to={href(r, 'Overview', kind === 'hotel')}><img src={r.coverImageUrl} alt={r.name} /></Link>}</div>
+    <div className="stay-card-info"><h3><Link to={href(r, 'Overview', kind === 'hotel')}>{r.name}</Link></h3><p>{r.rating ?? '—'} / 5 · {r.reviewCount ?? '—'} reviews · {r.amenityCodes.join(', ')}</p></div>
+    <div className="stay-card-price"><div><strong data-testid="nightly-price">{money(r.nightlyPrice)}</strong> / night</div><span data-testid="stay-total">{money(r.totalPrice)} for stay · {kind === 'hotel' ? query.rooms + ' room(s)' : 'entire rental'}</span><div className="stay-card-actions"><button aria-label={'Save ' + r.name} aria-pressed={saved.includes(r.id)} onClick={() => toggleSave(r.id)}>Save</button><Link to={href(r, kind === 'hotel' ? 'Prices' : 'Overview')}>{kind === 'hotel' ? 'View prices' : 'View details'}</Link></div></div></article>)}
     {list.data && list.data.total > 20 && <nav aria-label="Property pages"><button disabled={query.page <= 1} onClick={() => change('stayPage', String(query.page - 1))}>Previous</button><button disabled={query.page * 20 >= list.data.total} onClick={() => change('stayPage', String(query.page + 1))}>Next</button></nav>}</>}</section>
     <MapPanel markers={rows.map(marker)} onSelect={key => {
       const s = rows.find(x => x.id === key);
