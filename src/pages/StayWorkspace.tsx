@@ -22,6 +22,9 @@ const amenityLabels: Record<string, string> = {
   patio_or_deck: 'Patio or deck',
   child_friendly: 'Child-friendly'
 };
+function formatCityName(value: string) {
+  return value.split('-').filter(Boolean).map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+}
 function amenityIcon(code: string) {
   if (code === 'wifi') return <Wifi size={17} aria-hidden="true" />;
   if (code === 'air_conditioning') return <Snowflake size={17} aria-hidden="true" />;
@@ -88,6 +91,7 @@ export default function StayWorkspace({
   const place = location.data?.items.find(p => p.id === travel.destination);
   const cityId = explicitCity ?? (place?.kind === 'airport' ? place.cityId : place?.id) ?? '';
   const city = params.get('city') ?? cityId;
+  const cityLabel = formatCityName(city);
   const listPane = useRef<HTMLElement>(null);
   const [saved, setSaved] = useState<string[]>([]),
     [dialog, setDialog] = useState('');
@@ -184,8 +188,13 @@ export default function StayWorkspace({
   const nearby = <section><h3>Nearby places</h3>{detail.locationInfo?.neighborhood && <p>{detail.locationInfo.neighborhood}</p>}{detail.locationInfo?.summary && <p>{detail.locationInfo.summary}</p>}<StayLocationMap marker={marker(item)} />{detail.locationInfo?.nearby.length ? detail.locationInfo.nearby.map(p => <p key={p.id}>{p.name} · {p.category}</p>) : <p>No nearby place data.</p>}</section>;
   const photos = detail.photos.length ? detail.photos : getStayImages(kind, id, item.name);
   const amenityCodes = item.amenityCodes.filter(code => amenityLabels[code] || code),
-    locationLabel = detail.locationInfo?.neighborhood ?? city,
+    locationLabel = detail.locationInfo?.neighborhood ?? cityLabel,
     propertyType = kind === 'hotel' ? 'Hotel' : (item.propertyType ? item.propertyType.replace(/_/g, ' ') : 'Vacation rental');
+  const facts = kind === 'rental' ? [
+    item.sleeps != null ? { label: 'Guests', value: String(item.sleeps), icon: <Users size={15} aria-hidden="true" /> } : null,
+    item.bedrooms != null ? { label: 'Bedrooms', value: String(item.bedrooms), icon: <BedDouble size={15} aria-hidden="true" /> } : null,
+    item.bathrooms != null ? { label: 'Bathrooms', value: String(item.bathrooms), icon: <Bath size={15} aria-hidden="true" /> } : null
+  ].filter(Boolean) : item.hotelClass != null ? [{ label: 'Hotel class', value: `${item.hotelClass}-star`, icon: <Star size={15} aria-hidden="true" /> }] : [];
   const content = <article className={`stay-detail stay-detail-${kind}`} aria-label={item.name}><header className="stay-detail-header">
     <div className="stay-detail-header-top"><Link className="stay-back" to={back}><ArrowLeft size={16} aria-hidden="true" /> Back to results</Link><div className="stay-detail-actions">
       <button type="button" className="stay-icon-button" aria-pressed={saved.includes(id)} onClick={() => toggleSave(id)}><Bookmark size={17} aria-hidden="true" fill={saved.includes(id) ? 'currentColor' : 'none'} /><span>Save</span></button>
@@ -197,7 +206,7 @@ export default function StayWorkspace({
   </header>
     <StayGallery photos={photos} name={item.name} />
     <StayDetailTabs active={tab} tabs={tabs} onSelect={v => change('tab', v)}><section className="stay-detail-content">
-    {tab === 'Overview' && <><div className="stay-overview-heading"><div><span className="stay-section-kicker">Property details</span><h2>At a glance</h2></div><button type="button" className="outline-btn" onClick={() => change('tab', 'Prices')}>See rates</button></div><div className="stay-amenities">{amenityCodes.map(code => <span className="stay-amenity" key={code}>{amenityIcon(code)}<span>{amenityLabels[code] ?? code.replace(/_/g, ' ')}</span></span>)}</div><dl className="stay-facts"><div><dt><Users size={15} aria-hidden="true" /> Guests</dt><dd>{kind === 'rental' ? item.sleeps ?? '—' : query.adults + query.children}</dd></div><div><dt><BedDouble size={15} aria-hidden="true" /> Bedrooms</dt><dd>{item.bedrooms ?? (kind === 'hotel' ? query.rooms : '—')}</dd></div><div><dt><Bath size={15} aria-hidden="true" /> Bathrooms</dt><dd>{item.bathrooms ?? '—'}</dd></div></dl>{kind === 'rental' && nearby}</>}
+    {tab === 'Overview' && <><div className="stay-overview-heading"><div><span className="stay-section-kicker">Property details</span><h2>At a glance</h2></div><button type="button" className="outline-btn" onClick={() => change('tab', 'Prices')}>See rates</button></div><div className="stay-amenities">{amenityCodes.map(code => <span className="stay-amenity" key={code}>{amenityIcon(code)}<span>{amenityLabels[code] ?? code.replace(/_/g, ' ')}</span></span>)}</div>{facts.length > 0 && <dl className={`stay-facts stay-facts-${kind}`}>{facts.map(fact => fact && <div key={fact.label}><dt>{fact.icon} {fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}{kind === 'rental' && nearby}</>}
     {tab === 'Prices' && <><p className="stay-price-context">Prices for {kind === 'hotel' ? query.rooms + ' room(s)' : 'the entire rental'} and {query.adults + query.children} guest(s).</p><StayPricePanel search={priceSearch} offers={detail.rates.map(rate => ({name: rate.providerLabel, detail: [rate.cancellable != null && (rate.cancellable ? 'Cancellable' : 'Non-cancellable'), rate.cancellationNote, rate.feesNote].filter(Boolean).join(' · ') || 'Provider rate', rate: rate.nightlyPrice.amountMinor / 100, flexible: rate.cancellable === true}))} formatPrice={value => money({amountMinor: Math.round(value * 100), currency: travel.currency})} onVisit={provider => setDialog(provider)} /></>}
     {tab === 'Reviews' && <Reviews key={id} id={id} total={detail.reviewTotal} initial={detail.reviews} />}
     {tab === 'Location' && nearby}{tab === 'About' && <p>{detail.description ?? 'No description available.'}</p>}
@@ -206,7 +215,7 @@ export default function StayWorkspace({
     <Modal open={!!dialog} title={dialog} onClose={() => setDialog('')}>{dialog === 'Share property' ? <input aria-label="Property link" readOnly value={window.location.href} /> : <p>Demo booking ends here.</p>}</Modal>
     </article>;
   if (params.get('view') === 'property') return <StayPropertyPage name={item.name} price={money(item.nightlyPrice)} action="See rates" onAction={() => change('tab', 'Prices')}>{content}</StayPropertyPage>;
-  return <StayDetailFrame label={label} city={city} back={back} items={rows.map(r => ({
+  return <StayDetailFrame label={label} city={cityLabel} back={back} items={rows.map(r => ({
     ...marker(r),
     image: r.coverImageUrl ?? '',
     href: href(r, tab)

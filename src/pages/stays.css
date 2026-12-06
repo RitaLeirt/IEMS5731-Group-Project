@@ -255,7 +255,7 @@
 
 /* Phase 2 detail presentation: keep the existing data and interaction contracts,
    but align the detail markup with the compact Travel-style hierarchy. */
-.stay-detail-header{padding:8px 0 14px;border-bottom:1px solid #e0e3e7}
+.stay-detail-header{padding:6px 0 11px;border-bottom:1px solid #e0e3e7}
 .stay-detail-header-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
 .stay-detail-header .stay-back{margin:0;color:#5f6368;font-size:13px;font-weight:500;text-decoration:none}
 .stay-detail-header .stay-back:hover{color:#1967d2;text-decoration:none}
@@ -270,14 +270,14 @@
 .stay-detail-meta>span{display:inline-flex;align-items:center;gap:4px}
 .stay-detail-meta .stay-rating{color:#202124;font-weight:650}
 .stay-detail-meta .stay-rating svg{color:#f9ab00}
-.stay-detail > .stay-gallery{margin-top:14px}
-.stay-detail-nav[role=tablist]{display:flex;align-items:flex-end;gap:clamp(8px,2vw,24px);margin:0 0 16px;border-bottom:1px solid #e0e3e7;overflow-x:auto;scrollbar-width:none}
+.stay-detail > .stay-gallery{margin-top:11px}
+.stay-detail-nav[role=tablist]{display:flex;align-items:flex-end;gap:clamp(8px,2vw,24px);margin:0 0 13px;border-bottom:1px solid #e0e3e7;overflow-x:auto;scrollbar-width:none}
 .stay-detail-nav[role=tablist]::-webkit-scrollbar{display:none}
 .stay-detail-nav[role=tablist] button{min-height:44px;padding:10px 5px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:#5f6368;font:500 13px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;white-space:nowrap;cursor:pointer}
 .stay-detail-nav[role=tablist] button:hover{background:#f8f9fa;color:#202124}
 .stay-detail-nav[role=tablist] button[aria-selected=true]{border-bottom-color:#1a73e8;color:#1a73e8;font-weight:650}
 .stay-detail-nav[role=tablist] button:focus-visible{outline:2px solid #1a73e8;outline-offset:-2px}
-.stay-detail-content{padding:18px 0 24px;border:0;border-radius:0;background:transparent}
+.stay-detail-content{padding:15px 0 24px;border:0;border-radius:0;background:transparent}
 .stay-overview-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
 .stay-overview-heading h2{margin:2px 0 0;color:#202124;font-size:21px;letter-spacing:-.01em}
 .stay-section-kicker{color:#5f6368;font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase}

@@ -11,13 +11,13 @@ These are generic example accommodation images, not photographs of the demo prop
 - `hotel/hotel-5.jpg` — [203-sala](https://commons.wikimedia.org/wiki/File:203-sala.jpg), author 104artsuites, CC BY-SA 4.0.
 - `hotel/hotel-6.jpg` — [402-sala](https://commons.wikimedia.org/wiki/File:402-sala.jpg), author 104artsuites, CC BY-SA 4.0.
 - `hotel/hotel-7.jpg` — [Al Madina Suite 3 Bedrooms at Shaza Al Madina](https://commons.wikimedia.org/wiki/File:Al_Madina_Suite_3_Bedrooms_at_Shaza_Al_Madina.jpg), author Shazaalmadina, CC BY-SA 3.0.
-- `hotel/hotel-8.jpg` — [Bavaro Iberostar bungalow inside, main room 2](https://commons.wikimedia.org/wiki/File:Bavaro_%E2%80%94_Iberostar_%E2%80%94_bungalow_inside_(main_room_2).JPG), author Mattes, CC BY 2.0 DE.
-- `hotel/hotel-9.jpg` — [Bavaro Iberostar bungalow inside, main room](https://commons.wikimedia.org/wiki/File:Bavaro_%E2%80%94_Iberostar_%E2%80%94_bungalow_inside_(main_room).JPG), author Mattes, CC BY 2.0 DE.
+- `hotel/hotel-8.jpg` — [Bucharest Athenee Palace Hilton lobby](https://commons.wikimedia.org/wiki/File:Bucharest_-_Athenee_Palace_Hilton_lobby_01.jpg), author Joe Mabel, CC BY 3.0.
+- `hotel/hotel-9.jpg` — [Lobby of the hotel Crowne Plaza Vientiane](https://commons.wikimedia.org/wiki/File:Lobby_of_the_hotel_Crowne_Plaza_Vientiane.jpg), author Basile Morin, CC BY-SA 4.0.
 - `hotel/hotel-10.jpg` — [Caravelle Saigon Signature Studio Room](https://commons.wikimedia.org/wiki/File:Caravelle_Saigon_-_Signature_Studio_Room.jpg), author BaonguyenCaravelas, CC BY-SA 4.0.
 - `hotel/hotel-11.jpg` — [Centennial Inn Master Suite](https://commons.wikimedia.org/wiki/File:Centennial_Inn_Master_Suite.jpg), public domain, author Centennialinn.
-- `hotel/hotel-12.jpg` — [Acropole Hotel Khartoum lobby](https://commons.wikimedia.org/wiki/File:AcropoleHotelKhartoum_Lobby_RomanDeckert02022016.jpg), author RomanDeckert, CC BY-SA 4.0.
+- `hotel/hotel-12.jpg` — [Modern Hotel, Baku](https://commons.wikimedia.org/wiki/File:Modern_Hotel,_Baku_(IMG_20190714_025335).jpg), author Matti Blume, CC BY-SA 4.0.
 - `hotel/hotel-13.jpg` — [Hotel Colosseo Shkoder](https://commons.wikimedia.org/wiki/File:DSC-0415-hotel-colosseo-shkoder-albania-august-2017.jpg), author Rakoon, CC0.
-- `hotel/hotel-14.jpg` — [Grande Hotel original lobby](https://commons.wikimedia.org/wiki/File:Grande_Hotel,_interior_of_original_lobby_on_the_ground_floor_of_block_A_March_2012.jpg), author Robertcruiming, CC BY-SA 3.0.
+- `hotel/hotel-14.jpg` — [Hotel Hall](https://commons.wikimedia.org/wiki/File:Hotel_Hall.jpg), author VasoPlevneshi, CC BY-SA 4.0.
 - `hotel/hotel-15.jpg` — [Dusit Inya Lake Hotel hall](https://commons.wikimedia.org/wiki/File:Hall_du_Dusit_Inya_Lake_Hotel,_Rangoun_(2005).jpg), author ICOLEF / visualtravelguide.com, CC BY-SA 4.0.
 
 ## Vacation rental examples
