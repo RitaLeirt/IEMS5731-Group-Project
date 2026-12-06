@@ -223,17 +223,23 @@ for (const kind of ['hotel', 'rental']) test(kind + ' list and detail use one ID
   } = await setup(t);
   const base = kind === 'hotel' ? '/hotels' : '/vacation-rentals';
   await page.goto(web.url + base);
-  await btn(kind === 'hotel' ? 'Pool' : 'Kitchen').click();
-  if (kind === 'rental') await btn('Houses').click();
+  if (kind === 'rental') {
+    await btn('All filters').click();
+    await page.getByLabel('Kitchen',{exact:true}).check();
+    await page.getByLabel('Houses',{exact:true}).check();
+    await btn('Done').click();
+  } else await btn('Pool').click();
   const card = page.getByRole('article').first();
   await ready(card);
-  const price = await card.getByTestId('stay-total').innerText(),
+  const price = await card.getByTestId(kind === 'rental' ? 'nightly-price' : 'stay-total').innerText(),
     name = await card.getByRole('heading').innerText();
   assert.notEqual(price, 'Unavailable');
   const link = card.getByRole('link', {
     name: kind === 'hotel' ? 'View prices' : 'View details'
   });
-  const pending = page.waitForResponse(r => /\/stays\/[^/]+\/detail$/.test(r.url()));
+  const listingPath = new URL(await link.getAttribute('href'), web.url).pathname;
+  const listingId = listingPath.split('/').pop();
+  const pending = page.waitForResponse(r => r.url().endsWith('/stays/' + listingId + '/detail'));
   await link.click();
   const response = await pending;
   const data = await response.json();
@@ -256,7 +262,8 @@ for (const kind of ['hotel', 'rental']) test(kind + ' list and detail use one ID
   }
   const lowestRate = page.getByTestId('stay-total').first();
   await ready(lowestRate);
-  assert.equal(await lowestRate.innerText(), price);
+  if (kind === 'rental') await ready(page.getByText(price + ' per night', {exact:true}).first());
+  else assert.equal(await lowestRate.innerText(), price);
   await page.getByRole('tab', {
     name: 'Photos'
   }).click();
@@ -281,8 +288,14 @@ for (const kind of ['hotel', 'rental']) test(kind + ' list and detail use one ID
     exact: true
   }).click();
   await ready(page.getByRole('article').first());
-  assert.equal(await btn(kind === 'hotel' ? 'Pool' : 'Kitchen').getAttribute('aria-pressed'), 'true');
-  await page.getByLabel('Minimum nightly price').fill('1');
+  if (kind === 'rental') {
+    await btn('All filters').click();
+    assert.equal(await page.getByLabel('Kitchen',{exact:true}).isChecked(),true);
+  } else assert.equal(await btn('Pool').getAttribute('aria-pressed'), 'true');
+  if(kind==='rental'){
+    await page.getByRole('slider',{name:'Minimum nightly price'}).press('ArrowRight');
+    await btn('Done').click();
+  } else await page.getByLabel('Minimum nightly price').fill('1');
   await ready(page.getByText('No matching properties.'));
   await btn('Clear filters').click();
   await ready(page.getByRole('article').first());

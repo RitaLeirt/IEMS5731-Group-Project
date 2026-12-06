@@ -1,5 +1,5 @@
-import { useEffect, useId, useState } from 'react';
-import { MapPin, Plane } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { MapPin, Plane, X } from 'lucide-react';
 import { useApi, type Place } from '../services/api';
 export default function PlaceInput({
   label,
@@ -7,15 +7,18 @@ export default function PlaceInput({
   onSelect,
   kind,
   explore = false,
+  clearable = false,
   displayName = false
 }: {
   label: string;
   value: string;
   kind?: 'city' | 'airport';
   displayName?: boolean;
+  clearable?: boolean;
   explore?: boolean;
   onSelect: (id: string) => void;
 }) {
+  const inputRef=useRef<HTMLInputElement>(null);
   const listId = useId();
   const [draft, setDraft] = useState(value),
     [open, setOpen] = useState(false),
@@ -47,7 +50,7 @@ export default function PlaceInput({
       if (!displayName && draft !== value) onSelect('');
     }
   }}>
-    <input placeholder={label} aria-label={label} role={displayName ? "combobox" : undefined} aria-expanded={displayName ? open : undefined} aria-controls={displayName && open ? listId : undefined} aria-autocomplete={displayName ? "list" : undefined} aria-activedescendant={displayName && open && index >= 0 && items[index] ? listId + "-" + index : undefined} value={resolvedName ?? draft} autoComplete="off" onFocus={event => { if (displayName && resolvedName) { setDraft(resolvedName); event.target.select(); } setIndex(-1); setOpen(true); }} onChange={e => {
+    <input ref={inputRef} placeholder={label} aria-label={label} role={displayName ? "combobox" : undefined} aria-expanded={displayName ? open : undefined} aria-controls={displayName && open ? listId : undefined} aria-autocomplete={displayName ? "list" : undefined} aria-activedescendant={displayName && open && index >= 0 && items[index] ? listId + "-" + index : undefined} value={resolvedName ?? draft} autoComplete="off" onFocus={event => { if (displayName && resolvedName) { setDraft(resolvedName); event.target.select(); } setIndex(-1); setOpen(true); }} onChange={e => {
       setDraft(e.target.value);
       if (!displayName) onSelect('');
       setIndex(-1);
@@ -67,6 +70,7 @@ export default function PlaceInput({
         pick(items[index >= 0 ? index : 0]);
       }
     }} />
+    {clearable && (resolvedName || draft) && <button type="button" className="rr-clear" aria-label="Clear destination" onMouseDown={e=>e.preventDefault()} onClick={()=>{inputRef.current?.focus();setDraft('');setIndex(-1);setOpen(true)}}><X size={15}/></button>}
     {open && <div id={listId} className={displayName ? "suggestions flight-place-options" : explore ? "suggestions place-suggestions" : "suggestions"} role="listbox" aria-label={label + ' places'}>
       {items.map((place, i) => <button id={listId + '-' + i} role="option" data-child={isChild(place)} aria-selected={index === i} key={place.kind + place.id}
         onMouseDown={e => e.preventDefault()} onClick={() => pick(place)}>

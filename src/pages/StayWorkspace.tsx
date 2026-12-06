@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import PlaceInput from '../components/PlaceInput';
 import StayMap from '../components/StayMap';
+import RentalResults from '../components/RentalResults';
 import StayGallery from '../components/StayGallery';
 import { ArrowLeft, Baby, Bath, BedDouble, Bookmark, ChefHat, Home, MapPin, Share2, Snowflake, Star, Sun, Users, Waves, Wifi } from 'lucide-react';
 import { StayDetailFrame, StayDetailTabs, StayPropertyPage, StayNearby } from '../components/StayDetailFrame';
@@ -61,9 +62,9 @@ function marker(s: StaySummary) {
   };
 }
 export default function StayWorkspace({
-  kind
+  kind,onCurrency
 }: {
-  kind: Kind;
+  kind: Kind; onCurrency?:()=>void;
 }) {
   const {
       id
@@ -86,7 +87,11 @@ export default function StayWorkspace({
   const cityLabel=formatCityName(city);
   const listPane = useRef<HTMLElement>(null);
   const [flexible,setFlexible]=useState(false);
-  const [saved, setSaved] = useState<string[]>([]),
+  const [saved, setSaved] = useState<string[]>(()=>{
+    if(kind!=='rental')return [];
+    try {const entries=JSON.parse(sessionStorage.getItem('saved-rentals')??'[]');return Array.isArray(entries)?entries.filter((id:unknown)=>typeof id==='string'):[]}
+    catch{return []}
+  }),
     [dialog, setDialog] = useState(''),
     [photo, setPhoto] = useState(''),
     [nightly, setNightly] = useState(true),
@@ -119,7 +124,11 @@ export default function StayWorkspace({
   };
   if (params.has('staySort')) filters.sort = params.get('staySort');
   const pax = travel.travellers;
+  const boundsParts=params.get('mapBounds')?.split(',').map(Number);
+  const rentalBounds=kind==='rental'&&boundsParts?.length===4&&boundsParts.every(Number.isFinite)
+    ? {north:boundsParts[0],south:boundsParts[1],west:boundsParts[2],east:boundsParts[3]} : undefined;
   const query = {
+    ...(kind==='rental'?{pageSize:12,bounds:rentalBounds}:{}),
     kind,
     cityId,
     checkIn: travel.depart,
@@ -157,6 +166,7 @@ export default function StayWorkspace({
     if (!id && list.data && listPane.current) listPane.current.scrollTop = Number(sessionStorage.getItem('stay-list-scroll:' + back) ?? 0);
   }, [back, id, list.data]);
   const toggleSave = (key: string) => setSaved(prev => prev.includes(key) ? prev.filter(v => v !== key) : [...prev, key]);
+  useEffect(()=>{if(kind==='rental')sessionStorage.setItem('saved-rentals',JSON.stringify(saved))},[kind,saved]);
   const dateSource=query.checkIn+'|'+query.checkOut;
   const activeDraft=dateDraft?.source===dateSource?dateDraft:null;
   const dateValues=activeDraft??{depart:query.checkIn,returnDate:query.checkOut};
@@ -188,6 +198,13 @@ export default function StayWorkspace({
   };
   const unresolved = !cityId && !location.loading;
   const destinationError = location.error?.message ?? (unresolved ? 'Unknown destination. Select a city from the suggestions.' : '');
+  if (!id && kind==='rental') return <RentalResults onCurrency={onCurrency} params={params} query={query} city={cityLabel} groups={config.data?.groups??[]} data={list.data} loading={list.loading||location.loading} error={list.error?.message||destinationError||config.error?.message} retry={()=>{list.retry();location.retry();config.retry()}} href={href} back={back} saved={saved} toggleSave={toggleSave} update={values=>{
+    const p=new URLSearchParams(params);
+    if(!('stayPage' in values))p.delete('stayPage');
+    if('cityId' in values)p.delete('mapBounds');
+    for(const [key,value] of Object.entries(values)) {if(value)p.set(key,value);else p.delete(key)}
+    if(p.toString()!==params.toString())setParams(p,{replace:true});
+  }}/>;
   if (!id) return <div className={`results-layout stays-layout${exploreEntry?' stay-explore-results':''}`}><section ref={listPane} onScroll={e => sessionStorage.setItem('stay-list-scroll:' + back, String(e.currentTarget.scrollTop))} className="results-left stays-results"><h1>{kind === 'hotel' ? 'Find a hotel' : label}</h1><div className="stay-search"><PlaceInput label="Destination" value={cityId} kind="city" onSelect={v => change('cityId', v, true)} />{dates}</div>
     <div className="chip-row stay-filters">{config.data?.groups.map(g => <fieldset key={g.key}><legend>{g.label}</legend>{g.options.map(o => <button key={o.code} className="filter-chip" aria-pressed={selected(g.key).includes(o.code)} onClick={() => toggle(g.key, o.code)}>{o.label}</button>)}</fieldset>)}
     <label>Guest rating <input type="number" min="0" max="5" step=".1" value={params.get('minRating') ?? ''} onChange={e => change('minRating', e.target.value)} /></label>

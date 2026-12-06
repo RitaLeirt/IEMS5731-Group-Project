@@ -79,7 +79,7 @@ function Shell() {
           <Route path="/explore" element={<Explore currency={currency} onCurrency={openCurrency} onLanguage={openLanguage} languageLabel={flightLanguages.find(([code])=>code===language)?.[1]} />} />
           <Route path="/hotels/:id" element={<HotelDetail />} />
           <Route path="/hotels" element={<Hotels />} />
-          <Route path="/vacation-rentals" element={<VacationRentals />} />
+          <Route path="/vacation-rentals" element={<VacationRentals onCurrency={openCurrency} />} />
           <Route path="/vacation-rentals/:id" element={<RentalDetail />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
