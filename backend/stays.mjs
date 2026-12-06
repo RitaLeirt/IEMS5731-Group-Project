@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { FlightSearchError, requireQuery, isLocalDate, validateCurrency, convertMoney } from './flight-search.mjs';
 import { withBookingLinks } from './explore-detail-data.mjs';
+const hotelContacts = JSON.parse(readFileSync(new URL('../data/integration/hotel-contacts.json', import.meta.url), 'utf8'));
+
 export function paginate(items, q, defaultSize = 20) {
   const page = q.page ?? 1,
     pageSize = q.pageSize ?? defaultSize;
@@ -124,7 +127,14 @@ export function staySearch(q, store, id) {
     const location = db.prepare('SELECT neighborhood,summary,score FROM stay_locations WHERE stay_id=?').get(id);
     const nearby = db.prepare('SELECT id,name,category,lat,lng,distance_meters AS distanceMeters FROM stay_nearby_places WHERE stay_id=? ORDER BY category,id').all(id)
       .map(({lat,lng,...p})=>({...p,location:lat!=null && lng!=null ? {lat,lng} : null}));
+    const contact = kind === 'hotel' ? hotelContacts.properties[property.property_id] : null;
+    const hasVerifiedLocation = kind === 'hotel' && property.place_is_simulated === 0 &&
+      property.coordinates_are_simulated === 0 && Number.isFinite(item.location.lat) && Number.isFinite(item.location.lng);
     return {item, description:property.description,photos,
+      ...(contact && {contact:{...contact,sourceUrl:hotelContacts.sourceUrl}}),
+      ...(hasVerifiedLocation && {directionsUrl:'https://www.google.com/maps/dir/?'+new URLSearchParams({
+        api:'1',destination:item.location.lat+','+item.location.lng
+      })}),
       reviews:reviews.items,reviewTotal:reviews.total,rates:withBookingLinks(db,rates.get(id) ?? []),
       locationInfo:location || nearby.length ? {neighborhood:null,summary:null,score:null,...location,nearby} : null};
   }

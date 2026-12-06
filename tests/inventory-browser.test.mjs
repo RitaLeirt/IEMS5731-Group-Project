@@ -54,7 +54,7 @@ test('A10 A11 stored amenities, reviews, photos, same-date providers and invento
   assert.ok(await img.evaluate(async e=>{await e.decode();return e.naturalWidth>0;}));
   await page.keyboard.press('Escape');
   await page.getByRole('tab',{name:'Prices'}).click();
-  const empty=api(page,'/'+id+'/detail');await page.getByLabel('Check-out').fill('2027-01-22');
+  const empty=api(page,'/'+id+'/detail');await page.getByLabel('Check-out',{exact:true}).fill('2027-01-22');
   assert.deepEqual((await (await empty).json()).rates,[]);
   await page.getByText('No rates available for these dates and guests.').waitFor();
   assert.equal(await page.getByText('Provider B',{exact:true}).count(),0);

@@ -42,6 +42,8 @@ export type StayLocation = {
 export type StayDetail = {
   item: StaySummary;
   description: string | null;
+  contact?: { address: string; phone?: string; sourceUrl: string };
+  directionsUrl?: string;
   photos: {
     id: string;
     url: string;
@@ -55,6 +57,7 @@ export type StayDetail = {
   rates: {
     id: string;
     providerLabel: string;
+    providerLogoUrl?: string;
     bookingUrl?: string;
     cancellable:boolean|null;
     cancellationNote?:string;

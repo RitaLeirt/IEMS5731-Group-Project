@@ -124,7 +124,18 @@ test('Hotel Overview shows stored prices, location, reviews and property details
   const about=page.getByRole('region',{name:'About this property'});
 
   await summary.getByText(displayFare(detail.item.nightlyPrice),{exact:true}).waitFor();
-  await summary.getByText('3-star hotel',{exact:true}).waitFor();
+  await summary.getByText('3-star hotel').waitFor();
+  const rating=summary.locator('.hotel-overview-rating');
+  assert.deepEqual(await rating.locator('.hotel-star-fill').evaluateAll(stars=>stars.map(star=>star.style.width)),
+    Array.from({length:5},(_,index)=>Math.max(0,Math.min(1,detail.item.rating-index))*100+'%'));
+  assert.equal(await rating.getByRole('button',{name:'3 reviews'}).textContent().then(text=>text.trim()),'(3)');
+  assert.equal(detail.contact.address,'2/F - 12/F, 92-94 Woosung Street, Jordan, Kowloon.');
+  await summary.getByText(detail.contact.address,{exact:false}).waitFor();
+  assert.equal(await summary.getByRole('link',{name:detail.contact.phone}).getAttribute('href'),'tel:+85223322020');
+  assert.equal(await summary.getByRole('link',{name:'Directions'}).getAttribute('href'),detail.directionsUrl);
+  assert.equal(new URL(detail.directionsUrl).searchParams.get('destination'),detail.item.location.lat+','+detail.item.location.lng);
+  assert.equal(await byButton(summary,'Book a room').locator('svg').count(),0);
+  assert.equal(await byButton(summary,'View prices').locator('button,svg').count(),0);
   await byButton(summary,'Save').click();
   assert.equal(await byButton(summary,'Save').getAttribute('aria-pressed'),'true');
   await byButton(summary,'Share').click();
@@ -132,7 +143,10 @@ test('Hotel Overview shows stored prices, location, reviews and property details
   assert.equal(await share.getByRole('textbox',{name:'Property link'}).inputValue(),page.url());
   await byButton(share,'Close').click();
   await photos.getByRole('button',{name:'View all photos'}).waitFor();
-  assert.ok((await summary.boundingBox()).y<(await photos.boundingBox()).y);
+  const categories=page.getByRole('region',{name:'Photo categories'});
+  const tops=await Promise.all([summary,photos,prices,location,reviews,categories,about].map(async region=>(await region.boundingBox()).y));
+  assert.ok(tops.every((top,index)=>!index||top>tops[index-1]));
+  await reviews.getByText('Breakdown of 3 demo reviews').waitFor();
   assert.equal(await prices.locator('.stay-offer').count(),2);
   for(const rate of detail.rates){
     const row=prices.locator('.stay-offer').filter({hasText:rate.providerLabel});
@@ -155,17 +169,27 @@ test('Hotel Overview shows stored prices, location, reviews and property details
   assert.equal(await page.locator('.stay-offer-total-first').count(),1);
 
   const tabs=page.getByRole('tablist',{name:'Property sections'});
-  for(const [target,button,region] of [['Photos','View all photos',photos],['Reviews','View reviews',reviews],['Location','Jordan',summary],['About','View details',about]]){
+  for(const [target,button,region] of [['Photos','View all photos',photos],['Reviews','View reviews',reviews],['Location','View location details',location],['About','View details',about]]){
     await tabs.getByRole('tab',{name:'Overview'}).click();
     await byButton(region,button).click();
     await tabs.getByRole('tab',{name:target,selected:true,exact:true}).waitFor();
   }
 
   await tabs.getByRole('tab',{name:'Overview'}).click();
+  await categories.getByRole('button',{name:'Exterior',exact:true}).click();
+  await tabs.getByRole('tab',{name:'Photos',selected:true}).waitFor();
+  assert.equal(await page.locator('.hotel-photos img').count(),detail.photos.filter(photo=>photo.category==='exterior').length);
+  await byButton(page.locator('.hotel-photos'),'All photos').click();
+  assert.equal(await page.locator('.hotel-photos img').count(),detail.photos.length);
+
+  await tabs.getByRole('tab',{name:'Overview'}).click();
+  await prices.locator('.hotel-guests summary').click();
+  await prices.getByRole('spinbutton',{name:'Rooms'}).waitFor();
+  await prices.locator('.hotel-guests summary').click();
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('.hotel-overview').evaluate(element=>element.scrollWidth<=element.clientWidth+1),true);
   const updated=page.waitForResponse(r=>r.url().endsWith(detailPath)&&r.request().postDataJSON().checkOut==='2027-01-15');
-  await prices.getByLabel('Check-out',{exact:true}).fill('2027-01-15');
+  await byButton(prices,'Next check-out day').click();
   const updatedDetail=await (await updated).json();
   assert.notDeepEqual(updatedDetail.item.nightlyPrice,detail.item.nightlyPrice);
   await summary.getByText(displayFare(updatedDetail.item.nightlyPrice),{exact:true}).waitFor();
@@ -174,12 +198,21 @@ test('Hotel Overview shows stored prices, location, reviews and property details
   await prices.getByText('No rates available for these dates and guests.').waitFor();
   assert.equal(await summary.locator('.hotel-overview-rate strong').count(),0);
 
-  await page.setViewportSize({width:1440,height:900});
   await page.goto(web.url+'/hotels');
   await card.getByRole('link',{name:'View prices'}).click();
   await tabs.getByRole('tab',{name:'Overview'}).click();
   await summary.getByText(displayFare(detail.item.nightlyPrice),{exact:true}).waitFor();
-  await page.locator('.stay-split-map').waitFor();
+  const splitMap=page.locator('.stay-split-map');
+  await splitMap.waitFor({state:'hidden'});
+  await page.setViewportSize({width:1440,height:900});
+  await splitMap.locator('.geo-label.chosen').filter({hasText:name}).waitFor({state:'visible'});
   await page.getByRole('complementary',{name:/Hotels in Hong Kong/}).waitFor();
   assert.notEqual(new URL(page.url()).searchParams.get('view'),'property');
+
+  await page.goto(web.url+'/hotels/v5-hotel-hong-kong-003?tab=Overview&view=property');
+  await byButton(summary,'View location').waitFor();
+  assert.equal(await summary.getByRole('link',{name:'Directions'}).count(),0);
+  assert.equal(await summary.locator('.hotel-rating-number').textContent(),'4.0');
+  assert.deepEqual(await summary.locator('.hotel-star-fill').evaluateAll(stars=>stars.map(star=>star.style.width)),
+    ['100%','100%','100%','100%','0%']);
 });

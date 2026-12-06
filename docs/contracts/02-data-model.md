@@ -45,7 +45,8 @@
 | StayQuery | `kind:hotel\|rental,cityId:ID,checkIn:LocalDate,checkOut:LocalDate,adults:int,children:int,rooms?:int,currency?:string,filters?:StayFilters,bounds?:Bounds,page?:int,pageSize?:int`；入住包含、退房不含；天数用当地日历相减。酒店 rooms 默认 1；短租 rooms 不传。 |
 | StayFilters | 各键可选：`minNightlyPrice:Money,maxNightlyPrice:Money,minRating:number,hotelClasses:int[],amenityCodes:string[],propertyTypes:string[],minBedrooms:int,minBathrooms:number,sort:relevance\|price_asc\|rating_desc\|reviews_desc`。星级≠住客评分；短租不可传 hotelClasses；酒店不可传短租房型、卧室或卫浴。 |
 | StaySummary | `id,kind,cityId,name,location,coverImageUrl:string\|null,rating:number\|null,reviewCount:int\|null,nightlyPrice:Money\|null,totalPrice:Money\|null,amenityCodes:string[],hotelClass:int\|null,propertyType:string\|null,bedrooms:int\|null,bathrooms:number\|null,sleeps:int\|null`。评分 0–5；星级整数 1–5；非适用字段 null。 |
-| StayDetail | `item:StaySummary,description:string\|null,photos:Photo[],reviews:Review[],reviewTotal:int,rates:StayRate[],locationInfo:StayLocation\|null`。Photo 与 Review 字段见下文。reviews 为前 5 条演示评论，reviewTotal 为可读取的演示评论总数，不等于 StaySummary.reviewCount。无报价为 null/空 rates。 |
+| StayDetail | `item:StaySummary,description:string\|null,photos:Photo[],reviews:Review[],reviewTotal:int,rates:StayRate[],locationInfo:StayLocation\|null`，可选 `contact:HotelContact` 和 `directionsUrl:string`。Photo 与 Review 字段见下文。reviews 为前 5 条演示评论，reviewTotal 为可读取的演示评论总数，不等于 StaySummary.reviewCount。无报价为 null/空 rates。 |
+| HotelContact | `address:string,phone?:string,sourceUrl:string`。按酒店现有 property ID 匹配持牌住宿名录。电话使用带区号的显示文本。仅有已核实坐标的酒店返回 `directionsUrl`。 |
 | StayRate | `id,providerLabel,nightlyPrice,totalPrice,cancellable:boolean\|null`，另可返回 `providerLogoUrl,feesNote,cancellationNote,bookingUrl`（均为 string）。bookingUrl 是供该费率使用的 HTTPS 跳转地址，缺失时省略。费率限定所查询日期及人数，包含模拟税费；每晚为总价/晚数、按最小币种单位四舍五入。 |
 | FilterOptions | `groups:FilterGroup[]`；FilterGroup 为 `key,label,options:Choice[]`；Choice 为 `code,label`。保存稳定 code，不存界面翻译；范围数字和默认值以对应请求类型为准。 |
 

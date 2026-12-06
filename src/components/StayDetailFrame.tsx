@@ -1,11 +1,11 @@
 import type {StayLocation} from '../services/stays'
 import {useId,useState,type ReactNode} from 'react'
 import {Link,useNavigate} from 'react-router-dom'
-import {MapPin} from 'lucide-react'
+import {MapPin,Star} from 'lucide-react'
 import StayMap from './StayMap'
 import type {TravelMapMarker} from './TravelMap'
 
-type Listing = TravelMapMarker & {image:string;href:string}
+type Listing = TravelMapMarker & {image:string;href:string;rating?:number|null;reviewCount?:number|null;hotelClass?:number|null}
 type Props = {kind:'hotel'|'rental';label:string;city:string;back:string;items:Listing[];property:TravelMapMarker;children:ReactNode}
 export function StayDetailFrame({kind,label,city,back,items,property,children}:Props){
   const navigate=useNavigate()
@@ -16,12 +16,19 @@ export function StayDetailFrame({kind,label,city,back,items,property,children}:P
       <Link className="stay-split-search" to={back}><MapPin size={16}/> {city} <span>Change search</span></Link>
       <h2>{label} in {city}</h2>
       {items.map(item=><Link key={item.id} to={item.href} state={{stayBack:back}} aria-current={item.id===id?'page':undefined} className="stay-split-item">
-        {item.image&&<img src={item.image} alt=""/>}<span><strong>{item.label}</strong><small>{item.price} / night</small></span>
+        {item.image&&<img src={item.image} alt=""/>}<span><strong>{item.label}</strong>
+          <small>{item.price} / night</small>
+          {kind==='hotel'&&(item.rating!=null||item.hotelClass!=null)&&<small className="stay-split-rating">
+            {item.rating!=null&&<><Star size={12} aria-hidden="true" fill="currentColor"/> {item.rating.toFixed(1)}
+              {item.reviewCount!=null&&' ('+item.reviewCount+')'}</>}
+            {item.hotelClass!=null&&<span>{item.hotelClass}-star hotel</span>}
+          </small>}
+        </span>
       </Link>)}
     </aside>
     {children}
     <aside className="stay-split-map" aria-label="Map of nearby listings">
-      <StayMap key={city} kind={kind} label={label+' map'} markers={markers} selected={id}
+      <StayMap key={city} kind={kind} label={label+' map'} markers={markers} selected={id} focusSelected={kind==='hotel'}
         onSelect={key=>{const item=items.find(value=>value.id===key);if(item&&key!==id)navigate(item.href,{state:{stayBack:back}})}} />
     </aside>
   </div>

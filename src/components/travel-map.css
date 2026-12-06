@@ -81,3 +81,10 @@
 
 /* A revealed compact label may describe its pin without stealing a neighbouring click. */
 .geo-marker-compact .geo-label{pointer-events:none}
+
+.geo-property-focus .geo-label.chosen {
+  background: #205d9b;
+  color: white;
+  pointer-events: none;
+}
+.geo-property-focus .geo-label.chosen .geo-price { color: inherit; }
