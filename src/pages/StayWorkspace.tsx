@@ -1,16 +1,36 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Baby, Bath, BedDouble, Bookmark, ChefHat, Home, MapPin, Share2, Snowflake, Star, Sun, Users, Waves, Wifi } from 'lucide-react';
 import PlaceInput from '../components/PlaceInput';
 import MapPanel from '../components/MapPanel';
 import { StayDetailFrame, StayDetailTabs, StayPropertyPage, StayLocationMap } from '../components/StayDetailFrame';
 import Modal from '../components/Modal';
 import StayGallery from '../components/StayGallery';
+import StayPricePanel from '../components/StayPricePanel';
+import { useStaySearch } from '../components/StaySearch';
 import { useApi, money, type Page, type Groups, type Place } from '../services/api';
 import type { StaySummary, StayDetail, StayReview } from '../services/stays';
 import { getStayImages } from '../services/stayImages';
 import { readSearch } from '../services/searchState';
 import './stays.css';
 type Kind = 'hotel' | 'rental';
+const amenityLabels: Record<string, string> = {
+  air_conditioning: 'Air conditioning',
+  wifi: 'Wi-Fi',
+  pool: 'Pool',
+  kitchen: 'Kitchen',
+  patio_or_deck: 'Patio or deck',
+  child_friendly: 'Child-friendly'
+};
+function amenityIcon(code: string) {
+  if (code === 'wifi') return <Wifi size={17} aria-hidden="true" />;
+  if (code === 'air_conditioning') return <Snowflake size={17} aria-hidden="true" />;
+  if (code === 'pool') return <Waves size={17} aria-hidden="true" />;
+  if (code === 'kitchen') return <ChefHat size={17} aria-hidden="true" />;
+  if (code === 'patio_or_deck') return <Sun size={17} aria-hidden="true" />;
+  if (code === 'child_friendly') return <Baby size={17} aria-hidden="true" />;
+  return <Home size={17} aria-hidden="true" />;
+}
 function Reviews({
   id,
   total, initial
@@ -70,8 +90,8 @@ export default function StayWorkspace({
   const city = params.get('city') ?? cityId;
   const listPane = useRef<HTMLElement>(null);
   const [saved, setSaved] = useState<string[]>([]),
-    [dialog, setDialog] = useState(''),
-    [nightly, setNightly] = useState(true);
+    [dialog, setDialog] = useState('');
+  const priceSearch = useStaySearch();
   const listParams = new URLSearchParams(params);
   listParams.delete('view');
   listParams.delete('tab');
@@ -163,13 +183,22 @@ export default function StayWorkspace({
     tab = tabs.includes(requested) ? requested : 'Overview';
   const nearby = <section><h3>Nearby places</h3>{detail.locationInfo?.neighborhood && <p>{detail.locationInfo.neighborhood}</p>}{detail.locationInfo?.summary && <p>{detail.locationInfo.summary}</p>}<StayLocationMap marker={marker(item)} />{detail.locationInfo?.nearby.length ? detail.locationInfo.nearby.map(p => <p key={p.id}>{p.name} · {p.category}</p>) : <p>No nearby place data.</p>}</section>;
   const photos = detail.photos.length ? detail.photos : getStayImages(kind, id, item.name);
-  const content = <article className="stay-detail" aria-label={item.name}><header className="stay-detail-hero"><Link to={back}>Back to results</Link><h1>{item.name}</h1>
-    <button aria-pressed={saved.includes(id)} onClick={() => toggleSave(id)}>Save</button><button onClick={() => setDialog('Share property')}>Share</button></header>
+  const amenityCodes = item.amenityCodes.filter(code => amenityLabels[code] || code),
+    locationLabel = detail.locationInfo?.neighborhood ?? city,
+    propertyType = kind === 'hotel' ? 'Hotel' : (item.propertyType ? item.propertyType.replace(/_/g, ' ') : 'Vacation rental');
+  const content = <article className={`stay-detail stay-detail-${kind}`} aria-label={item.name}><header className="stay-detail-header">
+    <div className="stay-detail-header-top"><Link className="stay-back" to={back}><ArrowLeft size={16} aria-hidden="true" /> Back to results</Link><div className="stay-detail-actions">
+      <button type="button" className="stay-icon-button" aria-pressed={saved.includes(id)} onClick={() => toggleSave(id)}><Bookmark size={17} aria-hidden="true" fill={saved.includes(id) ? 'currentColor' : 'none'} /><span>Save</span></button>
+      <button type="button" className="stay-icon-button" onClick={() => setDialog('Share property')}><Share2 size={17} aria-hidden="true" /><span>Share</span></button>
+    </div></div>
+    <div className="stay-detail-title"><span className="stay-type-label">{propertyType}</span><h1>{item.name}</h1>
+      <div className="stay-detail-meta"><span className="stay-rating"><Star size={16} fill="currentColor" aria-hidden="true" /> {item.rating ?? '—'}</span><span>{item.reviewCount ?? '—'} reviews</span><span><MapPin size={15} aria-hidden="true" /> {locationLabel}</span></div>
+    </div>
+  </header>
     <StayGallery photos={photos} name={item.name} />
     <StayDetailTabs active={tab} tabs={tabs} onSelect={v => change('tab', v)}><section className="stay-detail-content">
-    {tab === 'Overview' && <><h2>At a glance</h2><p>{item.amenityCodes.join(' · ')}</p>{kind === 'rental' && <><p>{item.sleeps ?? '—'} guests · {item.bedrooms ?? '—'} bedrooms · {item.bathrooms ?? '—'} bathrooms</p>{nearby}</>}<button onClick={() => change('tab', 'Prices')}>See rates</button></>}
-    {tab === 'Prices' && <><div className="stay-search">{dates}</div><h2>Booking options</h2><p>Prices include simulated taxes for {kind === 'hotel' ? query.rooms + ' room(s)' : 'the entire rental'} and {query.adults + query.children} guest(s).</p><label>Show prices <select value={nightly ? 'night' : 'total'} onChange={e => setNightly(e.target.value === 'night')}><option value="night">Nightly price</option><option value="total">Trip total</option></select></label>
-      {!detail.rates.length && <p>No rates available for these dates and guests.</p>}{detail.rates.map(r => <article key={r.id} className="stay-offer"><strong>{r.providerLabel}</strong><p>{money(nightly ? r.nightlyPrice : r.totalPrice)}</p><span data-testid="stay-total">{money(r.totalPrice)}</span> for stay <p>{[r.cancellable != null && (r.cancellable ? 'Cancellable' : 'Non-cancellable'),r.cancellationNote,r.feesNote].filter(Boolean).join(' · ')}</p> <button onClick={() => setDialog(r.providerLabel)}>Visit site</button></article>)}</>}
+    {tab === 'Overview' && <><div className="stay-overview-heading"><div><span className="stay-section-kicker">Property details</span><h2>At a glance</h2></div><button type="button" className="outline-btn" onClick={() => change('tab', 'Prices')}>See rates</button></div><div className="stay-amenities">{amenityCodes.map(code => <span className="stay-amenity" key={code}>{amenityIcon(code)}<span>{amenityLabels[code] ?? code.replace(/_/g, ' ')}</span></span>)}</div><dl className="stay-facts"><div><dt><Users size={15} aria-hidden="true" /> Guests</dt><dd>{kind === 'rental' ? item.sleeps ?? '—' : query.adults + query.children}</dd></div><div><dt><BedDouble size={15} aria-hidden="true" /> Bedrooms</dt><dd>{item.bedrooms ?? (kind === 'hotel' ? query.rooms : '—')}</dd></div><div><dt><Bath size={15} aria-hidden="true" /> Bathrooms</dt><dd>{item.bathrooms ?? '—'}</dd></div></dl>{kind === 'rental' && nearby}</>}
+    {tab === 'Prices' && <><p className="stay-price-context">Prices for {kind === 'hotel' ? query.rooms + ' room(s)' : 'the entire rental'} and {query.adults + query.children} guest(s).</p><StayPricePanel search={priceSearch} offers={detail.rates.map(rate => ({name: rate.providerLabel, detail: [rate.cancellable != null && (rate.cancellable ? 'Cancellable' : 'Non-cancellable'), rate.cancellationNote, rate.feesNote].filter(Boolean).join(' · ') || 'Provider rate', rate: rate.nightlyPrice.amountMinor / 100, flexible: rate.cancellable === true}))} formatPrice={value => money({amountMinor: Math.round(value * 100), currency: travel.currency})} onVisit={provider => setDialog(provider)} /></>}
     {tab === 'Reviews' && <Reviews key={id} id={id} total={detail.reviewTotal} initial={detail.reviews} />}
     {tab === 'Location' && nearby}{tab === 'About' && <p>{detail.description ?? 'No description available.'}</p>}
     {tab === 'Photos' && <StayGallery photos={photos} name={item.name} expanded />}

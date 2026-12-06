@@ -252,3 +252,73 @@
 
 
 .stay-rental-nearby{scroll-margin-top:64px}.stay-rental-nearby .stay-location-map{margin-block:8px 14px}
+
+/* Phase 2 detail presentation: keep the existing data and interaction contracts,
+   but align the detail markup with the compact Travel-style hierarchy. */
+.stay-detail-header{padding:8px 0 14px;border-bottom:1px solid #e0e3e7}
+.stay-detail-header-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.stay-detail-header .stay-back{margin:0;color:#5f6368;font-size:13px;font-weight:500;text-decoration:none}
+.stay-detail-header .stay-back:hover{color:#1967d2;text-decoration:none}
+.stay-detail-actions{display:flex;align-items:center;gap:4px;margin:0}
+.stay-icon-button{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:0;border-radius:8px;background:transparent;color:#3c4043;font:inherit;font-size:13px;cursor:pointer}
+.stay-icon-button:hover,.stay-icon-button[aria-pressed=true]{background:#f1f3f4;color:#1967d2}
+.stay-icon-button:focus-visible{outline:2px solid #1967d2;outline-offset:1px}
+.stay-detail-title{min-width:0}
+.stay-type-label{display:block;margin-bottom:4px;color:#5f6368;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase}
+.stay-detail-title h1{margin:0;color:#202124;font:600 clamp(26px,3vw,36px)/1.16 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.02em;overflow-wrap:anywhere}
+.stay-detail-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;margin-top:9px;color:#5f6368;font-size:13px}
+.stay-detail-meta>span{display:inline-flex;align-items:center;gap:4px}
+.stay-detail-meta .stay-rating{color:#202124;font-weight:650}
+.stay-detail-meta .stay-rating svg{color:#f9ab00}
+.stay-detail > .stay-gallery{margin-top:14px}
+.stay-detail-nav[role=tablist]{display:flex;align-items:flex-end;gap:clamp(8px,2vw,24px);margin:0 0 16px;border-bottom:1px solid #e0e3e7;overflow-x:auto;scrollbar-width:none}
+.stay-detail-nav[role=tablist]::-webkit-scrollbar{display:none}
+.stay-detail-nav[role=tablist] button{min-height:44px;padding:10px 5px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:#5f6368;font:500 13px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;white-space:nowrap;cursor:pointer}
+.stay-detail-nav[role=tablist] button:hover{background:#f8f9fa;color:#202124}
+.stay-detail-nav[role=tablist] button[aria-selected=true]{border-bottom-color:#1a73e8;color:#1a73e8;font-weight:650}
+.stay-detail-nav[role=tablist] button:focus-visible{outline:2px solid #1a73e8;outline-offset:-2px}
+.stay-detail-content{padding:18px 0 24px;border:0;border-radius:0;background:transparent}
+.stay-overview-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+.stay-overview-heading h2{margin:2px 0 0;color:#202124;font-size:21px;letter-spacing:-.01em}
+.stay-section-kicker{color:#5f6368;font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+.stay-overview-heading .outline-btn{flex:none;margin-top:3px}
+.stay-amenities{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.stay-amenity{display:inline-flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid #e0e3e7;border-radius:8px;background:#fff;color:#3c4043;font-size:13px}
+.stay-amenity svg{color:#1967d2}
+.stay-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 20px}
+.stay-facts>div{padding:11px 12px;border:1px solid #e0e3e7;border-radius:8px;background:#fff}
+.stay-facts dt{display:flex;align-items:center;gap:5px;color:#5f6368;font-size:12px}
+.stay-facts dt svg{color:#5f6368}
+.stay-facts dd{margin:4px 0 0;color:#202124;font-size:16px;font-weight:650}
+.stay-detail-content > section > h3,.stay-detail-content > section h3{margin:18px 0 8px;color:#202124;font-size:16px}
+.stay-detail-content > section > p{margin:6px 0;color:#5f6368;font-size:13px;line-height:1.5}
+.stay-detail-content .stay-location-map{margin-top:10px;height:250px}
+.stay-price-context{margin:0 0 8px;color:#5f6368;font-size:13px}
+.stay-split{grid-template-columns:minmax(220px,22%) minmax(0,1fr) minmax(280px,25%)}
+.stay-split-list h2{margin:14px 14px 10px;color:#202124;font-size:13px;font-weight:650}
+.stay-split-search{color:#1967d2}
+.stay-split-item{grid-template-columns:44px minmax(0,1fr);min-width:0}
+.stay-split-item span{min-width:0}
+.stay-split-item strong{display:block;overflow:hidden;color:#202124;font-size:13px;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
+.stay-split-item small{color:#5f6368}
+.stay-split>.stay-detail{padding:10px 24px 36px}
+.stay-split .stay-detail-header{padding-top:0}
+.stay-split .stay-detail > .stay-gallery{margin-top:14px}
+.stay-property-page{padding-inline:clamp(16px,4vw,56px)}
+.stay-property-page>.stay-detail{max-width:1040px}
+.stay-property-page .stay-detail-header{padding-top:16px}
+.stay-property-page .stay-detail > .stay-gallery{margin-top:18px}
+.stay-property-bar{box-shadow:0 -2px 8px #20212414}
+@media(max-width:1000px){
+  .stay-split{grid-template-columns:minmax(190px,24%) minmax(0,1fr)}
+  .stay-split>.stay-detail{padding-inline:18px}
+}
+@media(max-width:640px){
+  .stay-detail-header-top{align-items:flex-start}
+  .stay-detail-title h1{font-size:25px}
+  .stay-detail-meta{gap:5px 11px;font-size:12px}
+  .stay-split>.stay-detail{padding-inline:13px}
+  .stay-facts{gap:5px}
+  .stay-facts>div{padding:9px 8px}
+  .stay-facts dd{font-size:15px}
+}
