@@ -1,20 +1,22 @@
-import { useState } from 'react'
 import { Maximize2 } from 'lucide-react'
-import Modal from './Modal'
 
-export default function StayGallery({ image, name }: { image: string; name: string }) {
-  const [open, setOpen] = useState(false)
-  const description = 'Sample illustration of ' + name
+type GalleryPhoto = { id: string; url: string; alt: string; category: string }
+
+export default function StayGallery({ photos, onOpen, expanded = false }: { photos: GalleryPhoto[]; onOpen: (id:string)=>void; expanded?: boolean }) {
+  const visible = expanded ? photos : photos.slice(0, 3)
   return <div className="stay-gallery">
-    <figure className="stay-photo">
-      <button type="button" onClick={() => setOpen(true)} aria-label="Enlarge property illustration">
-        <img src={image} alt={description} />
+    <div className={expanded ? 'stay-gallery-grid stay-gallery-grid-expanded' : 'stay-gallery-grid'}>
+      {visible.map((photo, index) => <button
+        type="button"
+        key={photo.id}
+        className={index === 0 ? 'stay-gallery-tile stay-gallery-tile-hero' : 'stay-gallery-tile'}
+        onClick={() => onOpen(photo.id)}
+        aria-label={`Open ${photo.alt}`}
+      >
+        <img src={photo.url} alt={photo.alt} />
         <span aria-hidden="true"><Maximize2 size={17} /></span>
-      </button>
-      <figcaption>Sample property illustration</figcaption>
-    </figure>
-    <Modal open={open} title={name + ' photo preview'} onClose={() => setOpen(false)} panelClassName="stay-gallery-dialog">
-      <img src={image} alt={description} />
-    </Modal>
+      </button>)}
+    </div>
+
   </div>
 }

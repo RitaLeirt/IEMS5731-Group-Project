@@ -1,0 +1,302 @@
+[
+  {
+    "file": "hotel/hotel-room.jpg",
+    "category": "room",
+    "label": "hotel room"
+  },
+  {
+    "file": "hotel/hotel-lobby.jpg",
+    "category": "exterior",
+    "label": "hotel lobby"
+  },
+  {
+    "file": "hotel/hotel-room-alt.jpg",
+    "category": "room",
+    "label": "hotel room with city view"
+  },
+  {
+    "file": "hotel/hotel-4.jpg",
+    "category": "room",
+    "label": "hotel guest room"
+  },
+  {
+    "file": "hotel/hotel-5.jpg",
+    "category": "room",
+    "label": "hotel guest room"
+  },
+  {
+    "file": "hotel/hotel-6.jpg",
+    "category": "room",
+    "label": "hotel suite"
+  },
+  {
+    "file": "hotel/hotel-7.jpg",
+    "category": "room",
+    "label": "hotel suite interior"
+  },
+  {
+    "file": "hotel/hotel-8.jpg",
+    "category": "room",
+    "label": "hotel room detail"
+  },
+  {
+    "file": "hotel/hotel-9.jpg",
+    "category": "room",
+    "label": "hotel room with seating area"
+  },
+  {
+    "file": "hotel/hotel-10.jpg",
+    "category": "room",
+    "label": "hotel room"
+  },
+  {
+    "file": "hotel/hotel-11.jpg",
+    "category": "room",
+    "label": "hotel room interior"
+  },
+  {
+    "file": "hotel/hotel-12.jpg",
+    "category": "amenity",
+    "label": "hotel lobby"
+  },
+  {
+    "file": "hotel/hotel-13.jpg",
+    "category": "amenity",
+    "label": "hotel lobby interior"
+  },
+  {
+    "file": "hotel/hotel-14.jpg",
+    "category": "amenity",
+    "label": "hotel lobby"
+  },
+  {
+    "file": "hotel/hotel-15.jpg",
+    "category": "amenity",
+    "label": "hotel common area"
+  },
+  {
+    "file": "hotel/hotel-16.jpg",
+    "category": "room",
+    "label": "hotel guest room"
+  },
+  {
+    "file": "hotel/hotel-17.jpg",
+    "category": "room",
+    "label": "hotel guest room"
+  },
+  {
+    "file": "hotel/hotel-18.jpg",
+    "category": "room",
+    "label": "hotel room interior"
+  },
+  {
+    "file": "hotel/hotel-19.jpg",
+    "category": "room",
+    "label": "hotel room interior"
+  },
+  {
+    "file": "hotel/hotel-20.jpg",
+    "category": "room",
+    "label": "hotel room"
+  },
+  {
+    "file": "hotel/hotel-21.jpg",
+    "category": "room",
+    "label": "hotel guest room"
+  },
+  {
+    "file": "hotel/hotel-22.jpg",
+    "category": "amenity",
+    "label": "hotel dining area"
+  },
+  {
+    "file": "hotel/hotel-23.jpg",
+    "category": "amenity",
+    "label": "hotel lounge"
+  },
+  {
+    "file": "hotel/hotel-24.jpg",
+    "category": "amenity",
+    "label": "hotel restaurant"
+  },
+  {
+    "file": "hotel/hotel-25.jpg",
+    "category": "exterior",
+    "label": "hotel exterior"
+  },
+  {
+    "file": "hotel/hotel-26.jpg",
+    "category": "exterior",
+    "label": "hotel exterior"
+  },
+  {
+    "file": "hotel/hotel-27.jpg",
+    "category": "exterior",
+    "label": "boutique hotel exterior"
+  },
+  {
+    "file": "hotel/hotel-28.jpg",
+    "category": "room",
+    "label": "hotel guest room"
+  },
+  {
+    "file": "hotel/hotel-29.jpg",
+    "category": "living_area",
+    "label": "hotel suite living room"
+  },
+  {
+    "file": "hotel/hotel-30.jpg",
+    "category": "room",
+    "label": "hotel junior suite"
+  },
+  {
+    "file": "rental/apartment-flat.jpg",
+    "category": "living_area",
+    "label": "apartment living room and kitchenette"
+  },
+  {
+    "file": "rental/rental-16.jpg",
+    "category": "living_area",
+    "label": "apartment living room"
+  },
+  {
+    "file": "rental/apartment-living-room.jpg",
+    "category": "living_area",
+    "label": "apartment living room"
+  },
+  {
+    "file": "rental/rental-4.jpg",
+    "category": "living_area",
+    "label": "rental living room"
+  },
+  {
+    "file": "rental/rental-5.jpg",
+    "category": "living_area",
+    "label": "rental living room"
+  },
+  {
+    "file": "rental/rental-6.jpg",
+    "category": "living_area",
+    "label": "rental living room"
+  },
+  {
+    "file": "rental/rental-7.jpg",
+    "category": "living_area",
+    "label": "rental living room"
+  },
+  {
+    "file": "rental/rental-8.jpg",
+    "category": "living_area",
+    "label": "rental lounge"
+  },
+  {
+    "file": "rental/rental-9.jpg",
+    "category": "living_area",
+    "label": "rental lounge"
+  },
+  {
+    "file": "rental/rental-10.jpg",
+    "category": "living_area",
+    "label": "rental living room"
+  },
+  {
+    "file": "rental/rental-11.jpg",
+    "category": "living_area",
+    "label": "rental interior"
+  },
+  {
+    "file": "rental/rental-12.jpg",
+    "category": "living_area",
+    "label": "rental interior"
+  },
+  {
+    "file": "rental/rental-13.jpg",
+    "category": "living_area",
+    "label": "rental living room"
+  },
+  {
+    "file": "rental/rental-14.jpg",
+    "category": "living_area",
+    "label": "rental living room"
+  },
+  {
+    "file": "rental/rental-15.jpg",
+    "category": "living_area",
+    "label": "rental living room"
+  },
+  {
+    "file": "rental/rental-17.jpg",
+    "category": "living_area",
+    "label": "modern apartment living room"
+  },
+  {
+    "file": "rental/rental-18.jpg",
+    "category": "living_area",
+    "label": "apartment living room"
+  },
+  {
+    "file": "rental/rental-19.jpg",
+    "category": "living_area",
+    "label": "apartment living room"
+  },
+  {
+    "file": "rental/rental-20.jpg",
+    "category": "living_area",
+    "label": "apartment living room"
+  },
+  {
+    "file": "rental/rental-21.jpg",
+    "category": "living_area",
+    "label": "modern house living room"
+  },
+  {
+    "file": "rental/rental-22.jpg",
+    "category": "living_area",
+    "label": "modern house living room"
+  },
+  {
+    "file": "rental/rental-23.jpg",
+    "category": "living_area",
+    "label": "house living room"
+  },
+  {
+    "file": "rental/rental-24.jpg",
+    "category": "living_area",
+    "label": "house living room"
+  },
+  {
+    "file": "rental/rental-25.jpg",
+    "category": "living_area",
+    "label": "modern house living room"
+  },
+  {
+    "file": "rental/rental-26.jpg",
+    "category": "living_area",
+    "label": "modern house living room"
+  },
+  {
+    "file": "rental/rental-27.jpg",
+    "category": "living_area",
+    "label": "modern house living room"
+  },
+  {
+    "file": "rental/rental-28.jpg",
+    "category": "room",
+    "label": "apartment bedroom"
+  },
+  {
+    "file": "rental/rental-29.jpg",
+    "category": "room",
+    "label": "apartment bedroom"
+  },
+  {
+    "file": "rental/rental-30.jpg",
+    "category": "kitchen",
+    "label": "apartment kitchen"
+  },
+  {
+    "file": "rental/rental-31.jpg",
+    "category": "kitchen",
+    "label": "apartment kitchen"
+  }
+]

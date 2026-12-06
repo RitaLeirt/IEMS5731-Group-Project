@@ -1,0 +1,533 @@
+[
+  {
+    "id": "taipei",
+    "path": "/travel-media/v6/destinations/taipei.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Cityscape_view_from_Taipei_101.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Cityscape_view_from_Taipei_101.jpg/960px-Cityscape_view_from_Taipei_101.jpg",
+    "author": "Mitchell Hirsch",
+    "licenseName": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  {
+    "id": "seoul",
+    "path": "/travel-media/v6/destinations/seoul.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Seoul_cityscape_by_night.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Seoul_cityscape_by_night.jpg/960px-Seoul_cityscape_by_night.jpg",
+    "author": "Zubro",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "guangzhou",
+    "path": "/travel-media/v6/destinations/guangzhou.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:GuangzhouSkyline2020.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/GuangzhouSkyline2020.jpg/960px-GuangzhouSkyline2020.jpg",
+    "author": "Josephua",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "stay-hong-kong-hotel-1",
+    "path": "/travel-media/v6/hotels/stay-hong-kong-hotel-1.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:HK_Jordan_%E5%90%B3%E6%9D%BE%E8%A1%97_Woosung_Street_%E8%B1%AA%E6%99%AF%E9%85%92%E5%BA%97_Goodrich_Hotel_name_sign_morning_am_Jan-2014.JPG",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/HK_Jordan_%E5%90%B3%E6%9D%BE%E8%A1%97_Woosung_Street_%E8%B1%AA%E6%99%AF%E9%85%92%E5%BA%97_Goodrich_Hotel_name_sign_morning_am_Jan-2014.JPG/330px-HK_Jordan_%E5%90%B3%E6%9D%BE%E8%A1%97_Woosung_Street_%E8%B1%AA%E6%99%AF%E9%85%92%E5%BA%97_Goodrich_Hotel_name_sign_morning_am_Jan-2014.JPG",
+    "author": "Yaudre Tai Ming",
+    "licenseName": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "stay-hong-kong-hotel-2",
+    "path": "/travel-media/v6/hotels/stay-hong-kong-hotel-2.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:The_outside_of_Metropark_Hotel_Kowloon_in_June_2021.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/The_outside_of_Metropark_Hotel_Kowloon_in_June_2021.jpg/330px-The_outside_of_Metropark_Hotel_Kowloon_in_June_2021.jpg",
+    "author": "Jason Kwok",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "stay-hong-kong-hotel-3",
+    "path": "/travel-media/v6/hotels/stay-hong-kong-hotel-3.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Regal_Airport_Hotel.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Regal_Airport_Hotel.jpg/330px-Regal_Airport_Hotel.jpg",
+    "author": "Baycrest",
+    "licenseName": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5/"
+  },
+  {
+    "id": "denpasar",
+    "path": "/travel-media/v6/destinations/denpasar.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Bajra_Sandhi_Monument_Denpasar_Bali_Indonesia.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Aerial_view_of_Bajra_Sandhi_Monument_Denpasar_Bali_Indonesia.jpg/330px-Aerial_view_of_Bajra_Sandhi_Monument_Denpasar_Bali_Indonesia.jpg",
+    "author": "trezy humanoiz from Denpasar, indonesia",
+    "licenseName": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+    "id": "beijing",
+    "path": "/travel-media/v6/destinations/beijing.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Skyline_of_Beijing_CBD_with_B-5906_approaching_%2820211016171955%29_%281%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Skyline_of_Beijing_CBD_with_B-5906_approaching_%2820211016171955%29_%281%29.jpg/330px-Skyline_of_Beijing_CBD_with_B-5906_approaching_%2820211016171955%29_%281%29.jpg",
+    "author": "N509FZ",
+    "licenseName": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  {
+    "id": "chiang-mai",
+    "path": "/travel-media/v6/destinations/chiang-mai.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:0020-%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%AA%E0%B8%B4%E0%B8%87%E0%B8%AB%E0%B9%8C%E0%B8%A7%E0%B8%A3%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%AB%E0%B8%B2%E0%B8%A3.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/0020-%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%AA%E0%B8%B4%E0%B8%87%E0%B8%AB%E0%B9%8C%E0%B8%A7%E0%B8%A3%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%AB%E0%B8%B2%E0%B8%A3.jpg/330px-0020-%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%AA%E0%B8%B4%E0%B8%87%E0%B8%AB%E0%B9%8C%E0%B8%A7%E0%B8%A3%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%A7%E0%B8%B4%E0%B8%AB%E0%B8%B2%E0%B8%A3.jpg",
+    "author": "Nawit science",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "chengdu",
+    "path": "/travel-media/v6/destinations/chengdu.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%9B%AA%E5%B1%B1%E4%B8%8B%E7%9A%84%E6%88%90%E9%83%BD%E5%B8%82%E5%A4%A9%E9%99%85%E7%BA%BF_Chengdu_skyline_with_snow_capped_mountains.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/%E9%9B%AA%E5%B1%B1%E4%B8%8B%E7%9A%84%E6%88%90%E9%83%BD%E5%B8%82%E5%A4%A9%E9%99%85%E7%BA%BF_Chengdu_skyline_with_snow_capped_mountains.jpg/330px-%E9%9B%AA%E5%B1%B1%E4%B8%8B%E7%9A%84%E6%88%90%E9%83%BD%E5%B8%82%E5%A4%A9%E9%99%85%E7%BA%BF_Chengdu_skyline_with_snow_capped_mountains.jpg",
+    "author": "FISU",
+    "licenseName": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  {
+    "id": "doha",
+    "path": "/travel-media/v6/destinations/doha.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Pearl_Marina_in_Nov_2013.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/The_Pearl_Marina_in_Nov_2013.jpg/330px-The_Pearl_Marina_in_Nov_2013.jpg",
+    "author": "Alex Sergeev (www.asergeev.com)",
+    "licenseName": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "foshan",
+    "path": "/travel-media/v6/destinations/foshan.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Foshan_Ancestral_Temple_39539-Foshan_%2849042475643%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Foshan_Ancestral_Temple_39539-Foshan_%2849042475643%29.jpg/330px-Foshan_Ancestral_Temple_39539-Foshan_%2849042475643%29.jpg",
+    "author": "xiquinhosilva",
+    "licenseName": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+    "id": "ho-chi-minh-city",
+    "path": "/travel-media/v6/destinations/ho-chi-minh-city.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_City%2C_City_Hall%2C_2020-01_CN-03.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Ho_Chi_Minh_City%2C_City_Hall%2C_2020-01_CN-03.jpg/330px-Ho_Chi_Minh_City%2C_City_Hall%2C_2020-01_CN-03.jpg",
+    "author": "Steffen Schmitz (more photos)",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "huizhou",
+    "path": "/travel-media/v6/destinations/huizhou.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:20240111_View_of_Huicheng_District%2C_Huizhou_01.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/20240111_View_of_Huicheng_District%2C_Huizhou_01.jpg/330px-20240111_View_of_Huicheng_District%2C_Huizhou_01.jpg",
+    "author": "Windmemories",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "kunming",
+    "path": "/travel-media/v6/destinations/kunming.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:%E4%BA%94%E5%8D%8E%E5%8C%BA%E5%A4%A9%E9%99%85%E7%BA%BF_-_%E8%88%AA%E6%8B%8D_-_2025-05-16_04.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/%E4%BA%94%E5%8D%8E%E5%8C%BA%E5%A4%A9%E9%99%85%E7%BA%BF_-_%E8%88%AA%E6%8B%8D_-_2025-05-16_04.jpg/330px-%E4%BA%94%E5%8D%8E%E5%8C%BA%E5%A4%A9%E9%99%85%E7%BA%BF_-_%E8%88%AA%E6%8B%8D_-_2025-05-16_04.jpg",
+    "author": "瑞丽江的河水",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "manila",
+    "path": "/travel-media/v6/destinations/manila.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Cityscape_of_Manila%2C_2025_%2801%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Cityscape_of_Manila%2C_2025_%2801%29.jpg/330px-Cityscape_of_Manila%2C_2025_%2801%29.jpg",
+    "author": "Bahnfrend",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "nanjing",
+    "path": "/travel-media/v6/destinations/nanjing.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Nanjing_Skyline.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Nanjing_Skyline.jpg/960px-Nanjing_Skyline.jpg",
+    "author": "_大面",
+    "licenseName": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5"
+  },
+  {
+    "id": "shanghai",
+    "path": "/travel-media/v6/destinations/shanghai.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Huangpu_Park_20124-Shanghai_%2832208802494%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Huangpu_Park_20124-Shanghai_%2832208802494%29.jpg/330px-Huangpu_Park_20124-Shanghai_%2832208802494%29.jpg",
+    "author": "xiquinhosilva",
+    "licenseName": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+    "id": "shenzhen",
+    "path": "/travel-media/v6/destinations/shenzhen.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Commercial_area_of_futian_to_east2020.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Commercial_area_of_futian_to_east2020.jpg/330px-Commercial_area_of_futian_to_east2020.jpg",
+    "author": "Charlie fong",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "taichung",
+    "path": "/travel-media/v6/destinations/taichung.png",
+    "source": "https://commons.wikimedia.org/wiki/File:Taichung_skyline.png",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Taichung_skyline.png/330px-Taichung_skyline.png",
+    "author": "毛貓大少爺 from Taipei, Taiwan",
+    "licenseName": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  {
+    "id": "xiamen",
+    "path": "/travel-media/v6/destinations/xiamen.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Xiamen_night_cityscape_2018_-_Flickr_-_Jaykhuang.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Xiamen_night_cityscape_2018_-_Flickr_-_Jaykhuang.jpg/330px-Xiamen_night_cityscape_2018_-_Flickr_-_Jaykhuang.jpg",
+    "author": "Jay Huang from Pleasanton, USA",
+    "licenseName": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+    "id": "zhongshan",
+    "path": "/travel-media/v6/destinations/zhongshan.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:%E5%81%87%E6%97%A5%E5%B9%BF%E5%9C%BA.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/%E5%81%87%E6%97%A5%E5%B9%BF%E5%9C%BA.jpg/330px-%E5%81%87%E6%97%A5%E5%B9%BF%E5%9C%BA.jpg",
+    "author": "EditQ",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "zhuhai",
+    "path": "/travel-media/v6/destinations/zhuhai.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:%E4%BB%8E%E5%87%A4%E5%87%B0%E5%B1%B1%E8%BF%9C%E7%9C%BA%E7%8F%A0%E6%B5%B7%E4%B8%BB%E5%9F%8E%E5%8C%BA.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/%E4%BB%8E%E5%87%A4%E5%87%B0%E5%B1%B1%E8%BF%9C%E7%9C%BA%E7%8F%A0%E6%B5%B7%E4%B8%BB%E5%9F%8E%E5%8C%BA.jpg/330px-%E4%BB%8E%E5%87%A4%E5%87%B0%E5%B1%B1%E8%BF%9C%E7%9C%BA%E7%8F%A0%E6%B5%B7%E4%B8%BB%E5%9F%8E%E5%8C%BA.jpg",
+    "author": "Chinyen Lu",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "fukuoka",
+    "path": "/travel-media/v6/destinations/fukuoka.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Fukuoka_Skyline2021.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Fukuoka_Skyline2021.jpg/330px-Fukuoka_Skyline2021.jpg",
+    "author": "Nryate",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "hangzhou",
+    "path": "/travel-media/v6/destinations/hangzhou.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:WestLake_-_Hangzhou.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/WestLake_-_Hangzhou.jpg/330px-WestLake_-_Hangzhou.jpg",
+    "author": "Vanvelthem Cédric",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "busan",
+    "path": "/travel-media/v6/destinations/busan.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Gwangan-Bridge_in_Busan-City.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Gwangan-Bridge_in_Busan-City.jpg/330px-Gwangan-Bridge_in_Busan-City.jpg",
+    "author": "Yonguk Kim",
+    "licenseName": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+    "id": "osaka",
+    "path": "/travel-media/v6/destinations/osaka.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Osaka_Castle_03bs3200.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Osaka_Castle_03bs3200.jpg/330px-Osaka_Castle_03bs3200.jpg",
+    "author": "663highland",
+    "licenseName": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5"
+  },
+  {
+    "id": "phuket",
+    "path": "/travel-media/v6/destinations/phuket.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Phuket_Aerial.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Phuket_Aerial.jpg/330px-Phuket_Aerial.jpg",
+    "author": "Bennypc",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "sapporo",
+    "path": "/travel-media/v6/destinations/sapporo.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:SapporoCity_Skylines2020.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/SapporoCity_Skylines2020.jpg/330px-SapporoCity_Skylines2020.jpg",
+    "author": "Nryate",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "xian",
+    "path": "/travel-media/v6/destinations/xian.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:City_wall_of_Xi%27an_51550-Xian_%2827959363326%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/City_wall_of_Xi%27an_51550-Xian_%2827959363326%29.jpg/330px-City_wall_of_Xi%27an_51550-Xian_%2827959363326%29.jpg",
+    "author": "xiquinhosilva",
+    "licenseName": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+    "id": "dubai",
+    "path": "/travel-media/v6/destinations/dubai.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Cityscape_Dubai.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Cityscape_Dubai.jpg/330px-Cityscape_Dubai.jpg",
+    "author": "Zanisj",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "jiangmen",
+    "path": "/travel-media/v6/destinations/jiangmen.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:%E6%B1%9F%E9%97%A8%E5%B8%82%E6%BB%A8%E6%B1%9F%E5%A4%A7%E9%81%93%E6%99%AF%E8%89%B2_-_panoramio_%2817%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/%E6%B1%9F%E9%97%A8%E5%B8%82%E6%BB%A8%E6%B1%9F%E5%A4%A7%E9%81%93%E6%99%AF%E8%89%B2_-_panoramio_%2817%29.jpg/330px-%E6%B1%9F%E9%97%A8%E5%B8%82%E6%BB%A8%E6%B1%9F%E5%A4%A7%E9%81%93%E6%99%AF%E8%89%B2_-_panoramio_%2817%29.jpg",
+    "author": "luchangjiang~鲁昌江",
+    "licenseName": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+    "id": "qingdao",
+    "path": "/travel-media/v6/destinations/qingdao.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Qingdao_Cityscape.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Qingdao_Cityscape.jpg/330px-Qingdao_Cityscape.jpg",
+    "author": "Leeyj0401",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "hanoi",
+    "path": "/travel-media/v6/destinations/hanoi.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Hanoi_Skyline.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Hanoi_Skyline.jpg/330px-Hanoi_Skyline.jpg",
+    "author": "Minhvuong308hn",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "macau",
+    "path": "/travel-media/v6/destinations/macau.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Macau_-_Skyline.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Macau_-_Skyline.jpg/330px-Macau_-_Skyline.jpg",
+    "author": "kewl",
+    "licenseName": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+    "id": "dongguan",
+    "path": "/travel-media/v6/destinations/dongguan.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:%E6%9D%B1%E8%8E%9E%E5%9C%8B%E9%9A%9B%E8%B2%BF%E6%98%93%E4%B8%AD%E5%BF%83-2022.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/%E6%9D%B1%E8%8E%9E%E5%9C%8B%E9%9A%9B%E8%B2%BF%E6%98%93%E4%B8%AD%E5%BF%83-2022.jpg/330px-%E6%9D%B1%E8%8E%9E%E5%9C%8B%E9%9A%9B%E8%B2%BF%E6%98%93%E4%B8%AD%E5%BF%83-2022.jpg",
+    "author": "David290",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "zhaoqing",
+    "path": "/travel-media/v6/destinations/zhaoqing.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Zhaoqing-7stars.JPG",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Zhaoqing-7stars.JPG/330px-Zhaoqing-7stars.JPG",
+    "author": "Antoine Mouquet",
+    "licenseName": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5"
+  },
+  {
+    "id": "kuala-lumpur",
+    "path": "/travel-media/v6/destinations/kuala-lumpur.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Kuala_Lumpur_skyline.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Kuala_Lumpur_skyline.jpg/330px-Kuala_Lumpur_skyline.jpg",
+    "author": "Luke Ma",
+    "licenseName": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+    "id": "nagoya",
+    "path": "/travel-media/v6/destinations/nagoya.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Nagoya_Castle_%281%29.JPG",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Nagoya_Castle_%281%29.JPG/330px-Nagoya_Castle_%281%29.JPG",
+    "author": "Gryffindor",
+    "licenseName": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+    "id": "chongqing",
+    "path": "/travel-media/v6/destinations/chongqing.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:2023-06-24_Hongya_Cave%2C_Chongqing.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/2023-06-24_Hongya_Cave%2C_Chongqing.jpg/330px-2023-06-24_Hongya_Cave%2C_Chongqing.jpg",
+    "author": "源義信",
+    "licenseName": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  {
+    "id": "geo-1790923",
+    "path": "/travel-media/v6/destinations/geo-1790923.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Downtown_wuxi.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Downtown_wuxi.jpg/330px-Downtown_wuxi.jpg",
+    "author": "Synyan",
+    "licenseName": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  {
+    "id": "geo-1817993",
+    "path": "/travel-media/v6/destinations/geo-1817993.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:%E6%8C%AF%E9%A3%8E%E5%A1%94%E5%B7%A6%E6%9C%9B_-_Look_Left_from_Zhenfeng_Pagoda_-_2010.07.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/%E6%8C%AF%E9%A3%8E%E5%A1%94%E5%B7%A6%E6%9C%9B_-_Look_Left_from_Zhenfeng_Pagoda_-_2010.07.jpg/330px-%E6%8C%AF%E9%A3%8E%E5%A1%94%E5%B7%A6%E6%9C%9B_-_Look_Left_from_Zhenfeng_Pagoda_-_2010.07.jpg",
+    "author": "rheins",
+    "licenseName": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  {
+    "id": "geo-1846052",
+    "path": "/travel-media/v6/destinations/geo-1846052.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:View_of_Jinju_01.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/View_of_Jinju_01.jpg/330px-View_of_Jinju_01.jpg",
+    "author": "Bernard Gagnon",
+    "licenseName": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  {
+    "id": "geo-1811619",
+    "path": "/travel-media/v6/destinations/geo-1811619.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:%E6%B4%8B%E6%BE%9C%E6%B9%96%EF%BC%881%EF%BC%89.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/%E6%B4%8B%E6%BE%9C%E6%B9%96%EF%BC%881%EF%BC%89.jpg/330px-%E6%B4%8B%E6%BE%9C%E6%B9%96%EF%BC%881%EF%BC%89.jpg",
+    "author": "Huangchenhai",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "geo-1810845",
+    "path": "/travel-media/v6/destinations/geo-1810845.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Huarun_Fuyang_City_Crossing%2C_Shuangqingwan_Park.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Huarun_Fuyang_City_Crossing%2C_Shuangqingwan_Park.jpg/330px-Huarun_Fuyang_City_Crossing%2C_Shuangqingwan_Park.jpg",
+    "author": "SOHAM86323",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "geo-10859300",
+    "path": "/travel-media/v6/destinations/geo-10859300.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:%E8%BF%9E%E4%BA%91%E6%B8%AF%E9%87%91%E6%B5%B7%E5%9B%BD%E9%99%85%E5%91%A8%E8%BE%B9.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/%E8%BF%9E%E4%BA%91%E6%B8%AF%E9%87%91%E6%B5%B7%E5%9B%BD%E9%99%85%E5%91%A8%E8%BE%B9.jpg/330px-%E8%BF%9E%E4%BA%91%E6%B8%AF%E9%87%91%E6%B5%B7%E5%9B%BD%E9%99%85%E5%91%A8%E8%BE%B9.jpg",
+    "author": "钉钉",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "geo-6822158",
+    "path": "/travel-media/v6/destinations/geo-6822158.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Miyakojima_sky_view.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Miyakojima_sky_view.jpg/330px-Miyakojima_sky_view.jpg",
+    "author": "Paipateroma",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "geo-1856177",
+    "path": "/travel-media/v6/destinations/geo-1856177.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Nagasaki_City_View_from_Glover_Garden%2C_Nagasaki_2014.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Nagasaki_City_View_from_Glover_Garden%2C_Nagasaki_2014.jpg/330px-Nagasaki_City_View_from_Glover_Garden%2C_Nagasaki_2014.jpg",
+    "author": "Tomio344456",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "geo-1815456",
+    "path": "/travel-media/v6/destinations/geo-1815456.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Tianning_Temple_in_Changzhou.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Tianning_Temple_in_Changzhou.jpg/330px-Tianning_Temple_in_Changzhou.jpg",
+    "author": "Synyan",
+    "licenseName": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  {
+    "id": "geo-1797873",
+    "path": "/travel-media/v6/destinations/geo-1797873.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:%E6%B2%B3%E4%B8%8B%E5%8F%A4%E9%95%87%E5%A4%9C%E6%99%AF.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/%E6%B2%B3%E4%B8%8B%E5%8F%A4%E9%95%87%E5%A4%9C%E6%99%AF.jpg/330px-%E6%B2%B3%E4%B8%8B%E5%8F%A4%E9%95%87%E5%A4%9C%E6%99%AF.jpg",
+    "author": "Whisper of the heart",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "geo-1797264",
+    "path": "/travel-media/v6/destinations/geo-1797264.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Quzhou_Shuitingmen_2025.10.18_15-18-51.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Quzhou_Shuitingmen_2025.10.18_15-18-51.jpg/330px-Quzhou_Shuitingmen_2025.10.18_15-18-51.jpg",
+    "author": "Zhangzhugang",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "geo-1922014",
+    "path": "/travel-media/v6/destinations/geo-1922014.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Wuyishan_9bendriver.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Wuyishan_9bendriver.jpg/330px-Wuyishan_9bendriver.jpg",
+    "author": "Rolf Müller (User:Rolfmueller)",
+    "licenseName": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+    "id": "geo-1787746",
+    "path": "/travel-media/v6/destinations/geo-1787746.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Flower_Street%2C_Yancheng%2C_Jiangsu%2C_China.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Flower_Street%2C_Yancheng%2C_Jiangsu%2C_China.jpg",
+    "author": "ChenGui",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "geo-1886762",
+    "path": "/travel-media/v6/destinations/geo-1886762.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Skyline_of_the_new_city_center_of_Zhoushan_City.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Skyline_of_the_new_city_center_of_Zhoushan_City.jpg",
+    "author": "Maeshima hiroki",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+    "id": "geo-1840982",
+    "path": "/travel-media/v6/destinations/geo-1840982.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:A_seaside_resort_in_Muan%2C_Jeollanam-do%2C_South_Korea(1).jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/A_seaside_resort_in_Muan%2C_Jeollanam-do%2C_South_Korea(1).jpg/330px-A_seaside_resort_in_Muan%2C_Jeollanam-do%2C_South_Korea(1).jpg",
+    "author": "Mar del Este",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "geo-8400694",
+    "path": "/travel-media/v6/destinations/geo-8400694.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Xingxing_Square%2C_Jiaojiang_District%2C_Taizhou%2C_Zhejiang%2C_China.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/Xingxing_Square%2C_Jiaojiang_District%2C_Taizhou%2C_Zhejiang%2C_China.jpg/330px-Xingxing_Square%2C_Jiaojiang_District%2C_Taizhou%2C_Zhejiang%2C_China.jpg",
+    "author": "Michael Tyler",
+    "licenseName": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  {
+    "id": "geo-1858421",
+    "path": "/travel-media/v6/destinations/geo-1858421.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Kumamoto_castle_01.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Kumamoto_castle_01.jpg/330px-Kumamoto_castle_01.jpg",
+    "author": "ノボホショコロトソ",
+    "licenseName": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  {
+    "id": "geo-1808722",
+    "path": "/travel-media/v6/destinations/geo-1808722.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Skylines_of_Hefei_at_Tianehu.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Skylines_of_Hefei_at_Tianehu.jpg/330px-Skylines_of_Hefei_at_Tianehu.jpg",
+    "author": "钉钉",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+    "id": "geo-1856717",
+    "path": "/travel-media/v6/destinations/geo-1856717.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Downtown_of_Miyazaki_City02.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/6/61/Downtown_of_Miyazaki_City02.jpg",
+    "author": "Nryate",
+    "licenseName": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  }
+]

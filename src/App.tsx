@@ -1,105 +1,118 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useNavigate, useLocation } from 'react-router-dom'
+import { flightLanguages, FlightLocaleProvider, useFlightLanguage } from './components/FlightPreferences'
 import Header from './components/Header'
-import SideMenu from './components/SideMenu'
 import Modal from './components/Modal'
-import FlightsHome from './pages/FlightsHome'
-import FlightJourney from './pages/FlightJourney'
-import HotelDetail from './pages/HotelDetail'
-import Explore from './pages/Explore'
-import Hotels from './pages/Hotels'
-import VacationRentals from './pages/VacationRentals'
-import RentalDetail from './pages/RentalDetail'
-import Settings from './pages/Settings'
-import CalendarPage from './pages/CalendarPage'
-import { currencySymbol } from './mock/data'
-import { cabinLabels } from './services/journey'
-import type { ExploreFilters } from './services/exploreService'
-import type { Cabin, TripType } from './types'
+import {convertMoney} from '../shared/money.mjs'
+import {useApi} from './services/api'
+import {currencySymbol} from './mock/data'
+import { readSearch, paramsFor, type SearchState } from './services/searchState'
+export type {SearchState} from './services/searchState'
 
-export interface SearchState {
-  origin: string
-  destination: string
-  tripType: TripType
-  cabin: Cabin
-  depart: string
-  returnDate: string
-  exploreFilters?: ExploreFilters
-}
+const FlightsHome = lazy(() => import('./pages/FlightsHome'))
+const FlightJourney = lazy(() => import('./pages/FlightJourney'))
+const HotelDetail = lazy(() => import('./pages/HotelDetail'))
+const Explore = lazy(() => import('./pages/Explore'))
+const Hotels = lazy(() => import('./pages/Hotels'))
+const VacationRentals = lazy(() => import('./pages/VacationRentals'))
+const RentalDetail = lazy(() => import('./pages/RentalDetail'))
+const Settings = lazy(() => import('./pages/Settings'))
+const CalendarPage = lazy(() => import('./pages/CalendarPage'))
 
-const defaultSearch: SearchState = {
-  origin: 'Shanghai (PVG)',
-  destination: 'Hong Kong (HKG)',
-  tripType: 'round_trip',
-  cabin: 'economy',
-  depart: '2027-01-07',
-  returnDate: '2027-01-14',
-}
+const supportedCurrencies = [['Chinese Yuan','CNY'], ['Taiwan Dollar','TWD'], ['US Dollar','USD']] as const
 
-function searchFromLink(query:string):SearchState|undefined {
-  const params = new URLSearchParams(query)
-  const destination = params.get('destination')
-  const cabin = params.get('cabin') as Cabin | null
-  const depart = params.get('depart')
-  const returnDate = params.get('returnDate')
-  const isDate = (value:string|null):value is string => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value))
-  if (!destination || !cabin || !Object.prototype.hasOwnProperty.call(cabinLabels,cabin) || !isDate(depart) || !isDate(returnDate) || returnDate < depart) return
-  return {...defaultSearch,destination,cabin,depart,returnDate,exploreFilters:{
-    stops:params.get('stops')||'',budget:params.get('budget')||'',maxHours:params.get('maxHours')||'',
-    airline:params.get('airline')||'',alliance:params.get('alliance')||'',carryOn:params.get('carryOn')==='1'?1:0,
-  }}
-}
+const priceFilterKeys = ['minPrice','maxPrice','minNightlyPrice','maxNightlyPrice']
 
 function Shell() {
   const location = useLocation()
-  const [menuOpen, setMenuOpen] = useState(false)
   const [currencyModal, setCurrencyModal] = useState(false)
-  const [currency, setCurrency] = useState('USD')
-  const [search, setSearch] = useState<SearchState>(() => {
-    const linked = location.pathname === '/flights/results' ? searchFromLink(location.search) : undefined
-    if (linked) return linked
-    try {
-      const raw = localStorage.getItem('flight-demo-search')
-      return raw ? { ...defaultSearch, ...JSON.parse(raw) } : defaultSearch
-    } catch { return defaultSearch }
-  })
-  const navigate = useNavigate()
-
-  useEffect(() => {
-    localStorage.setItem('flight-demo-search', JSON.stringify(search))
-  }, [search])
-
-  const updateSearch = (next: SearchState) => {
-    setSearch(next)
-    navigate('/flights/results')
+  const [languageModal,setLanguageModal] = useState(false)
+  const [language,setLanguage] = useFlightLanguage()
+  const [draftLanguage,setDraftLanguage] = useState(language)
+  const openLanguage = () => {
+    setDraftLanguage(language)
+    setLanguageModal(true)
   }
-
+  const navigate=useNavigate()
+  const params=new URLSearchParams(location.search)
+  const search=readSearch(params)
+  const currency=search.currency
+  const [draftCurrency,setDraftCurrency] = useState(currency)
+  const openCurrency = () => {
+    setDraftCurrency(currency)
+    setCurrencyModal(true)
+  }
+  const exploreBrowse = location.pathname === '/explore' && !params.has('selected')
+  const updateSearch=(next:SearchState)=>navigate('/flights/results?'+paramsFor(next))
+  const hasPriceFilter = priceFilterKeys.some(key => params.has(key))
+  const fx = useApi<{rates: Record<string,string>}>(hasPriceFilter ? '/exchange-rates' : null)
+  const fxStatus = fx.error ? <p role="alert">Exchange rates could not be loaded. <button onClick={fx.retry}>Retry</button></p>
+    : fx.loading ? <p role="status">Loading exchange rates...</p> : null
+  const setCurrency=(code:string)=>{
+    if(code !== currency && hasPriceFilter && !fx.data){
+      setDraftCurrency(code)
+      setCurrencyModal(true)
+      return
+    }
+    const rates = Object.fromEntries(Object.entries(fx.data?.rates ?? {}).map(([key,value])=>[key,BigInt(value)]))
+    for(const key of priceFilterKeys){
+      if(currency===code || !params.has(key))continue
+      const inMinorUnits=key==='minPrice'||key==='maxPrice',factor=inMinorUnits?1:100
+      const amount=Math.round(Number(params.get(key))*factor)
+      if(Number.isSafeInteger(amount)&&amount>=0&&['USD','CNY','TWD'].includes(currency))params.set(key,String(convertMoney({amountMinor:amount,currency},code,rates).amountMinor/factor))
+    }
+    params.set('currency',code)
+    navigate({pathname:location.pathname,search:params.toString()})
+    setCurrencyModal(false)
+  }
   return (
     <div className="app-shell">
-      <Header onMenu={() => setMenuOpen(true)} currency={currencySymbol(currency)} onCurrency={() => setCurrencyModal(true)} />
-      <SideMenu open={menuOpen} onClose={() => setMenuOpen(false)} onCurrency={() => { setMenuOpen(false); setCurrencyModal(true) }} />
+      <Header currency={currencySymbol(currency)} onCurrency={openCurrency} />
       <main className="app-main">
+        <Suspense fallback={<p role="status" className="route-loading">Loading page…</p>}>
         <Routes>
           <Route path="/" element={<Navigate to="/flights" replace />} />
           <Route path="/travel" element={<Navigate to="/flights" replace />} />
           <Route path="/flights" element={<FlightsHome search={search} onSearch={updateSearch} />} />
-          <Route path="/flights/results" element={<FlightJourney onSearch={updateSearch} search={search} />} />
-          <Route path="/calendar" element={<CalendarPage search={search} setSearch={setSearch} />} />
-          <Route path="/explore" element={<Explore />} />
+          <Route path="/flights/results" element={<FlightJourney onSearch={updateSearch} search={search} onCurrency={setCurrency}/>} />
+          <Route path="/calendar" element={<CalendarPage search={search} setSearch={updateSearch} />} />
+          <Route path="/explore" element={<Explore currency={currency} onCurrency={openCurrency} onLanguage={openLanguage} languageLabel={flightLanguages.find(([code])=>code===language)?.[1]} />} />
           <Route path="/hotels/:id" element={<HotelDetail />} />
           <Route path="/hotels" element={<Hotels />} />
           <Route path="/vacation-rentals" element={<VacationRentals />} />
           <Route path="/vacation-rentals/:id" element={<RentalDetail />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
+        </Suspense>
       </main>
-      <Modal open={currencyModal} title="Select currency" onClose={() => setCurrencyModal(false)}>
+      <Modal open={languageModal} title="Select your language" onClose={()=>setLanguageModal(false)} footer={<>
+        <button onClick={()=>setLanguageModal(false)}>Cancel</button>
+        <button onClick={()=>{setLanguage(draftLanguage);try {localStorage.setItem('flight-language',draftLanguage)} catch { /* In-memory preference. */ } setLanguageModal(false)}}>OK</button>
+      </>}>
+        <div className="language-list" role="radiogroup" aria-label="Languages">
+          {flightLanguages.map(([code,name])=><label key={code}>
+            <input type="radio" name="explore-language" checked={code===draftLanguage} onChange={()=>setDraftLanguage(code)}/>
+            {name}
+          </label>)}
+        </div>
+      </Modal>
+      <Modal open={currencyModal && exploreBrowse} title="Select your currency" onClose={()=>setCurrencyModal(false)} footer={<>
+        <button className="link-btn" onClick={()=>setCurrencyModal(false)}>Cancel</button>
+        <button className="primary-btn" onClick={()=>setCurrency(draftCurrency)}>OK</button>
+      </>}>
+        {fxStatus}
+        <div className="currency-list" role="radiogroup" aria-label="Currencies">
+          {supportedCurrencies.map(([name,code])=><label key={code}>
+            <input type="radio" name="explore-currency" checked={draftCurrency===code} onChange={()=>setDraftCurrency(code)}/>
+            <span className="currency-name">{name}</span><b>{code}</b>
+          </label>)}
+        </div>
+      </Modal>
+      <Modal open={currencyModal && !exploreBrowse} title="Select currency" onClose={() => setCurrencyModal(false)}>
         <p className="section-label">POPULAR</p>
-        <div className="currency-grid">
-          {[
-            ['British Pound', 'GBP'], ['Chinese Yuan', 'CNY'], ['Euro', 'EUR'],
-            ['Hong Kong Dollar', 'HKD'], ['Japanese Yen', 'JPY'], ['US Dollar', 'USD'],
-          ].map(([name, code]) => (
+        {fxStatus}
+          <div className="currency-grid">
+          {supportedCurrencies.map(([name, code]) => (
             <button key={code} className={currency === code ? 'selected' : ''} onClick={() => setCurrency(code)}>
               <span>{name}</span><b>{code}</b>
             </button>
@@ -111,5 +124,5 @@ function Shell() {
 }
 
 export default function App() {
-  return <BrowserRouter><Shell /></BrowserRouter>
+  return <BrowserRouter><FlightLocaleProvider><Shell /></FlightLocaleProvider></BrowserRouter>
 }
