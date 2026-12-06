@@ -1,0 +1,79 @@
+.geo-size-toggle,.geo-toolbar button{display:grid;place-items:center;width:38px;height:38px;padding:0;cursor:pointer;border:1px solid #d8dbe6;background:#fff;color:#35394d;box-shadow:0 2px 6px #20243b1a}
+.geo-size-toggle{position:absolute;z-index:1;top:12px;right:12px;border-radius:8px}
+.geo-toolbar{position:absolute;z-index:1;right:12px;bottom:31px;display:grid;justify-items:center;gap:18px}
+.geo-toolbar .geo-reset{position:static;border-radius:50%;padding:0}
+.geo-zoom{display:grid;border-radius:7px;overflow:hidden;box-shadow:0 2px 6px #20243b1a}
+.geo-zoom button{border-radius:0;box-shadow:none}
+.geo-zoom button+button{border-top:0}
+.geo-toolbar button:hover,.geo-size-toggle:hover{background:#f1f3f9}
+.geo-toolbar button:disabled{color:#9196a5;cursor:default}
+
+.geo-shortcuts {
+  position: absolute;
+  bottom: 21px;
+  left: 8px;
+  z-index: 1;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: #fffffff2;
+  color: #424c82;
+  font-size: 11px;
+  cursor: pointer;
+}
+.geo-shortcuts:hover { text-decoration: underline; }
+.geo-shortcut-keys {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+}
+.geo-shortcut-keys dt { font-weight: 650; }
+.geo-shortcut-keys dd { margin: 0; }
+
+.geo-map{height:100%;background:#88c5d4;z-index:0}
+.geo-map .leaflet-gl-layer{position:absolute;inset:0 auto auto 0}
+.geo-map .maplibregl-canvas{position:absolute;inset:0;outline:none}
+.geo-map .leaflet-control-attribution{font-size:11px;line-height:1.35;background:#ffffffef}
+.geo-map .leaflet-control-attribution a{color:#235862}
+.geo-map .geo-provider-mark{display:block;padding:3px 5px;background:#fffc;border-radius:6px}
+.geo-map .geo-provider-mark img{display:block;height:24px;width:auto}
+
+.geo-map .geo-marker[aria-pressed]{background:transparent}
+.geo-pin{
+  position:absolute;inset:1px;display:grid;place-items:center;
+  border:1.5px solid #fff;border-radius:50%;background:#465790;
+  box-shadow:0 1px 4px #18364565;
+}
+.geo-pin::before{
+  width:12px;height:12px;background:#fff;content:'';
+  mask:center / contain no-repeat var(--pin-icon);
+}
+.geo-flight-pin{
+  --pin-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='black' d='M10 1.5c.8 0 1.4.7 1.4 1.6v4l6.4 4.1v1.8l-6.4-2.5v4.8l2.4 1.6v1.3L10 17l-3.8 1.2v-1.3l2.4-1.6v-4.8L2.2 13v-1.8l6.4-4.1v-4c0-.9.6-1.6 1.4-1.6Z'/%3E%3C/svg%3E");
+}
+.geo-hotel-pin{
+  --pin-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 18V6m18 12v-5a3 3 0 0 0-3-3H3m0 6h18M8 10V7h4v3'/%3E%3C/svg%3E");
+}
+.geo-rental-pin{
+  --pin-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11l9-7 9 7m-16-1v10h14V10m-9 10v-6h4v6'/%3E%3C/svg%3E");
+}
+.geo-marker .geo-label{
+  position:absolute;bottom:24px;left:50%;transform:translateX(-50%);
+  display:grid;justify-items:start;gap:2px;width:max-content;min-width:64px;max-width:min(144px,35vw);
+  padding:5px 8px;background:#fff;color:#25283a;border:1px solid #a6aed0;
+  border-radius:7px;box-shadow:0 2px 6px #25355544;font:600 11px/1.2 system-ui,sans-serif;
+}
+.geo-label::after{
+  position:absolute;top:100%;left:50%;width:7px;height:7px;transform:translate(-50%,-3px) rotate(45deg);
+  border-right:1px solid #a6aed0;border-bottom:1px solid #a6aed0;
+  background:inherit;content:'';pointer-events:none;
+}
+.geo-city{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.geo-price{white-space:nowrap;color:#323d72;font-size:13px;font-weight:720;font-variant-numeric:tabular-nums}
+.geo-marker:focus-visible .geo-label,.geo-highlighted .geo-label,.geo-label.chosen{
+  outline:2px solid #525e98;outline-offset:0;
+}
+.geo-marker:focus-visible .geo-pin,.geo-highlighted .geo-pin,.geo-pin.chosen{
+  background:#2e3c77;box-shadow:0 0 0 2px #fff;
+}
+.geo-marker-compact:not(:hover):not(:focus-visible):not(.geo-highlighted) .geo-label{visibility:hidden;pointer-events:none}

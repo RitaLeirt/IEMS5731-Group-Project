@@ -185,7 +185,7 @@ export default function StayWorkspace({
   const tabs = kind === 'hotel' ? ['Overview', 'Prices', 'Reviews', 'Location', 'About', 'Photos'] : ['Overview', 'Prices', 'Reviews', 'Photos', 'About'];
   const requested = params.get('tab') ?? 'Overview',
     tab = tabs.includes(requested) ? requested : 'Overview';
-  const nearby = <section><h3>Nearby places</h3>{detail.locationInfo?.neighborhood && <p>{detail.locationInfo.neighborhood}</p>}{detail.locationInfo?.summary && <p>{detail.locationInfo.summary}</p>}<StayLocationMap marker={marker(item)} />{detail.locationInfo?.nearby.length ? detail.locationInfo.nearby.map(p => <p key={p.id}>{p.name} · {p.category}</p>) : <p>No nearby place data.</p>}</section>;
+  const nearby = <section><h3>Nearby places</h3>{detail.locationInfo?.neighborhood && <p>{detail.locationInfo.neighborhood}</p>}{detail.locationInfo?.summary && <p>{detail.locationInfo.summary}</p>}<StayLocationMap kind={kind} marker={marker(item)} />{detail.locationInfo?.nearby.length ? detail.locationInfo.nearby.map(p => <p key={p.id}>{p.name} · {p.category}</p>) : <p>No nearby place data.</p>}</section>;
   const photos = detail.photos.length ? detail.photos : getStayImages(kind, id, item.name);
   const amenityCodes = item.amenityCodes.filter(code => amenityLabels[code] || code),
     locationLabel = detail.locationInfo?.neighborhood ?? cityLabel,
@@ -215,9 +215,9 @@ export default function StayWorkspace({
     <Modal open={!!dialog} title={dialog} onClose={() => setDialog('')}>{dialog === 'Share property' ? <input aria-label="Property link" readOnly value={window.location.href} /> : <p>Demo booking ends here.</p>}</Modal>
     </article>;
   if (params.get('view') === 'property') return <StayPropertyPage name={item.name} price={money(item.nightlyPrice)} action="See rates" onAction={() => change('tab', 'Prices')}>{content}</StayPropertyPage>;
-  return <StayDetailFrame label={label} city={cityLabel} back={back} items={rows.map(r => ({
+  return <StayDetailFrame kind={kind} label={label} city={cityLabel} back={back} items={rows.map(r => ({
     ...marker(r),
     image: r.coverImageUrl ?? '',
     href: href(r, tab)
-  }))} id={id}>{content}</StayDetailFrame>;
+  }))} property={marker(item)}>{content}</StayDetailFrame>;
 }
