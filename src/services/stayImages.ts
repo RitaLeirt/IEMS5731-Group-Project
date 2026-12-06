@@ -92,3 +92,8 @@ export function getStayImages(kind: 'hotel' | 'rental', id: string, name: string
     }
   })
 }
+
+export function getStayCoverImage(kind: 'hotel' | 'rental', id: string, name: string, remoteUrl?: string | null): string {
+  if (remoteUrl && !remoteUrl.startsWith('data:image/svg+xml')) return remoteUrl
+  return getStayImages(kind, id, name)[0].url
+}

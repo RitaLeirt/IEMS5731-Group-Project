@@ -10,7 +10,7 @@ import StayPricePanel from '../components/StayPricePanel';
 import { useStaySearch } from '../components/StaySearch';
 import { useApi, money, type Page, type Groups, type Place } from '../services/api';
 import type { StaySummary, StayDetail, StayReview } from '../services/stays';
-import { getStayImages } from '../services/stayImages';
+import { getStayCoverImage, getStayImages } from '../services/stayImages';
 import { readSearch } from '../services/searchState';
 import './stays.css';
 type Kind = 'hotel' | 'rental';
@@ -172,7 +172,7 @@ export default function StayWorkspace({
           list.retry();
           location.retry();
         }}>Retry</button></p> : list.loading || location.loading ? <p role="status">Loading properties…</p> : <><h2>{city} · {list.data?.total ?? 0} results</h2>{!rows.length && <p>No matching properties.</p>}{rows.map(r => <article key={r.id} className="stay-card" aria-label={r.name}>
-    <div className="stay-card-media">{r.coverImageUrl && <Link to={href(r, 'Overview', kind === 'hotel')}><img src={r.coverImageUrl} alt={r.name} /></Link>}</div>
+    <div className="stay-card-media"><Link to={href(r, 'Overview', kind === 'hotel')}><img src={getStayCoverImage(kind, r.id, r.name, r.coverImageUrl)} alt={r.name} /></Link></div>
     <div className="stay-card-info"><h3><Link to={href(r, 'Overview', kind === 'hotel')}>{r.name}</Link></h3><p>{r.rating ?? '—'} / 5 · {r.reviewCount ?? '—'} reviews · {r.amenityCodes.join(', ')}</p></div>
     <div className="stay-card-price"><div><strong data-testid="nightly-price">{money(r.nightlyPrice)}</strong> / night</div><span data-testid="stay-total">{money(r.totalPrice)} for stay · {kind === 'hotel' ? query.rooms + ' room(s)' : 'entire rental'}</span><div className="stay-card-actions"><button aria-label={'Save ' + r.name} aria-pressed={saved.includes(r.id)} onClick={() => toggleSave(r.id)}>Save</button><Link to={href(r, kind === 'hotel' ? 'Prices' : 'Overview')}>{kind === 'hotel' ? 'View prices' : 'View details'}</Link></div></div></article>)}
     {list.data && list.data.total > 20 && <nav aria-label="Property pages"><button disabled={query.page <= 1} onClick={() => change('stayPage', String(query.page - 1))}>Previous</button><button disabled={query.page * 20 >= list.data.total} onClick={() => change('stayPage', String(query.page + 1))}>Next</button></nav>}</>}</section>
