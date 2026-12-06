@@ -1,4 +1,5 @@
-import { FlightSearchError, localDateTime, validateQuery, validateCurrency, validateTravellers, validateFilters, requireQuery, isLocalDate, searchFlights, offerInCurrency, matchesFilters, compareCheapest } from './flight-search.mjs';
+import { bookingOptions } from './booking-options.mjs';
+import { FlightSearchError, localDateTime, validateQuery, validateCurrency, validateTravellers, validateFilters, requireQuery, isLocalDate, searchFlights, offerInCurrency, matchesFilters, compareCheapest, minimumFaresByDate } from './flight-search.mjs';
 import { paginate, boundsCheck, stayReviews, staySearch } from './stays.mjs';
 import { destinationFaqs, readPriceHistory } from './explore-detail-data.mjs';
 const one = {
@@ -21,7 +22,7 @@ function dateRange(start, end, field) {
 }
 function datePrices(q, store) {
   const s = q.search;
-  validateQuery(s, store.places);
+  const query = validateQuery(s, store.places);
   requireQuery(['one_way', 'round_trip'].includes(s.tripType) && (s.stage ?? 'outbound') === 'outbound', 'search.stage', 'Comparison requires an outbound search.');
   const round = s.tripType === 'round_trip',
     departures = dateRange(q.departFrom, q.departTo, 'departFrom');
@@ -33,25 +34,15 @@ function datePrices(q, store) {
       difference(q.returnFrom,q.departFrom) === q.durationNights && difference(q.returnTo,q.departTo) === q.durationNights,
       'durationNights','Return range must match the selected trip length.');
   }
+  const returnForDeparture = q.durationNights===undefined ? undefined : departDate=>day(departDate,q.durationNights);
+  const minima = minimumFaresByDate(query,store,departures,returns,returnForDeparture);
   const points = [];
   for (const departDate of departures) for (const returnDate of returns) {
     if (returnDate && (returnDate < departDate || q.durationNights !== undefined && returnDate !== day(departDate,q.durationNights))) continue;
-    const legs = s.legs.map((l, i) => ({
-      ...l,
-      departDate: i ? returnDate : departDate
-    }));
-    const {
-      minPrice
-    } = searchFlights({
-      ...s,
-      legs,
-      page: 1,
-      pageSize: 1
-    }, store);
     points.push({
       departDate,
       returnDate,
-      minPrice
+      minPrice:minima.get(departDate + '/' + (returnDate ?? '')) ?? null
     });
   }
   return {
@@ -255,6 +246,8 @@ function filterOptions(scope, store, search) {
 }
 export function catalogRequest(method, path, q, params, store) {
   if (method === 'POST') requireQuery(q && typeof q === 'object' && !Array.isArray(q), null, 'Expected a query object.');
+  const booking = /^\/flights\/offers\/([^/]+)\/booking-options$/.exec(path);
+  if (method === 'GET' && booking) return bookingOptions(decodeURIComponent(booking[1]), params.get('currency') ?? 'USD', store);
   if (method === 'POST' && path === '/flights/date-prices') return datePrices(q, store);
   if (method === 'POST' && path === '/flights/price-history') return readPriceHistory(q, store);
   if (method === 'POST' && path === '/explore/search') return explore(q, store);

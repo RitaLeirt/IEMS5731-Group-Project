@@ -8,7 +8,9 @@ import { defaultDatabase } from '../backend/prepare-db.mjs';
 import { addStayInventory, illustration } from './simulated-demo-stays.mjs';
 import { addLegacyFares, asianRoutes, prepareAsia } from './simulated-demo-asia.mjs';
 
-import { seedReturnFlightDemo } from './simulated-return-flights.mjs';
+import { seedDepartures } from './simulated-departures.mjs';
+import { seedReturnFlightDemo, seedReturnFlightCoverage } from './simulated-return-flights.mjs';
+import { seedFlightClimate } from './simulated-flight-climate.mjs';
 
 const profile = 'demo';
 const provenance = 'IEMS5731 simulated demo expansion; entire party in USD cents';
@@ -116,7 +118,9 @@ function addFlights(db) {
   }
 
   const parties = [[1, 0, 100], [2, 0, 200], [2, 1, 265], [1, 1, 165]];
-  function addRoundTrip(route, depart, back, price, alternatives) {
+  const datePairs = new Set();
+  function addRoundTrip(route, depart, back, price, alternatives, prefix='sim-rt') {
+    datePairs.add([route.to,depart,back].join('/'));
     const services = [['out', 'back-am', 0]];
     if (alternatives) {
       services.push(['out', 'back-late', 1800]);
@@ -126,7 +130,7 @@ function addFlights(db) {
       const outbound = makeLeg(route, depart, outService);
       const inbound = makeLeg(route, back, returnService);
       for (const [adults, children, multiplier] of parties) {
-        const id = ['sim-rt', route.to, depart, back, outService, returnService, adults + 'a' + children + 'c'].join('-');
+        const id = [prefix, route.to, depart, back, outService, returnService, adults + 'a' + children + 'c'].join('-');
         addOffer(id, 'round_trip', [outbound, inbound], adults, children, Math.round((price + delta) * multiplier / 100));
       }
     }
@@ -169,6 +173,22 @@ function addFlights(db) {
       addRoundTrip(route, dateAfter(anchor, 1), dateAfter(anchor, 8), base + 1400, true);
     }
   }
+
+  // Densify the comparison windows for the five primary routes. Seed only
+  // missing pairs, retaining the existing anchor prices and negative sample.
+  for (const route of routes) for (const anchor of [december, route.to==='HKG'?january:months[1]]) {
+    for (let offset=-4;offset<=10;offset++) {
+      const depart=dateAfter(anchor,offset);
+      for (let nights=4;nights<=10;nights++) {
+        const back=dateAfter(depart,nights);
+        if (datePairs.has([route.to,depart,back].join('/')) ||
+            (depart==='2026-12-13' && back==='2026-12-20')) continue;
+        const weekday=new Date(depart+'T00:00:00Z').getUTCDay();
+        const price=route.base+6400+((offset+4)%5)*280+Math.abs(nights-7)*360+(weekday===0||weekday===5?1800:0);
+        addRoundTrip(route,depart,back,price,false,'sim-grid');
+      }
+    }
+  }
 }
 
 const baseline = 'c0041fcf3651f098bd9cf44f9bfd876e168b3a7f:data/explore/v3/data/explore.sqlite';
@@ -204,8 +224,12 @@ try {
       .run('integration_demo_extension', 'IEMS5731 simulated flights, fares, stay inventory, reviews and original illustrative artwork; Asia-only demo profile');
     addFlights(db);
     seedReturnFlightDemo(db);
+    seedDepartures(db);
     addLegacyFares(db, fares);
+    seedReturnFlightCoverage(db);
+    seedFlightClimate(db);
     addStayInventory(db);
+    db.exec(readFileSync(new URL('../data/integration/flight-booking-demo.sql', import.meta.url), 'utf8'));
     db.exec(readFileSync(new URL('../data/integration/refine-demo-hotel-names.sql', import.meta.url), 'utf8'));
     db.exec(readFileSync(new URL('../data/integration/explore-stay-photos.sql', import.meta.url), 'utf8'));
     db.exec(readFileSync(new URL('../data/integration/explore-detail-supplement.sql', import.meta.url), 'utf8'));

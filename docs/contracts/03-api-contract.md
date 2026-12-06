@@ -100,3 +100,11 @@ Basic Economy、低排放和独立出票／自行转机仍待补数据及实现�
 ### 选择返程
 
 同一 `POST /flights/search` 用 `stage:"return"` 和 `selectedOutboundId` 返回兼容组合。报价总价包括去返两腿和全部旅客。返程排放排序按第二腿的航段估算合计，缺值置后。默认首屏第一条展示为推荐，其余保持 API 顺序。查看更多仅展示该页已返回的更多记录。已选去程仍有效但筛选无匹配时返回 200、空列表及 null 最低价；无兼容候选的去程仍返回 409。
+
+## Booking summary
+
+`GET /api/v1/flights/offers/{id}/booking-options?currency=USD` augments the validated offer with originName, destinationName, carriers (code, name, optional logoUrl), sellers (name, totalPrice), observations (date, totalPrice in chronological order) and isSimulated. Totals cover the same party and itinerary as the offer. Missing supplemental data yields empty arrays. Offer lookup and currency errors follow the offer detail endpoint. Demo seller markups and dated price indices come from flight-booking-demo.sql. These series describe the selected offer in the course simulation.
+
+- `filters.lowerEmissionsOnly` 使用当前方向的比较分类，百分比四舍五入后小于 -5% 的已知报价才符合筛选。返程仍按当前方向计算百分比。前端可直接用可选的 `FlightLeg.contrailWarmingPotential` 展示尾迹说明。
+
+- 排放详情继续通过航班搜索和报价接口返回。当前方向 `emissionsBaseline` 标明模拟历史基准年份与样本数。只有历史覆盖足够才返回该对象和 `typicalEmissionsKg`。

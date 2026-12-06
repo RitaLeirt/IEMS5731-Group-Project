@@ -121,3 +121,14 @@
 - `FlightLeg.typicalEmissionsKg?:number` 为当前方向同口径的每位旅客典型排放千克数，必须大于 0。当前方向估算为所有航段 `FlightSegment.emissionsKg` 相加；任一航段缺失则方向估算未知。相对百分比按 `round((estimate / typical - 1) * 100)` 计算。演示基准和估算均为模拟数据。
 - `FlightOffer.separateTickets?:boolean` 表示完整行程是否使用独立出票。true 时显示提示，未知时省略。已知行李额度沿用报价级字段，0 明确显示为零，null 或缺字段省略，独立出票的各票行李额度未知时不得推断。
 - `FlightFilters.lowerEmissionsOnly?:boolean` 仅保留当前展示方向估算低于典型值的报价，估算或典型值缺失的报价不符合该筛选。返程使用第二腿，其他用第一腿。查询的 `FlightFacets.hasEmissionsComparison?:boolean` 为 true 时可启用该筛选。
+
+### 排放说明与尾迹字段
+
+- `FlightLeg.contrailWarmingPotential?:low|medium|high` 表示该方向的尾迹增温潜势，独立于温室气体排放量和典型值比较。未提供时显示估算缺失，不能从排放百分比推断。演示字段为模拟等级，包含少量缺值。
+- `FlightSegment.emissionsKg` 的单位为每位旅客、所选舱等的 kg CO₂e。在同方向全部航段有估算时求和。百分比只在有有效典型值时计算。项目演示规则使用四舍五入后的百分比，-5% 至 +5% 显示为 Avg emissions，区间之外显示有符号百分比。无典型值时只显示绝对量。“Lower emissions only”使用同一比较分类。
+
+### 典型排放历史数据
+
+计算范围是方向机场对、舱等及航班出发前一自然年。透明的模拟历史样本存入 `demo_flight_emission_history`，含基准年份、每人 kg CO₂e 和用于加权的模拟运营日。样本至少 3 条才从运营日加权中位数生成 `FlightLeg.typicalEmissionsKg`。已有绝对估算沿用，缺值的演示航段按模拟距离与舱等模型补齐。前端直接消费计算后的典型值，百分比规则沿用 ±5% 平均区间。
+
+`demo_flight_leg_climate` 保存每方向估算、对比市场、可空的典型值及必填的模拟尾迹等级，并与 `v1_legs` 关联。对应 DTO 材料化 `contrailWarmingPotential`，有基准时额外包含 `emissionsBaseline?:{referenceYear:int,sampleSize:int,source:"simulated_route_history"}`，供前端说明历史来源。绝对排放与尾迹是独立字段，fixture 不参与模拟数据补齐。

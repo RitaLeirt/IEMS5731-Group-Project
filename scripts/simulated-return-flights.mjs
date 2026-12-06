@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
+import { seedFlightClimate } from './simulated-flight-climate.mjs';
 
 // These values are fictional and only for the January Hong Kong demo.
 const alternatives = [
@@ -73,12 +74,188 @@ export function seedReturnFlightDemo(db) {
   return rows.length;
 }
 
+
+function simulationHash(value) {
+  let hash = 2166136261;
+  for (const char of value) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  return hash >>> 0;
+}
+
+function shiftLocalTimestamp(value, minutes) {
+  const local = new Date(Date.parse(value.slice(0, 19) + 'Z') + minutes * 60000);
+  return local.toISOString().slice(0, 19) + value.slice(19);
+}
+
+export function seedReturnFlightCoverage(db) {
+  const rows = db.prepare("SELECT * FROM v1_offers WHERE profile='demo' ORDER BY id").all();
+  const places = new Map(db.prepare("SELECT id,dto_json FROM v1_places WHERE profile='demo' AND kind='airport'").all()
+    .map(({id,dto_json}) => [id,JSON.parse(dto_json).location]));
+  const carrierCatalog = new Set(db.prepare('SELECT carrier_id FROM carriers').all().map(row => row.carrier_id));
+  const corridor = (from, to) => from + '>' + to;
+  const carriers = new Map();
+  for (const row of db.prepare(`SELECT origin_id, destination_id, marketing_airline_code, count(*) AS uses
+    FROM v1_segments WHERE profile='demo' AND id NOT GLOB 'coverage-return-*'
+    GROUP BY 1,2,3 ORDER BY uses DESC, marketing_airline_code`).all()) {
+    if (!carrierCatalog.has(row.marketing_airline_code)) continue;
+    const key = corridor(row.origin_id, row.destination_id);
+    if (!carriers.has(key)) carriers.set(key, []);
+    carriers.get(key).push(row.marketing_airline_code);
+  }
+  const offers = rows.map(row => ({row, dto:JSON.parse(row.dto_json)}));
+  const knownEstimates = new Map();
+  const knownTypical = new Map();
+  for (const {dto} of offers) {
+    for (const leg of dto.legs) {
+      if (leg.typicalEmissionsKg > 0) knownTypical.set(leg.id, leg.typicalEmissionsKg);
+      for (const segment of leg.segments) {
+        if (Number.isFinite(segment.emissionsKg)) knownEstimates.set(segment.id, segment.emissionsKg);
+      }
+    }
+  }
+  function distance(from, to) {
+    const start = places.get(from), end = places.get(to);
+    if (!start || !end) throw new Error('Unknown airport in demo emissions: ' + corridor(from, to));
+    const rad = Math.PI / 180;
+    const h = Math.sin((end.lat - start.lat) * rad / 2) ** 2 +
+      Math.cos(start.lat * rad) * Math.cos(end.lat * rad) * Math.sin((end.lng - start.lng) * rad / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(Math.min(1, h)));
+  }
+  const cabinFactor = {economy:1, premium_economy:1.18, business:1.7, first:2.2};
+  const estimate = (from, to, cabin) => (48 + distance(from, to) * 0.079) * (cabinFactor[cabin] ?? 1);
+  const save = db.prepare('UPDATE v1_offers SET dto_json=? WHERE profile=? AND id=?');
+  function enrich(dto) {
+    for (const leg of dto.legs) {
+      for (const segment of leg.segments) {
+        const variation = 0.83 + (simulationHash(segment.id) % 36) / 100;
+        segment.emissionsKg = knownEstimates.get(segment.id) ??
+          Math.round(estimate(segment.origin.id, segment.destination.id, segment.cabin) * variation);
+      }
+      if (leg.id === 'return-demo-HKG-PVG-2027-01-14-early') {
+        delete leg.typicalEmissionsKg;
+      } else if (leg.id === 'return-demo-HKG-PVG-2027-01-14-connection' || leg.id === 'return-demo-HKG-PVG-2027-01-14-split') {
+        leg.typicalEmissionsKg = 160;
+      } else if (knownTypical.has(leg.id) || simulationHash(leg.id) % 5 < 2) {
+        const first = leg.segments[0], last = leg.segments.at(-1);
+        leg.typicalEmissionsKg = knownTypical.get(leg.id) ??
+          Math.round(estimate(first.origin.id, last.destination.id, first.cabin));
+      } else {
+        delete leg.typicalEmissionsKg;
+      }
+    }
+    for (const leg of dto.legs) {
+      const sample = simulationHash('contrail:' + leg.id) % 10;
+      // Keep the demonstration route populated with one example of each level.
+      const showcase = {
+        'sim-leg-HKG-2027-01-14-back-am': 'low',
+        'return-demo-HKG-PVG-2027-01-14-connection': 'medium',
+        'return-demo-HKG-PVG-2027-01-14-split': 'high',
+      };
+      if (Object.hasOwn(showcase, leg.id)) leg.contrailWarmingPotential = showcase[leg.id];
+      else if (sample === 9) delete leg.contrailWarmingPotential;
+      else leg.contrailWarmingPotential = sample < 4 ? 'low' : sample < 7 ? 'medium' : 'high';
+    }
+    dto.emissionsKg = dto.legs.flatMap(leg => leg.segments).reduce((sum, s) => sum + s.emissionsKg, 0);
+  }
+  const groups = new Map();
+  for (const item of offers) {
+    const {row, dto} = item;
+    const original = row.dto_json;
+    enrich(dto);
+    const updated = JSON.stringify(dto);
+    if (updated !== original) save.run(updated, row.profile, row.id);
+    if (row.trip_type !== 'round_trip') continue;
+    const key = JSON.stringify([row.first_origin, row.first_destination, row.first_date, row.last_date,
+      row.cabin, row.adults, row.children, row.infants_in_seat, row.infants_on_lap, dto.legs[0].id]);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+  const addOffer = db.prepare('INSERT INTO v1_offers VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+  const addLeg = db.prepare('INSERT OR IGNORE INTO v1_legs VALUES (?,?,?,?)');
+  const addSegment = db.prepare('INSERT OR IGNORE INTO v1_segments VALUES (?,?,?,?,?,?,?,?,?,?)');
+  const addLink = db.prepare('INSERT INTO v1_offer_legs VALUES (?,?,?,?)');
+  let added = 0;
+  for (const group of groups.values()) {
+    const {row, dto} = group.reduce((best, item) => item.row.amount_minor < best.row.amount_minor ? item : best);
+    const [outbound] = dto.legs;
+    const inbounds = group.map(({dto}) => dto.legs[1]);
+    const template = inbounds.find(leg => leg.stops === 0) ?? dto.legs[1];
+    const original = template.segments[0];
+    // Keep the documented MU blackout on the comparison grid's January 13 return.
+    const isBlackout = row.first_origin === 'PVG' && row.first_destination === 'HKG' &&
+      row.first_date === '2027-01-07' && row.last_date === '2027-01-13';
+    const catalog = (carriers.get(corridor(original.origin.id, original.destination.id)) ?? [])
+      .filter(code => !isBlackout || code !== 'MU');
+    const existing = new Set(inbounds.map(leg => leg.id));
+    const carrierCodes = new Set(inbounds.map(leg => leg.segments[0].marketingAirlineCode));
+    const primary = row.first_origin === 'PVG' && row.first_destination === 'HKG' &&
+      row.first_date === '2027-01-07' && row.last_date === '2027-01-14';
+    const minimum = primary ? 6 : 3;
+    const diversifies = () => carrierCodes.size < 2 && catalog.some(code => !carrierCodes.has(code));
+    if (existing.size >= minimum && !diversifies()) continue;
+    const latestOutboundArrival = Date.parse(outbound.segments.at(-1).arriveAt);
+    const schedule = new Set(inbounds.map(leg => {
+      const s = leg.segments[0];
+      return s.departAt + ':' + s.marketingAirlineCode;
+    }));
+    for (let index = 0; index < 1440 && (existing.size < minimum || diversifies()); index++) {
+      const localMinute = (360 + index * 137) % 1440;
+      const baseMinute = Number(original.departAt.slice(11, 13)) * 60 + Number(original.departAt.slice(14, 16));
+      const offset = localMinute - baseMinute;
+      const departAt = shiftLocalTimestamp(original.departAt, offset);
+      if (Date.parse(departAt) <= latestOutboundArrival || departAt.slice(0, 10) !== row.last_date) continue;
+      const carrier = catalog.find(code => !carrierCodes.has(code)) ??
+        (catalog.length ? catalog[index % catalog.length] : original.marketingAirlineCode);
+      const scheduleKey = departAt + ':' + carrier;
+      if (schedule.has(scheduleKey)) continue;
+      const legId = ['coverage-return', template.id, localMinute, carrier].join('-');
+      if (existing.has(legId)) continue;
+      const segments = template.segments.map((s, position) => {
+        const next = {...s, id:legId + '-' + position,
+          departAt:shiftLocalTimestamp(s.departAt, offset), arriveAt:shiftLocalTimestamp(s.arriveAt, offset),
+          flightNumber:'SIM ' + (position === 0 ? carrier : s.marketingAirlineCode) + ' ' +
+            (1200 + simulationHash(legId + ':' + position) % 7900)};
+        if (position === 0 && carrier !== s.marketingAirlineCode) {
+          next.marketingAirlineCode = next.operatingAirlineCode = carrier;
+          next.aircraft = null;
+          delete next.legroomCm;
+          delete next.amenityCodes;
+        }
+        return next;
+      });
+      const inbound = {id:legId, segments, stops:template.stops, durationMinutes:template.durationMinutes};
+      const id = row.id + ':return:' + legId;
+      const delta = (700 + index % 7 * 190) * (row.adults + row.children + row.infants_in_seat);
+      const amount = row.amount_minor + delta;
+      const offer = {...dto, id, legs:[outbound,inbound], totalPrice:{...dto.totalPrice,amountMinor:amount},
+        bestScore:Math.min(...group.map(({dto}) => dto.bestScore)) - 1 - index,
+        fareOptions:dto.fareOptions.map((fare, i) => ({...fare, id:id + ':fare:' + i, providerLabel:'Simulated Air Desk',
+          totalPrice:{...fare.totalPrice,amountMinor:fare.totalPrice.amountMinor + delta}}))};
+      enrich(offer);
+      addLeg.run(row.profile, legId, inbound.durationMinutes, inbound.stops);
+      segments.forEach((s, i) => addSegment.run(row.profile,s.id,legId,i,s.origin.id,s.destination.id,s.departAt,s.arriveAt,
+        s.marketingAirlineCode,s.flightNumber));
+      addOffer.run(row.profile,id,row.trip_type,row.cabin,row.adults,row.children,row.infants_in_seat,row.infants_on_lap,
+        row.first_origin,row.first_destination,row.first_date,row.last_date,amount,row.currency,JSON.stringify(offer),
+        'IEMS5731 simulated return-flight coverage');
+      addLink.run(row.profile,id,0,outbound.id);
+      addLink.run(row.profile,id,1,legId);
+      existing.add(legId);
+      schedule.add(scheduleKey);
+      carrierCodes.add(carrier);
+      added++;
+    }
+    if (existing.size < minimum) throw new Error('Not enough compatible returns for ' + row.id);
+  }
+  return {groups:groups.size, added};
+}
+
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   if (!process.argv[2]) throw new Error('Pass the SQLite demo path.');
   const db = new DatabaseSync(process.argv[2]);
   try {
     db.exec('PRAGMA foreign_keys=ON; BEGIN IMMEDIATE');
-    console.log('Enriched source quotes:', seedReturnFlightDemo(db));
+    console.log(seedReturnFlightCoverage(db));
+    console.log(seedFlightClimate(db));
     if (db.prepare('PRAGMA foreign_key_check').get()) throw new Error('Broken flight references.');
     db.exec('COMMIT');
   } finally {
