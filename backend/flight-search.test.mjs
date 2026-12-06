@@ -180,3 +180,35 @@ test('a reversed layover range and non-boolean facet flag are rejected', async (
   const flag = await postSearch({...outbound, includeFacets:'true'});
   assert.equal(flag.status, 400);
 });
+
+test('flight order applies to the full result set before pagination', () => {
+  const original = seed.flightOffers[0];
+  const variants = [
+    ['early', '07:00', '11:00', 240, 34000, null],
+    ['short', '09:00', '10:00', 60, 36000, 80],
+    ['low', '08:00', '10:30', 150, 30000, 100],
+  ].map(([id, depart, arrive, durationMinutes, amountMinor, emissionsKg]) => {
+    const outboundLeg = {
+      ...original.legs[0], id:'leg-' + id, durationMinutes,
+      segments:[{...original.legs[0].segments[0],
+        departAt:'2027-01-07T' + depart + ':00+08:00',
+        arriveAt:'2027-01-07T' + arrive + ':00+08:00'}],
+    };
+    return {...original,id,emissionsKg,totalPrice:{...original.totalPrice,amountMinor},
+      legs:[outboundLeg,original.legs[1]]};
+  });
+  for (const [sort, first, second] of [
+    ['cheapest','low','early'], ['departure_time','early','low'], ['arrival_time','short','low'],
+    ['duration','short','low'], ['emissions','short','low'],
+  ]) {
+    const query={...outbound,sort,pageSize:1};
+    const sortSeed={...seed,flightOffers:variants};
+    const result=searchFlights(query,sortSeed);
+    assert.equal(result.results.items[0].id,first,sort);
+    assert.equal(searchFlights({...query,page:2},sortSeed).results.items[0].id,second,sort);
+    assert.equal(result.results.total,3);
+    assert.equal(result.minPrice.amountMinor,30000);
+  }
+  const missingLast=searchFlights({...outbound,sort:'emissions'}, {...seed,flightOffers:variants});
+  assert.equal(missingLast.results.items.at(-1).id,'early');
+});

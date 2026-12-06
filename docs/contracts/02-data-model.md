@@ -115,3 +115,9 @@
 | 较低排放筛选 | 补 FlightOffer 的 `emissionsKg` 与 `emissionsComparisonPercent`，并给演示数据注明按可比路线、舱等的基准口径 | 两字段均已在模型预留，当前 demo 为空。低排放阈值及基准由后续契约确定。缺少基准时不显示百分比，也不参与低排放筛选。 |
 | 隐藏独立出票／自行转机 | FlightOffer 增加可空 `separateTickets`、`selfTransfer` 布尔字段 | 由演示报价明确标记。隐藏模式仅保留两项都明确为 false 的报价，不用经停次数推断。 |
 | 地点联想增强 | 继续用 `Place.cityId` 建立城市与机场关系；展示地区与距市中心距离时补对应属性 | 现有查询一端使用一个 PlaceRef。若允许任意机场多选，应先扩展查询形状、回程镜像和重叠机场校验。 |
+
+### 返程展示所用字段
+
+- `FlightLeg.typicalEmissionsKg?:number` 为当前方向同口径的每位旅客典型排放千克数，必须大于 0。当前方向估算为所有航段 `FlightSegment.emissionsKg` 相加；任一航段缺失则方向估算未知。相对百分比按 `round((estimate / typical - 1) * 100)` 计算。演示基准和估算均为模拟数据。
+- `FlightOffer.separateTickets?:boolean` 表示完整行程是否使用独立出票。true 时显示提示，未知时省略。已知行李额度沿用报价级字段，0 明确显示为零，null 或缺字段省略，独立出票的各票行李额度未知时不得推断。
+- `FlightFilters.lowerEmissionsOnly?:boolean` 仅保留当前展示方向估算低于典型值的报价，估算或典型值缺失的报价不符合该筛选。返程使用第二腿，其他用第一腿。查询的 `FlightFacets.hasEmissionsComparison?:boolean` 为 true 时可启用该筛选。

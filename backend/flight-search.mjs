@@ -56,6 +56,7 @@ function validateTravellers(travellers) {
 
 function validateFilters(filters, currency, legCount) {
   requireQuery(isObject(filters), 'filters', 'Filters must be an object.');
+  if (Object.hasOwn(filters, 'lowerEmissionsOnly')) requireQuery(typeof filters.lowerEmissionsOnly === 'boolean', 'filters.lowerEmissionsOnly', 'Expected a boolean.');
   for (const [field, min, max] of [['maxStops', 0, 2], ['maxDurationMinutes', 1], ['minCarryOn', 0], ['minCheckedBags', 0], ['minLayoverMinutes', 0], ['maxLayoverMinutes', 0]]) {
     if (Object.hasOwn(filters, field)) {
       requireQuery(isIntegerInRange(filters[field], min, max), 'filters.' + field, 'Filter must be an integer within its allowed range.');
@@ -142,7 +143,7 @@ function validateQuery(query, places) {
   validateTravellers(travellers);
   requireQuery(CABINS.includes(cabin), 'cabin', 'Unknown cabin.');
   validateCurrency(currency);
-  requireQuery(['best', 'cheapest'].includes(sort), 'sort', 'Unknown sort order.');
+  requireQuery(['best', 'cheapest', 'departure_time', 'arrival_time', 'duration', 'emissions'].includes(sort), 'sort', 'Unknown sort order.');
   requireQuery(stage === 'outbound' || (stage === 'return' && tripType === 'round_trip'), 'stage', 'Stage is invalid for this trip type.');
   requireQuery(stage === 'return' ? isId(selectedOutboundId) : !Object.hasOwn(query, 'selectedOutboundId'),
     'selectedOutboundId', 'Only the return stage requires a selected outbound ID.');
@@ -203,7 +204,12 @@ function layovers(legs) {
     (Date.parse(segment.departAt) - Date.parse(leg.segments[index].arriveAt)) / 60000));
 }
 
-function flightFacets(offers, places, airlines, currency) {
+function legEmissions(leg) {
+  return leg.segments.every(segment => Number.isFinite(segment.emissionsKg))
+    ? leg.segments.reduce((sum, segment) => sum + segment.emissionsKg, 0) : null;
+}
+
+function flightFacets(offers, places, airlines, currency, legIndex) {
   const ids = new Set(), carriers = new Set();
   let maxPrice = 0, maxDurationMinutes = 0, maxLayoverMinutes = 0;
   for (const offer of offers) {
@@ -225,15 +231,18 @@ function flightFacets(offers, places, airlines, currency) {
     connectingAirports: [...ids].sort().map(code => ({code, label: places.get(code)?.name ?? code})),
     maxPrice: offers.length ? {amountMinor:maxPrice,currency} : null,
     maxDurationMinutes,
-    maxLayoverMinutes
+    maxLayoverMinutes,
+    ...(offers.some(offer => offer.legs[legIndex].typicalEmissionsKg > 0 && legEmissions(offer.legs[legIndex]) !== null) && {hasEmissionsComparison:true}),
   };
 }
 
-function matchesFilters(offer, filters, airports, airlines) {
+function matchesFilters(offer, filters, airports, airlines, legIndex = 0) {
   const { legs, totalPrice: { amountMinor }, carryOnIncluded, checkedBagsIncluded } = offer;
   const segments = legs.flatMap(leg => leg.segments);
   const selectedAirlines = new Set(segments.map(segment => segment.marketingAirlineCode));
-  return legs.every(leg => leg.stops <= (filters.maxStops ?? Infinity) && leg.durationMinutes <= (filters.maxDurationMinutes ?? Infinity)) &&
+  const estimate = filters.lowerEmissionsOnly ? legEmissions(legs[legIndex]) : null;
+  return (!filters.lowerEmissionsOnly || (estimate !== null && estimate < legs[legIndex].typicalEmissionsKg)) &&
+    legs.every(leg => leg.stops <= (filters.maxStops ?? Infinity) && leg.durationMinutes <= (filters.maxDurationMinutes ?? Infinity)) &&
     amountMinor >= (filters.minPrice?.amountMinor ?? 0) && amountMinor <= (filters.maxPrice?.amountMinor ?? Infinity) &&
     (!filters.airlineCodes?.length || filters.airlineCodes.some(code => selectedAirlines.has(code))) &&
     (!filters.allianceCodes?.length || airlines.some(airline => selectedAirlines.has(airline.code) &&
@@ -275,6 +284,30 @@ function cheapestByOutbound(offers) {
   return [...byOutbound.values()];
 }
 
+function sortOffers(offers, sort, stage, airports) {
+  const legIndex = stage === 'return' ? 1 : 0;
+  const localTimeKey = (segment, event) => {
+    const departure = event === 'departure_time';
+    const airport = (departure ? segment.origin : segment.destination).id;
+    const {date, minute} = localDateTime(departure ? segment.departAt : segment.arriveAt, airports.get(airport).timezone);
+    return Date.parse(date) / 60000 + minute;
+  };
+  const keyFor = offer => {
+    const leg = offer.legs[legIndex];
+    switch (sort) {
+      case 'best': return -offer.bestScore;
+      case 'departure_time': return localTimeKey(leg.segments[0], sort);
+      case 'arrival_time': return localTimeKey(leg.segments.at(-1), sort);
+      case 'duration': return leg.durationMinutes;
+      case 'emissions': return (stage === 'return' ? legEmissions(leg) : offer.emissionsKg) ?? Infinity;
+      default: return 0;
+    }
+  };
+  return offers.map(offer => ({offer, key:keyFor(offer)}))
+    .sort((left, right) => left.key - right.key || compareCheapest(left.offer, right.offer))
+    .map(({offer}) => offer);
+}
+
 export function searchFlights(input, seed, exactOfferId, {includeFacets = false} = {}) {
   const query = validateQuery(input, seed.places);
   const { tripType, searchLegs, travellers, cabin, currency, filters, sort, stage, selectedOutboundId, page, pageSize } = query;
@@ -291,25 +324,25 @@ export function searchFlights(input, seed, exactOfferId, {includeFacets = false}
       offer.legs.every((leg, index) => matchesLeg(leg, searchLegs[index], cabin, airports)) &&
       offer.legs.every((leg,i) => i === 0 || Date.parse(offer.legs[i-1].segments.at(-1).arriveAt) < Date.parse(leg.segments[0].departAt)))
     .map(offer => offerInCurrency(offer, currency));
-  const matches = candidates.filter(offer => matchesFilters(offer, filters, airports, seed.airlines));
+  const legIndex = stage === 'return' ? 1 : 0;
+  const compatible = stage === 'return' ? candidates.filter(offer => offer.legs[0].id === selectedOutboundId) : candidates;
+  const matches = compatible.filter(offer => matchesFilters(offer, filters, airports, seed.airlines, legIndex));
 
   if (exactOfferId !== undefined) {
     const offer = matches.find(o => o.id === exactOfferId && (stage !== 'return' || o.legs[0].id === selectedOutboundId));
     if (!offer) throw new FlightSearchError('offerId', 'Selected offer is no longer available for this search.', 409);
     return offer;
   }
-  const visible = stage === 'return' ? matches.filter(offer => offer.legs[0].id === selectedOutboundId) : tripType === 'round_trip' ? cheapestByOutbound(matches) : matches;
-  if (stage === 'return' && visible.length === 0) {
+  const visible = stage !== 'return' && tripType === 'round_trip' ? cheapestByOutbound(matches) : matches;
+  if (stage === 'return' && compatible.length === 0) {
     throw new FlightSearchError('selectedOutboundId', 'The selected outbound has no compatible return offer.', 409);
   }
-  visible.sort((left, right) => (sort === 'best' ? right.bestScore - left.bestScore : 0) || compareCheapest(left, right));
-
   const minPrice = visible.reduce((minimum, { totalPrice }) =>
     minimum === null || totalPrice.amountMinor < minimum.amountMinor ? totalPrice : minimum, null);
   const offset = (page - 1) * pageSize;
-  const response = {results:{items:visible.slice(offset, offset + pageSize), total:visible.length, page, pageSize}, minPrice};
-  if (includeFacets) response.facets = flightFacets(stage === 'return'
-    ? candidates.filter(offer => offer.legs[0].id === selectedOutboundId) : candidates, airports, seed.airlines, currency);
+  const items = sortOffers(visible, sort, stage, airports).slice(offset, offset + pageSize);
+  const response = {results:{items, total:visible.length, page, pageSize}, minPrice};
+  if (includeFacets) response.facets = flightFacets(compatible, airports, seed.airlines, currency, legIndex);
   return response;
 }
 

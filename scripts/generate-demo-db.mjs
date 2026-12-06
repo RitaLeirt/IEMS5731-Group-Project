@@ -8,6 +8,8 @@ import { defaultDatabase } from '../backend/prepare-db.mjs';
 import { addStayInventory, illustration } from './simulated-demo-stays.mjs';
 import { addLegacyFares, asianRoutes, prepareAsia } from './simulated-demo-asia.mjs';
 
+import { seedReturnFlightDemo } from './simulated-return-flights.mjs';
+
 const profile = 'demo';
 const provenance = 'IEMS5731 simulated demo expansion; entire party in USD cents';
 const money = amountMinor => ({ amountMinor, currency: 'USD' });
@@ -201,6 +203,7 @@ try {
     db.prepare('INSERT INTO dataset_metadata VALUES (?,?)')
       .run('integration_demo_extension', 'IEMS5731 simulated flights, fares, stay inventory, reviews and original illustrative artwork; Asia-only demo profile');
     addFlights(db);
+    seedReturnFlightDemo(db);
     addLegacyFares(db, fares);
     addStayInventory(db);
     db.exec(readFileSync(new URL('../data/integration/refine-demo-hotel-names.sql', import.meta.url), 'utf8'));
